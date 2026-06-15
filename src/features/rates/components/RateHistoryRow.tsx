@@ -8,6 +8,7 @@ import React, { memo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing } from '@/constants';
+import { useTheme } from '@/hooks/useTheme';
 import type { RateHistory } from '@/types';
 import { RateTrend } from '@/types';
 
@@ -42,14 +43,16 @@ function formatCurrency(amount: number): string {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export const RateHistoryRow = memo<RateHistoryRowProps>(({ rate }) => {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const isUp = rate.trend === RateTrend.UP;
   const isDown = rate.trend === RateTrend.DOWN;
 
   const trendColor = isUp
-    ? Colors.text.positive
+    ? colors.text.positive
     : isDown
-    ? Colors.text.negative
-    : Colors.text.muted;
+    ? colors.text.negative
+    : colors.text.muted;
 
   const trendIcon = isUp
     ? 'arrow-up-thin'
@@ -90,13 +93,13 @@ RateHistoryRow.displayName = 'RateHistoryRow';
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: Spacing[3],
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border.muted,
+    borderBottomColor: colors.border.muted,
   },
   dateCol: {
     flex: 1.2,
@@ -112,12 +115,12 @@ const styles = StyleSheet.create({
   dateText: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
-    color: Colors.text.primary,
+    color: colors.text.primary,
   },
   rateText: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.sm,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     fontWeight: FontWeight.bold,
   },
   changeWrapper: {

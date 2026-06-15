@@ -22,6 +22,7 @@ import { mockGoldHistory, mockSilverHistory } from '@/features/rates/data/rates.
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useUIStore } from '@/stores/uiStore';
+import { useTheme } from '@/hooks/useTheme';
 
 // ── Types & Constants ─────────────────────────────────────────────────────────
 import { MetalType, RateTrend } from '@/types';
@@ -46,6 +47,8 @@ const DURATION_OPTIONS = [
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function RateChartScreen() {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const [selectedMetal, setSelectedMetal] = useState<MetalType>(MetalType.GOLD);
   const [selectedDuration, setSelectedDuration] = useState<DurationType>('7D');
 
@@ -142,7 +145,7 @@ export default function RateChartScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       {/* ── AppHeader ── */}
       <AppHeader
         title="Rate Chart"
@@ -171,10 +174,10 @@ export default function RateChartScreen() {
 // Styles
 // ─────────────────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background.app,
+    backgroundColor: colors.background.app,
   },
   listContent: {
     paddingHorizontal: Spacing[4],
@@ -196,14 +199,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing[2],
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border.dark,
+    borderBottomColor: colors.border.default,
     marginTop: Spacing[4],
   },
   tableHeaderLabel: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.xs,
     fontWeight: FontWeight.bold,
-    color: Colors.text.muted,
+    color: colors.text.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },

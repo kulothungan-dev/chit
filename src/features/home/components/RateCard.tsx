@@ -9,6 +9,7 @@ import React, { memo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing } from '../../../constants';
+import { useTheme } from '@/hooks/useTheme';
 import type { MetalRate } from '../types/home.types';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -46,6 +47,8 @@ function formatRate(rate: number): string {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export const RateCard = memo<RateCardProps>(({ data }) => {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const conf = METAL_CONFIG[data.metal];
 
   return (
@@ -79,10 +82,10 @@ RateCard.displayName = 'RateCard';
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   card: {
     flex: 1,
-    backgroundColor: Colors.background.card,
+    backgroundColor: colors.background.card,
     borderRadius: Radius.lg,
     padding: Spacing[3],
     alignItems: 'center',
@@ -111,13 +114,13 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold,
     fontSize: FontSize['2xl'],
     fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     letterSpacing: -0.5,
   },
   unit: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
     marginTop: 2,
   },
 });

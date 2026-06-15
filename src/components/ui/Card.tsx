@@ -21,6 +21,7 @@ import {
   Shadows,
   ComponentShadows,
 } from '../../constants';
+import { useTheme } from '../../hooks/useTheme';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -47,27 +48,6 @@ export interface CardProps {
   accessibilityHint?: string;
 }
 
-// ─── Variant Config ────────────────────────────────────────────────────────────
-
-const VARIANT_STYLES: Record<CardVariant, { bg: string; border: string }> = {
-  default: {
-    bg: Colors.background.card,
-    border: Colors.border.muted,
-  },
-  dark: {
-    bg: Colors.background.elevated,
-    border: Colors.border.dark,
-  },
-  gold: {
-    bg: Colors.gold.goldSurface,
-    border: Colors.gold.goldBorder,
-  },
-  flat: {
-    bg: Colors.background.muted,
-    border: Colors.border.default,
-  },
-};
-
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export const Card = memo<CardProps>(({
@@ -83,7 +63,27 @@ export const Card = memo<CardProps>(({
   accessibilityLabel,
   accessibilityHint,
 }) => {
-  const variantConf = VARIANT_STYLES[variant];
+  const { colors } = useTheme();
+
+  const variantConf = {
+    default: {
+      bg: colors.background.card,
+      border: colors.border.muted,
+    },
+    dark: {
+      bg: colors.background.elevated,
+      border: colors.border.dark,
+    },
+    gold: {
+      bg: colors.gold.goldSurface,
+      border: colors.gold.goldBorder,
+    },
+    flat: {
+      bg: colors.background.muted,
+      border: colors.border.default,
+    },
+  }[variant];
+
   const resolvedPadding = padding ?? (padded ? Spacing[4] : 0);
 
   const shadowStyle = elevated

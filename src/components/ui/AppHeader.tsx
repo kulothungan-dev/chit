@@ -19,6 +19,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Layout } from '../../constants';
+import { useTheme } from '../../hooks/useTheme';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -49,31 +50,6 @@ export interface AppHeaderProps {
   style?: ViewStyle;
 }
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const HEADER_HEIGHT = Layout.headerHeight; // 56
-
-const VARIANT_CONFIG: Record<
-  AppHeaderVariant,
-  { bg: string; titleColor: string; iconColor: string }
-> = {
-  brand: {
-    bg: Colors.brand.primary,
-    titleColor: Colors.neutral.white,
-    iconColor: Colors.neutral.white,
-  },
-  white: {
-    bg: Colors.neutral.white,
-    titleColor: Colors.text.primary,
-    iconColor: Colors.text.primary,
-  },
-  transparent: {
-    bg: 'transparent',
-    titleColor: Colors.neutral.white,
-    iconColor: Colors.neutral.white,
-  },
-};
-
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export const AppHeader = memo<AppHeaderProps>(({
@@ -91,7 +67,27 @@ export const AppHeader = memo<AppHeaderProps>(({
   style,
 }) => {
   const insets = useSafeAreaInsets();
-  const config = VARIANT_CONFIG[variant];
+  const { themeMode, toggleThemeMode, colors, isDark } = useTheme();
+
+  const config = {
+    brand: {
+      bg: colors.brand.primary,
+      titleColor: '#FFFFFF',
+      iconColor: '#FFFFFF',
+    },
+    white: {
+      bg: colors.background.elevated,
+      titleColor: colors.text.primary,
+      iconColor: colors.text.primary,
+    },
+    transparent: {
+      bg: 'transparent',
+      titleColor: isDark ? colors.text.primary : '#FFFFFF',
+      iconColor: isDark ? colors.text.primary : '#FFFFFF',
+    },
+  }[variant];
+
+  const HEADER_HEIGHT = Layout.headerHeight;
 
   const paddingTop = Platform.OS === 'android'
     ? StatusBar.currentHeight ?? insets.top
@@ -168,28 +164,46 @@ export const AppHeader = memo<AppHeaderProps>(({
         {/* ── Right Slot ── */}
         <View style={[styles.slot, styles.slotRight]}>
           {rightElement ?? (
-            showNotification ? (
+            <>
+              {/* Theme Toggle */}
               <TouchableOpacity
-                onPress={onNotificationPress}
+                onPress={toggleThemeMode}
                 style={styles.iconButton}
-                accessibilityLabel={`Notifications${clampedCount > 0 ? `, ${clampedCount} unread` : ''}`}
+                accessibilityLabel={`Switch to ${themeMode === 'light' ? 'dark' : 'light'} mode`}
                 accessibilityRole="button"
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <MaterialIcons
-                  name="notifications-none"
+                  name={themeMode === 'light' ? 'nights-stay' : 'wb-sunny'}
                   size={Layout.iconLg}
                   color={config.iconColor}
                 />
-                {clampedCount > 0 && (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>
-                      {clampedCount > 9 ? '9+' : clampedCount}
-                    </Text>
-                  </View>
-                )}
               </TouchableOpacity>
-            ) : null
+
+              {/* Notifications */}
+              {showNotification ? (
+                <TouchableOpacity
+                  onPress={onNotificationPress}
+                  style={styles.iconButton}
+                  accessibilityLabel={`Notifications${clampedCount > 0 ? `, ${clampedCount} unread` : ''}`}
+                  accessibilityRole="button"
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <MaterialIcons
+                    name="notifications-none"
+                    size={Layout.iconLg}
+                    color={config.iconColor}
+                  />
+                  {clampedCount > 0 && (
+                    <View style={[styles.badge, { borderColor: colors.brand.primary }]}>
+                      <Text style={[styles.badgeText, { color: colors.brand.primary }]}>
+                        {clampedCount > 9 ? '9+' : clampedCount}
+                      </Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              ) : null}
+            </>
           )}
         </View>
 
@@ -213,18 +227,21 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   inner: {
-    height: HEADER_HEIGHT,
+    height: Layout.headerHeight,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Layout.headerPaddingH,
   },
   slot: {
-    width: 40,
+    minWidth: 40,
     alignItems: 'flex-start',
     justifyContent: 'center',
   },
   slotRight: {
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing[2],
+    justifyContent: 'flex-end',
   },
   titleContainer: {
     flex: 1,

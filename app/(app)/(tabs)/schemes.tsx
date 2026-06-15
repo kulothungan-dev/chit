@@ -21,6 +21,7 @@ import { mockSchemes } from '@/features/schemes/data/schemes.mock';
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useUIStore } from '@/stores/uiStore';
+import { useTheme } from '@/hooks/useTheme';
 
 // ── Types & Constants ─────────────────────────────────────────────────────────
 import { SchemeStatus, Scheme } from '@/types';
@@ -40,6 +41,8 @@ const TABS = [
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function MySchemesScreen() {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabKey>('ACTIVE');
 
@@ -81,7 +84,7 @@ export default function MySchemesScreen() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       {/* ── AppHeader ── */}
       <AppHeader
         title="My Schemes"
@@ -146,10 +149,10 @@ export default function MySchemesScreen() {
 // Styles
 // ─────────────────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background.app,
+    backgroundColor: colors.background.app,
   },
   container: {
     flex: 1,

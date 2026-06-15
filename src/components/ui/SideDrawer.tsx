@@ -5,19 +5,20 @@
  * Managed statefully via uiStore and authStore, fully compatible with Expo Router.
  */
 
-import React, { memo, useEffect, useRef } from 'react';
+import React, { memo, useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   Modal,
   Animated,
+  Easing,
   useWindowDimensions,
   TouchableOpacity,
   TouchableWithoutFeedback,
   ScrollView,
-  StatusBar,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -32,6 +33,8 @@ import { useAuthStore } from '@/stores/authStore';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing } from '@/constants';
+import { useTheme } from '../../hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -40,8 +43,12 @@ export const SideDrawer = memo(() => {
   const { isDrawerOpen, closeDrawer } = useUIStore();
   const { user, logout } = useAuthStore();
   const { width: screenWidth } = useWindowDimensions();
+  const { colors, themeMode } = useTheme();
+  const { t } = useTranslation();
 
   const drawerWidth = Math.min(300, screenWidth * 0.78);
+
+  const [visible, setVisible] = useState(isDrawerOpen);
 
   // Animations
   const animSlide = useRef(new Animated.Value(-drawerWidth)).current;
@@ -49,33 +56,40 @@ export const SideDrawer = memo(() => {
 
   useEffect(() => {
     if (isDrawerOpen) {
-      // Sequence opening animation
+      setVisible(true);
       Animated.parallel([
         Animated.timing(animFade, {
           toValue: 1,
-          duration: 250,
+          duration: 350,
+          easing: Easing.bezier(0.25, 1, 0.5, 1),
           useNativeDriver: true,
         }),
         Animated.timing(animSlide, {
           toValue: 0,
-          duration: 250,
+          duration: 350,
+          easing: Easing.bezier(0.16, 1, 0.3, 1),
           useNativeDriver: true,
         }),
       ]).start();
     } else {
-      // Close animations
       Animated.parallel([
         Animated.timing(animFade, {
           toValue: 0,
-          duration: 200,
+          duration: 280,
+          easing: Easing.bezier(0.25, 1, 0.5, 1),
           useNativeDriver: true,
         }),
         Animated.timing(animSlide, {
           toValue: -drawerWidth,
-          duration: 200,
+          duration: 280,
+          easing: Easing.bezier(0.25, 1, 0.5, 1),
           useNativeDriver: true,
         }),
-      ]).start();
+      ]).start(({ finished }) => {
+        if (finished) {
+          setVisible(false);
+        }
+      });
     }
   }, [isDrawerOpen, drawerWidth, animSlide, animFade]);
 
@@ -86,7 +100,7 @@ export const SideDrawer = memo(() => {
     // Tiny timeout to let the drawer sliding animation finish smoothly before navigating
     setTimeout(() => {
       router.push(path as any);
-    }, 150);
+    }, 250);
   };
 
   const handleLogout = () => {
@@ -94,21 +108,21 @@ export const SideDrawer = memo(() => {
     setTimeout(() => {
       logout();
       router.replace('/login' as any);
-    }, 150);
+    }, 250);
   };
 
-  if (!isDrawerOpen) return null;
+  if (!visible) return null;
 
   return (
     <Modal
       transparent
-      visible={isDrawerOpen}
+      visible={visible}
       onRequestClose={closeDrawer}
       animationType="none"
     >
       <View style={styles.container}>
         {/* StatusBar alignment */}
-        <StatusBar barStyle="light-content" />
+        <StatusBar style={themeMode === 'light' ? 'dark' : 'light'} />
 
         {/* ── Scrim Background ── */}
         <TouchableWithoutFeedback onPress={closeDrawer}>
@@ -122,6 +136,7 @@ export const SideDrawer = memo(() => {
             {
               width: drawerWidth,
               transform: [{ translateX: animSlide }],
+              backgroundColor: colors.background.elevated,
             },
           ]}
         >
@@ -135,10 +150,10 @@ export const SideDrawer = memo(() => {
                   size="md"
                 />
                 <View style={styles.userInfo}>
-                  <Text style={styles.userName} numberOfLines={1}>
+                  <Text style={[styles.userName, { color: colors.text.primary }]} numberOfLines={1}>
                     {user?.name ?? 'Welcome, Guest'}
                   </Text>
-                  <Text style={styles.userPhone} numberOfLines={1}>
+                  <Text style={[styles.userPhone, { color: colors.text.secondary }]} numberOfLines={1}>
                     {user?.phone ?? 'Sign in to accumulate gold'}
                   </Text>
                 </View>
@@ -147,16 +162,16 @@ export const SideDrawer = memo(() => {
               {user && (
                 <TouchableOpacity
                   style={styles.editProfileButton}
-                  onPress={() => handleNavigate('/profile')}
+                  onPress={() => handleNavigate('/edit-profile')}
                   activeOpacity={0.8}
                 >
                   <MaterialCommunityIcons name="account-edit-outline" size={16} color={Colors.gold.goldLight} />
-                  <Text style={styles.editProfileText}>Edit Profile</Text>
+                  <Text style={styles.editProfileText}>{t('editProfile')}</Text>
                 </TouchableOpacity>
               )}
             </View>
 
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: colors.border.default }]} />
 
             {/* Middle Block: Navigation Links */}
             <ScrollView
@@ -166,68 +181,68 @@ export const SideDrawer = memo(() => {
             >
               <Text style={styles.sectionHeading}>Gold Accumulation</Text>
               <MenuItem
-                label="Home Dashboard"
+                label={t('home')}
                 icon={{ name: 'home', library: 'MI' }}
                 variant="drawer"
                 showChevron={false}
                 onPress={() => handleNavigate('/')}
               />
               <MenuItem
-                label="My Saving Schemes"
+                label={t('mySchemes')}
                 icon={{ name: 'calendar-check', library: 'MCI' }}
                 variant="drawer"
                 showChevron={false}
                 onPress={() => handleNavigate('/schemes')}
               />
               <MenuItem
-                label="Metal Rate Trends"
+                label={t('rateChart')}
                 icon={{ name: 'chart-line', library: 'MCI' }}
                 variant="drawer"
                 showChevron={false}
                 onPress={() => handleNavigate('/rate-chart')}
               />
 
-              <View style={styles.sectionDivider} />
+              <View style={[styles.sectionDivider, { backgroundColor: colors.border.default }]} />
 
               <Text style={styles.sectionHeading}>Financial Ledger</Text>
               <MenuItem
-                label="Payment History"
+                label={t('paymentLedger')}
                 icon={{ name: 'receipt', library: 'MI' }}
                 variant="drawer"
                 showChevron={false}
                 onPress={() => handleNavigate('/payment-history')}
               />
 
-              <View style={styles.sectionDivider} />
+              <View style={[styles.sectionDivider, { backgroundColor: colors.border.default }]} />
 
               <Text style={styles.sectionHeading}>Support & Security</Text>
               <MenuItem
-                label="Security PIN"
+                label={t('updateSecurityPin')}
                 icon={{ name: 'lock-outline', library: 'MI' }}
                 variant="drawer"
                 showChevron={false}
                 onPress={() => handleNavigate('/change-pin')}
               />
               <MenuItem
-                label="Select Language"
+                label={t('selectLanguage')}
                 icon={{ name: 'translate', library: 'MI' }}
                 variant="drawer"
                 showChevron={false}
                 onPress={() => handleNavigate('/language')}
               />
 
-              <View style={styles.sectionDivider} />
+              <View style={[styles.sectionDivider, { backgroundColor: colors.border.default }]} />
 
               <Text style={styles.sectionHeading}>About AGS</Text>
               <MenuItem
-                label="About Company"
+                label={t('aboutAgs')}
                 icon={{ name: 'information-outline', library: 'MCI' }}
                 variant="drawer"
                 showChevron={false}
                 onPress={() => handleNavigate('/static/about')}
               />
               <MenuItem
-                label="Terms & Conditions"
+                label={t('termsConditions')}
                 icon={{ name: 'file-document-outline', library: 'MCI' }}
                 variant="drawer"
                 showChevron={false}
@@ -236,9 +251,9 @@ export const SideDrawer = memo(() => {
 
               {user && (
                 <>
-                  <View style={styles.sectionDivider} />
+                  <View style={[styles.sectionDivider, { backgroundColor: colors.border.default }]} />
                   <MenuItem
-                    label="Sign Out"
+                    label={t('logout')}
                     icon={{ name: 'logout', library: 'MCI' }}
                     variant="destructive"
                     showChevron={false}
@@ -249,9 +264,9 @@ export const SideDrawer = memo(() => {
             </ScrollView>
 
             {/* Bottom Block: Version & Brand */}
-            <View style={styles.footer}>
-              <Text style={styles.footerBrand}>AGS Thangamaligai Jewellers</Text>
-              <Text style={styles.footerVersion}>Version 1.0.0 (Expo Router)</Text>
+            <View style={[styles.footer, { borderTopColor: colors.border.default }]}>
+              <Text style={[styles.footerBrand, { color: colors.text.muted }]}>AGS Thangamaligai Jewellers</Text>
+              <Text style={[styles.footerVersion, { color: colors.text.secondary }]}>Version 1.0.0 (Expo Router)</Text>
             </View>
           </SafeAreaView>
         </Animated.View>

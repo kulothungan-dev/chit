@@ -28,6 +28,7 @@ import {
   Layout,
   Radius,
 } from '../../constants';
+import { useTheme } from '../../hooks/useTheme';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -64,52 +65,6 @@ export interface MenuItemProps {
   /** Prevent press (non-interactive row) */
   disabled?: boolean;
 }
-
-// ─── Variant Config ────────────────────────────────────────────────────────────
-
-interface VariantStyle {
-  bg: string;
-  bgPressed: string;
-  labelColor: string;
-  subtitleColor: string;
-  iconColor: string;
-  chevronColor: string;
-}
-
-const VARIANT_CONFIG: Record<MenuItemVariant, VariantStyle> = {
-  default: {
-    bg: 'transparent',
-    bgPressed: Colors.neutral.gray100,
-    labelColor: Colors.text.primary,
-    subtitleColor: Colors.text.secondary,
-    iconColor: Colors.brand.primary,
-    chevronColor: Colors.neutral.gray400,
-  },
-  active: {
-    bg: Colors.brand.primary,
-    bgPressed: Colors.brand.primaryDark,
-    labelColor: Colors.neutral.white,
-    subtitleColor: 'rgba(255,255,255,0.75)',
-    iconColor: Colors.neutral.white,
-    chevronColor: 'rgba(255,255,255,0.60)',
-  },
-  destructive: {
-    bg: 'transparent',
-    bgPressed: Colors.semantic.errorSurface,
-    labelColor: Colors.semantic.error,
-    subtitleColor: Colors.semantic.error,
-    iconColor: Colors.semantic.error,
-    chevronColor: Colors.semantic.error,
-  },
-  drawer: {
-    bg: 'transparent',
-    bgPressed: 'rgba(255, 255, 255, 0.05)',
-    labelColor: Colors.neutral.white,
-    subtitleColor: Colors.text.muted,
-    iconColor: Colors.brand.primary,
-    chevronColor: Colors.text.muted,
-  },
-};
 
 // ─── Icon Renderer ────────────────────────────────────────────────────────────
 
@@ -152,7 +107,42 @@ export const MenuItem = memo<MenuItemProps>(({
   accessibilityHint,
   disabled = false,
 }) => {
-  const conf = VARIANT_CONFIG[variant];
+  const { colors, isDark } = useTheme();
+
+  const conf = {
+    default: {
+      bg: 'transparent',
+      bgPressed: colors.background.muted,
+      labelColor: colors.text.primary,
+      subtitleColor: colors.text.secondary,
+      iconColor: colors.brand.primary,
+      chevronColor: colors.text.muted,
+    },
+    active: {
+      bg: colors.brand.primary,
+      bgPressed: colors.brand.primaryDeep,
+      labelColor: '#FFFFFF',
+      subtitleColor: 'rgba(255,255,255,0.75)',
+      iconColor: '#FFFFFF',
+      chevronColor: 'rgba(255,255,255,0.60)',
+    },
+    destructive: {
+      bg: 'transparent',
+      bgPressed: 'rgba(244, 67, 54, 0.08)',
+      labelColor: colors.semantic.error,
+      subtitleColor: colors.semantic.error,
+      iconColor: colors.semantic.error,
+      chevronColor: colors.semantic.error,
+    },
+    drawer: {
+      bg: 'transparent',
+      bgPressed: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
+      labelColor: colors.text.primary,
+      subtitleColor: colors.text.muted,
+      iconColor: colors.brand.primary,
+      chevronColor: colors.text.muted,
+    },
+  }[variant];
 
   return (
     <>
@@ -211,7 +201,7 @@ export const MenuItem = memo<MenuItemProps>(({
         </View>
       </TouchableOpacity>
 
-      {showDivider && <View style={styles.divider} />}
+      {showDivider && <View style={[styles.divider, { backgroundColor: colors.border.muted }]} />}
     </>
   );
 });

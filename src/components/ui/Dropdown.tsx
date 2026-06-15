@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing, Shadows } from '../../constants';
+import { useTheme } from '@/hooks/useTheme';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -44,8 +45,10 @@ export const Dropdown = memo(<T extends string = string>({
   style,
 }: DropdownProps<T>) => {
   const [visible, setVisible] = useState(false);
+  const { colors, isDark } = useTheme();
 
   const selectedOption = options.find((opt) => opt.value === value);
+  const styles = getStyles(colors, isDark);
 
   const handleSelect = useCallback(
     (val: T) => {
@@ -68,7 +71,7 @@ export const Dropdown = memo(<T extends string = string>({
         accessibilityState={{ expanded: visible }}
       >
         <Text style={styles.triggerText}>{selectedOption?.label ?? 'Select option'}</Text>
-        <MaterialCommunityIcons name="chevron-down" size={20} color={Colors.text.primary} />
+        <MaterialCommunityIcons name="chevron-down" size={20} color={colors.text.primary} />
       </TouchableOpacity>
 
       {/* Dropdown Bottom Modal */}
@@ -89,7 +92,7 @@ export const Dropdown = memo(<T extends string = string>({
                     onPress={() => setVisible(false)}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
-                    <MaterialCommunityIcons name="close" size={22} color={Colors.text.secondary} />
+                    <MaterialCommunityIcons name="close" size={22} color={colors.text.secondary} />
                   </TouchableOpacity>
                 </View>
 
@@ -138,11 +141,11 @@ export const Dropdown = memo(<T extends string = string>({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
   fieldLabel: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.xs,
-    color: Colors.text.muted,
+    color: colors.text.muted,
     marginBottom: Spacing[1.5],
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -151,9 +154,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: Colors.background.card,
+    backgroundColor: colors.background.card,
     borderWidth: 1,
-    borderColor: Colors.border.strong,
+    borderColor: colors.border.default,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing[3.5],
     paddingVertical: Spacing[2.5],
@@ -163,15 +166,15 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.semiBold,
     fontSize: FontSize.sm,
     fontWeight: FontWeight.semiBold,
-    color: Colors.text.primary,
+    color: colors.text.primary,
   },
   backdrop: {
     flex: 1,
-    backgroundColor: Colors.background.overlay,
+    backgroundColor: colors.background.overlay,
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: Colors.background.elevated,
+    backgroundColor: colors.background.elevated,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     paddingTop: Spacing[4],
@@ -186,13 +189,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing[5],
     paddingBottom: Spacing[3],
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border.dark,
+    borderBottomColor: colors.border.default,
   },
   modalTitle: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.lg,
     fontWeight: FontWeight.bold,
-    color: Colors.neutral.white,
+    color: colors.text.primary,
   },
   listContent: {
     paddingVertical: Spacing[2],
@@ -204,20 +207,20 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing[3.5],
     paddingHorizontal: Spacing[5],
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border.dark,
+    borderBottomColor: colors.border.muted,
   },
   selectedOptionItem: {
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
   },
   optionText: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.md,
-    color: Colors.text.muted,
+    color: colors.text.secondary,
   },
   selectedOptionText: {
     fontFamily: FontFamily.bold,
     fontWeight: FontWeight.bold,
-    color: Colors.brand.primary,
+    color: colors.brand.primary,
   },
 });
 

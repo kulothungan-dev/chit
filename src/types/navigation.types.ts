@@ -22,6 +22,7 @@ export type RootParamList = {
   '/(app)/payment-history': undefined;
   '/(app)/change-pin': undefined;
   '/(app)/language': undefined;
+  '/(app)/edit-profile': undefined;
 
   // Static screens
   '/(app)/static/about': undefined;

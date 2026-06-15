@@ -9,6 +9,7 @@ import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { PrimaryButton } from './PrimaryButton';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing } from '../../constants';
+import { useTheme } from '@/hooks/useTheme';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -31,6 +32,8 @@ export const EmptyState = memo<EmptyStateProps>(({
   onActionPress,
   style,
 }) => {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   return (
     <View style={[styles.container, style]}>
       {/* Icon */}
@@ -38,7 +41,7 @@ export const EmptyState = memo<EmptyStateProps>(({
         <MaterialCommunityIcons
           name={icon as any}
           size={32}
-          color={Colors.text.muted}
+          color={colors.text.muted}
         />
       </View>
 
@@ -64,7 +67,7 @@ EmptyState.displayName = 'EmptyState';
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     alignItems: 'center',
@@ -76,7 +79,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: Colors.background.elevated,
+    backgroundColor: colors.background.elevated,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing[4],
@@ -85,14 +88,14 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold,
     fontSize: FontSize.lg,
     fontWeight: FontWeight.bold,
-    color: Colors.neutral.white,
+    color: colors.text.primary,
     textAlign: 'center',
     marginBottom: Spacing[2],
   },
   description: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
-    color: Colors.text.muted,
+    color: colors.text.muted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: Spacing[6],

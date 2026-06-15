@@ -8,6 +8,7 @@ import React, { memo } from 'react';
 import { View, StyleSheet, useWindowDimensions, ActivityIndicator } from 'react-native';
 import { LineChart } from 'react-native-chart-kit';
 import { Colors, FontFamily, FontSize } from '@/constants';
+import { useTheme } from '@/hooks/useTheme';
 import type { RateHistory } from '@/types';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -24,6 +25,7 @@ export const RateLineChart = memo<RateLineChartProps>(({
   loading = false,
 }) => {
   const { width } = useWindowDimensions();
+  const { colors, isDark } = useTheme();
 
   // Padding: margins + screen padding
   const chartWidth = width - 32;
@@ -31,7 +33,7 @@ export const RateLineChart = memo<RateLineChartProps>(({
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { height: chartHeight }]}>
+      <View style={[styles.loadingContainer, { height: chartHeight, backgroundColor: colors.background.elevated }]}>
         <ActivityIndicator size="large" color={Colors.brand.primary} />
       </View>
     );
@@ -78,11 +80,15 @@ export const RateLineChart = memo<RateLineChartProps>(({
   };
 
   const chartConfig = {
-    backgroundGradientFrom: Colors.background.elevated,
-    backgroundGradientTo: Colors.background.elevated,
+    backgroundGradientFrom: colors.background.elevated,
+    backgroundGradientTo: colors.background.elevated,
     decimalPlaces: 0, // no decimal places for clean grid numbers
-    color: (opacity = 1) => `rgba(255, 255, 255, ${opacity * 0.15})`, // grid lines
-    labelColor: (opacity = 1) => `rgba(255, 255, 255, ${opacity * 0.7})`, // axis text
+    color: (opacity = 1) => isDark
+      ? `rgba(255, 255, 255, ${opacity * 0.15})`
+      : `rgba(0, 0, 0, ${opacity * 0.1})`, // grid lines
+    labelColor: (opacity = 1) => isDark
+      ? `rgba(255, 255, 255, ${opacity * 0.7})`
+      : `rgba(0, 0, 0, ${opacity * 0.7})`, // axis text
     style: {
       borderRadius: 16,
     },

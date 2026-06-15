@@ -10,6 +10,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Card } from '@/components/ui';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing } from '@/constants';
+import { useTheme } from '@/hooks/useTheme';
 import { RateTrend } from '@/types';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -42,14 +43,16 @@ export const RateStatsCard = memo<RateStatsCardProps>(({
   changePercent,
   trend,
 }) => {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const isUp = trend === RateTrend.UP;
   const isDown = trend === RateTrend.DOWN;
 
   const trendColor = isUp
-    ? Colors.text.positive
+    ? colors.text.positive
     : isDown
-    ? Colors.text.negative
-    : Colors.text.muted;
+    ? colors.text.negative
+    : colors.text.muted;
 
   const trendIcon = isUp
     ? 'trending-up'
@@ -106,17 +109,17 @@ RateStatsCard.displayName = 'RateStatsCard';
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   card: {
     padding: Spacing[4],
     borderWidth: 1,
-    borderColor: Colors.border.muted,
+    borderColor: colors.border.muted,
   },
   cardTitle: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.md,
     fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     marginBottom: Spacing[3.5],
   },
   grid: {
@@ -131,24 +134,24 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.xs,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
     marginBottom: 4,
   },
   value: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.md,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     fontWeight: FontWeight.bold,
   },
   highValue: {
-    color: Colors.semantic.success,
+    color: colors.semantic?.success || Colors.semantic.success,
   },
   lowValue: {
-    color: Colors.brand.primary,
+    color: colors.brand.primary,
   },
   divider: {
     height: 1,
-    backgroundColor: Colors.border.muted,
+    backgroundColor: colors.border.muted,
   },
   changeContainer: {
     flexDirection: 'row',

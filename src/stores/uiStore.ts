@@ -11,6 +11,11 @@ interface UIState {
   openDrawer: () => void;
   closeDrawer: () => void;
   toggleDrawer: () => void;
+  themeMode: 'light' | 'dark';
+  setThemeMode: (mode: 'light' | 'dark') => void;
+  toggleThemeMode: () => void;
+  language: string;
+  setLanguage: (lang: string) => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
@@ -18,4 +23,9 @@ export const useUIStore = create<UIState>((set) => ({
   openDrawer: () => set({ isDrawerOpen: true }),
   closeDrawer: () => set({ isDrawerOpen: false }),
   toggleDrawer: () => set((state) => ({ isDrawerOpen: !state.isDrawerOpen })),
+  themeMode: 'light',
+  setThemeMode: (themeMode) => set({ themeMode }),
+  toggleThemeMode: () => set((state) => ({ themeMode: state.themeMode === 'light' ? 'dark' : 'light' })),
+  language: 'English',
+  setLanguage: (language) => set({ language }),
 }));

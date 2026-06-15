@@ -6,14 +6,16 @@ import { Tabs } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Colors, FontFamily, FontSize, Layout } from '@/constants';
+import { useTheme } from '@/hooks/useTheme';
 
 export default function TabsLayout() {
+  const { colors } = useTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: Colors.background.tabBar,
+          backgroundColor: colors.background.tabBar,
           borderTopWidth: 0,
           height: Layout.tabBarHeight,
           paddingBottom: 8,
@@ -24,8 +26,8 @@ export default function TabsLayout() {
           shadowRadius: 8,
           elevation: 8,
         },
-        tabBarActiveTintColor: Colors.brand.primary,
-        tabBarInactiveTintColor: Colors.neutral.gray500,
+        tabBarActiveTintColor: colors.brand.primary,
+        tabBarInactiveTintColor: colors.text.muted,
         tabBarLabelStyle: {
           fontFamily: FontFamily.medium,
           fontSize: FontSize.xs,

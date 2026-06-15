@@ -25,6 +25,8 @@ import { useRouter } from 'expo-router';
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
 import { AppHeader } from '../../../src/components/ui';
+import { useTheme } from '../../../src/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 
 // ── Feature Components ────────────────────────────────────────────────────────
 import { RateCard } from '../../../src/features/home/components/RateCard';
@@ -58,7 +60,6 @@ import {
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
-
 function formatLastUpdated(isoString: string): string {
   try {
     const date = new Date(isoString);
@@ -80,13 +81,13 @@ function formatLastUpdated(isoString: string): string {
 // ─────────────────────────────────────────────────────────────────────────────
 // Screen Component
 // ─────────────────────────────────────────────────────────────────────────────
-
 export default function HomeDashboard() {
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
 
   // ── Handlers ──────────────────────────────────────────────────────────────
-
   const handleMenuPress = useCallback(() => {
     useUIStore.getState().openDrawer();
   }, []);
@@ -104,14 +105,16 @@ export default function HomeDashboard() {
     console.log('navigate to new scheme');
   }, []);
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  // ── Translation Hook ─────────────────────────────────────────────────────
+  const { t } = useTranslation();
 
+  // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       {/* ── Header ── */}
       <AppHeader
-        title="AGS"
-        subtitle="THANGAMALIGAI"
+        title={t('homeTitle')}
+        subtitle={t('homeSubtitle')}
         variant="brand"
         showMenu
         showNotification
@@ -147,29 +150,21 @@ export default function HomeDashboard() {
 
         {/* ── 4. Saving Schemes Section ── */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Saving Schemes</Text>
-          <Text style={styles.sectionSubtitle}>
-            Select scheme from the options below
-          </Text>
+          <Text style={styles.sectionTitle}>{t('savingSchemes')}</Text>
+          <Text style={styles.sectionSubtitle}>{t('selectSchemePrompt')}</Text>
 
           <View style={styles.schemeRow}>
             {mockSchemeCategories.map((cat, idx) => (
               <React.Fragment key={cat.id}>
                 {idx > 0 && <View style={styles.schemeGap} />}
-                <SchemeTypeCard
-                  data={cat}
-                  onPress={handleSchemeTypePress}
-                />
+                <SchemeTypeCard data={cat} onPress={handleSchemeTypePress} />
               </React.Fragment>
             ))}
           </View>
         </View>
 
         {/* ── 5. Certification Banner ── */}
-        <CertificationBanner
-          data={mockCertification}
-          onAddPress={handleAddPress}
-        />
+        <CertificationBanner data={mockCertification} onAddPress={handleAddPress} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -179,10 +174,10 @@ export default function HomeDashboard() {
 // Styles
 // ─────────────────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background.app,
+    backgroundColor: colors.background.app,
   },
 
   // ── Scroll ──
@@ -199,7 +194,7 @@ const styles = StyleSheet.create({
   lastUpdated: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
-    color: Colors.text.muted,
+    color: colors.text.muted,
     textAlign: 'center',
     letterSpacing: 0.2,
   },
@@ -221,13 +216,13 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold,
     fontSize: FontSize.xl,
     fontWeight: FontWeight.bold,
-    color: Colors.neutral.white,
+    color: colors.text.primary,
     letterSpacing: 0.2,
   },
   sectionSubtitle: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
-    color: Colors.text.muted,
+    color: colors.text.muted,
     marginTop: -Spacing[2],
   },
   schemeRow: {

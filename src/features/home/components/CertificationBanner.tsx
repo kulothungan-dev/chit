@@ -18,6 +18,7 @@ import {
   Radius,
   Spacing,
 } from '../../../constants';
+import { useTheme } from '@/hooks/useTheme';
 import type { CertificationInfo } from '../types/home.types';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -32,16 +33,19 @@ interface CertificationBannerProps {
 export const CertificationBanner = memo<CertificationBannerProps>(({
   data,
   onAddPress,
-}) => (
-  <View style={styles.container}>
-    {/* Left: Verification icon box */}
-    <View style={styles.iconBox}>
-      <MaterialCommunityIcons
-        name="certificate"
-        size={28}
-        color={Colors.gold.gold}
-      />
-    </View>
+}) => {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
+  return (
+    <View style={styles.container}>
+      {/* Left: Verification icon box */}
+      <View style={styles.iconBox}>
+        <MaterialCommunityIcons
+          name="certificate"
+          size={28}
+          color={colors.gold?.gold || Colors.gold.gold}
+        />
+      </View>
 
     {/* Center: Text */}
     <View style={styles.textBlock}>
@@ -66,17 +70,18 @@ export const CertificationBanner = memo<CertificationBannerProps>(({
       </TouchableOpacity>
     )}
   </View>
-));
+);
+});
 
 CertificationBanner.displayName = 'CertificationBanner';
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.background.card,
+    backgroundColor: colors.background.card,
     borderRadius: Radius.lg,
     padding: Spacing[3],
     gap: Spacing[3],
@@ -86,13 +91,13 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
     borderWidth: 1,
-    borderColor: Colors.gold.goldBorder,
+    borderColor: colors.gold?.goldBorder || Colors.gold.goldBorder,
   },
   iconBox: {
     width: 52,
     height: 52,
     borderRadius: Radius.md,
-    backgroundColor: Colors.gold.goldSurface,
+    backgroundColor: colors.gold?.goldSurface || Colors.gold.goldSurface,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -104,24 +109,24 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold,
     fontSize: FontSize.md,
     fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     marginBottom: 3,
   },
   description: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
     lineHeight: 16,
   },
   fab: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: Colors.brand.primary,
+    backgroundColor: colors.brand.primary,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-    shadowColor: Colors.brand.primary,
+    shadowColor: colors.brand.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.35,
     shadowRadius: 6,

@@ -8,6 +8,7 @@
 import React, { memo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing } from '../../constants';
+import { useTheme } from '@/hooks/useTheme';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -31,10 +32,24 @@ export const TabSelector = memo(<T extends string = string>({
   onTabChange,
   style,
 }: TabSelectorProps<T>) => {
+  const { colors, isDark } = useTheme();
+
   return (
-    <View style={[styles.container, style]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.background.elevated,
+          borderColor: colors.border.default,
+          borderWidth: 1,
+        },
+        style,
+      ]}
+    >
       {tabs.map((tab) => {
         const isActive = tab.key === activeTab;
+        const inactiveColor = isDark ? colors.text.muted : colors.brand.primary;
+
         return (
           <TouchableOpacity
             key={tab.key}
@@ -50,7 +65,7 @@ export const TabSelector = memo(<T extends string = string>({
             <Text
               style={[
                 styles.tabLabel,
-                isActive ? styles.activeTabLabel : styles.inactiveTabLabel,
+                isActive ? styles.activeTabLabel : { color: inactiveColor },
               ]}
             >
               {tab.label}

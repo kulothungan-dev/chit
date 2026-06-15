@@ -13,6 +13,21 @@ export interface UserProfile {
   email: string;
   avatarUrl?: string;
   city?: string;
+  address?: string;
+  state?: string;
+  pincode?: string;
+  dob?: string;
+  anniversaryDate?: string;
+  aadhaarNumber?: string;
+  panNumber?: string;
+  nomineeName?: string;
+  nomineeRelationship?: string;
+  nomineePhone?: string;
+  bankHolderName?: string;
+  bankAccountNumber?: string;
+  bankIfscCode?: string;
+  bankName?: string;
+  bankBranch?: string;
 }
 
 interface AuthState {

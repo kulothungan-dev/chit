@@ -16,11 +16,22 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
+  FlatList,
+  TouchableWithoutFeedback,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+
+// Dynamically import expo-image-picker to prevent crash when native module is not compiled in the binary
+let ImagePicker: any = null;
+try {
+  ImagePicker = require('expo-image-picker');
+} catch (error) {
+  console.warn('expo-image-picker native module is not linked or compiled. Rebuild the app.');
+}
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
 import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge } from '@/components/ui';
@@ -28,9 +39,11 @@ import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge } from 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useAuthStore } from '@/stores/authStore';
 import { useUIStore } from '@/stores/uiStore';
+import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
+import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius, Layout } from '@/constants';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Screen Component
@@ -39,11 +52,98 @@ import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/con
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout } = useAuthStore();
+  const { colors, isDark } = useTheme();
+  const styles = getStyles(colors, isDark);
 
-  // ── States ──────────────────────────────────────────────────────────────────
+  const { t, language } = useTranslation();
+  const setLanguage = useUIStore((state) => state.setLanguage);
   const [isFingerprintEnabled, setIsFingerprintEnabled] = useState(false);
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const [confirmInputText, setConfirmInputText] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [expandedSection, setExpandedSection] = useState<string | null>(null);
+  const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
+
+  // ── Upload Handlers ───────────────────────────────────────────────────────
+
+  const uploadToCloudinary = async (fileUri: string) => {
+    setIsUploading(true);
+    try {
+      const cloudName = 'dwmtw74vr';
+      const uploadPreset = 'ags_profile';
+
+      const formData = new FormData();
+      const uriParts = fileUri.split('.');
+      const fileType = uriParts[uriParts.length - 1];
+
+      formData.append('file', {
+        uri: Platform.OS === 'android' ? fileUri : fileUri.replace('file://', ''),
+        name: `avatar.${fileType}`,
+        type: `image/${fileType}`,
+      } as any);
+
+      formData.append('upload_preset', uploadPreset);
+
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Cloudinary response was not OK');
+      }
+
+      const data = await response.json();
+      const secureUrl = data.secure_url;
+
+      if (secureUrl) {
+        useAuthStore.getState().updateUser({ avatarUrl: secureUrl });
+        alert('Profile picture updated successfully!');
+      } else {
+        throw new Error('Secure URL not found in Cloudinary response');
+      }
+    } catch (err) {
+      console.error('Cloudinary upload error:', err);
+      alert('Failed to upload image. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handlePickImage = useCallback(async () => {
+    if (!ImagePicker) {
+      alert('Image Picker native module not found. Please rebuild the app (e.g. run "npm run android" or "npm run ios") to register native modules.');
+      return;
+    }
+    try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!permissionResult.granted) {
+        alert('Permission to access camera roll is required!');
+        return;
+      }
+
+      const pickerResult = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker ? ImagePicker.MediaTypeOptions.Images : 'images',
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (pickerResult.canceled) {
+        return;
+      }
+
+      const uri = pickerResult.assets[0].uri;
+      await uploadToCloudinary(uri);
+    } catch (err) {
+      console.error('Error selecting image:', err);
+      alert('Failed to select image');
+    }
+  }, []);
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
@@ -72,10 +172,10 @@ export default function ProfileScreen() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       {/* ── AppHeader ── */}
       <AppHeader
-        title="My Profile"
+        title={t('profile')}
         variant="brand"
         showMenu
         showNotification
@@ -91,12 +191,21 @@ export default function ProfileScreen() {
       >
         {/* ── Profile Overview & Avatar ── */}
         <Card variant="default" style={styles.profileCard}>
-          <Avatar
-            name={user?.name ?? 'Guest User'}
-            uri={user?.avatarUrl}
-            size="xl"
-            style={styles.avatar}
-          />
+          <View style={{ position: 'relative' }}>
+            <Avatar
+              name={user?.name ?? 'Guest User'}
+              uri={user?.avatarUrl}
+              size="xl"
+              style={styles.avatar}
+              showEditBadge={user !== null && !isUploading}
+              onEditPress={handlePickImage}
+            />
+            {isUploading && (
+              <View style={styles.avatarLoadingOverlay}>
+                <ActivityIndicator color={Colors.neutral.white} size="small" />
+              </View>
+            )}
+          </View>
           <Text style={styles.userName}>{user?.name ?? 'Welcome, Guest'}</Text>
           <Text style={styles.userPhone}>{user?.phone ?? 'Sign in to access options'}</Text>
           {user?.city && (
@@ -104,7 +213,210 @@ export default function ProfileScreen() {
               <Text style={styles.locationText}>{user.city}</Text>
             </View>
           )}
+
+          <TouchableOpacity
+            style={styles.editProfileLink}
+            onPress={() => handleNavigate('/edit-profile')}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t('editProfile')}
+          >
+            <MaterialCommunityIcons name="pencil-outline" size={14} color={colors.brand.primary} style={{ marginRight: 4 }} />
+            <Text style={styles.editProfileLinkText}>{t('editProfile')}</Text>
+          </TouchableOpacity>
         </Card>
+
+        {/* ── My Details Card ── */}
+        <View style={styles.sectionContainer}>
+          <Text style={styles.sectionTitle}>{t('myDetails')}</Text>
+          <Card variant="default" style={styles.menuCard}>
+            {/* Contact & Address */}
+            <MenuItem
+              label={t('contactAddress')}
+              subtitle={user?.address ? `${user.city || ''}, ${user.state || ''}` : "Email, Address, Pincode"}
+              icon={{ name: 'map-marker-outline', library: 'MCI' }}
+              showChevron={false}
+              rightElement={
+                <MaterialCommunityIcons
+                  name={expandedSection === 'contact' ? 'chevron-up' : 'chevron-down'}
+                  size={20}
+                  color={colors.text.secondary}
+                />
+              }
+              onPress={() => setExpandedSection(prev => prev === 'contact' ? null : 'contact')}
+              showDivider={expandedSection !== 'contact'}
+            />
+            {expandedSection === 'contact' && (
+              <View style={[styles.detailsContent, { backgroundColor: colors.background.muted }]}>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Email</Text>
+                  <Text style={styles.detailsValue}>{user?.email || 'Not Provided'}</Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Address</Text>
+                  <Text style={[styles.detailsValue, { maxWidth: '70%', textAlign: 'right' }]}>
+                    {user?.address || 'Not Provided'}
+                  </Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>City & State</Text>
+                  <Text style={styles.detailsValue}>
+                    {user?.city ? `${user.city}, ` : ''}{user?.state || 'Not Provided'}
+                  </Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Pincode</Text>
+                  <Text style={styles.detailsValue}>{user?.pincode || 'Not Provided'}</Text>
+                </View>
+              </View>
+            )}
+
+            {expandedSection === 'contact' && <View style={[styles.detailsDivider, { backgroundColor: colors.border.default }]} />}
+
+            {/* Personal Dates */}
+            <MenuItem
+              label={t('personalDates')}
+              subtitle={user?.dob ? `DOB: ${user.dob}` : "Date of Birth & Anniversary"}
+              icon={{ name: 'cake-variant-outline', library: 'MCI' }}
+              showChevron={false}
+              rightElement={
+                <MaterialCommunityIcons
+                  name={expandedSection === 'dates' ? 'chevron-up' : 'chevron-down'}
+                  size={20}
+                  color={colors.text.secondary}
+                />
+              }
+              onPress={() => setExpandedSection(prev => prev === 'dates' ? null : 'dates')}
+              showDivider={expandedSection !== 'dates'}
+            />
+            {expandedSection === 'dates' && (
+              <View style={[styles.detailsContent, { backgroundColor: colors.background.muted }]}>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Date of Birth</Text>
+                  <Text style={styles.detailsValue}>{user?.dob || 'Not Provided'}</Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Anniversary Date</Text>
+                  <Text style={styles.detailsValue}>{user?.anniversaryDate || 'Not Provided'}</Text>
+                </View>
+              </View>
+            )}
+
+            {expandedSection === 'dates' && <View style={[styles.detailsDivider, { backgroundColor: colors.border.default }]} />}
+
+            {/* KYC Details */}
+            <MenuItem
+              label={t('kycDetails')}
+              subtitle={user?.aadhaarNumber ? "Aadhaar & PAN Card Verified" : "Aadhaar & PAN card verification"}
+              icon={{ name: 'shield-check-outline', library: 'MCI' }}
+              showChevron={false}
+              rightElement={
+                <MaterialCommunityIcons
+                  name={expandedSection === 'kyc' ? 'chevron-up' : 'chevron-down'}
+                  size={20}
+                  color={colors.text.secondary}
+                />
+              }
+              onPress={() => setExpandedSection(prev => prev === 'kyc' ? null : 'kyc')}
+              showDivider={expandedSection !== 'kyc'}
+            />
+            {expandedSection === 'kyc' && (
+              <View style={[styles.detailsContent, { backgroundColor: colors.background.muted }]}>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Aadhaar Card</Text>
+                  <Text style={styles.detailsValue}>
+                    {user?.aadhaarNumber ? `•••• •••• ${user.aadhaarNumber.slice(-4)}` : 'Not Provided'}
+                  </Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>PAN Card</Text>
+                  <Text style={styles.detailsValue}>
+                    {user?.panNumber ? `••••••••${user.panNumber.slice(-2)}` : 'Not Provided'}
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {expandedSection === 'kyc' && <View style={[styles.detailsDivider, { backgroundColor: colors.border.default }]} />}
+
+            {/* Nominee Details */}
+            <MenuItem
+              label={t('nomineeDetails')}
+              subtitle={user?.nomineeName ? `Nominee: ${user.nomineeName}` : "Nominee name & relationship"}
+              icon={{ name: 'account-multiple-outline', library: 'MCI' }}
+              showChevron={false}
+              rightElement={
+                <MaterialCommunityIcons
+                  name={expandedSection === 'nominee' ? 'chevron-up' : 'chevron-down'}
+                  size={20}
+                  color={colors.text.secondary}
+                />
+              }
+              onPress={() => setExpandedSection(prev => prev === 'nominee' ? null : 'nominee')}
+              showDivider={expandedSection !== 'nominee'}
+            />
+            {expandedSection === 'nominee' && (
+              <View style={[styles.detailsContent, { backgroundColor: colors.background.muted }]}>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Nominee Name</Text>
+                  <Text style={styles.detailsValue}>{user?.nomineeName || 'Not Provided'}</Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Relationship</Text>
+                  <Text style={styles.detailsValue}>{user?.nomineeRelationship || 'Not Provided'}</Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Nominee Phone</Text>
+                  <Text style={styles.detailsValue}>{user?.nomineePhone || 'Not Provided'}</Text>
+                </View>
+              </View>
+            )}
+
+            {expandedSection === 'nominee' && <View style={[styles.detailsDivider, { backgroundColor: colors.border.default }]} />}
+
+            {/* Bank Details */}
+            <MenuItem
+              label={t('bankPayoutDetails')}
+              subtitle={user?.bankName ? `${user.bankName} - ${user.bankBranch || ''}` : "Account holder, branch, IFSC"}
+              icon={{ name: 'bank-outline', library: 'MCI' }}
+              showChevron={false}
+              rightElement={
+                <MaterialCommunityIcons
+                  name={expandedSection === 'bank' ? 'chevron-up' : 'chevron-down'}
+                  size={20}
+                  color={colors.text.secondary}
+                />
+              }
+              onPress={() => setExpandedSection(prev => prev === 'bank' ? null : 'bank')}
+            />
+            {expandedSection === 'bank' && (
+              <View style={[styles.detailsContent, { backgroundColor: colors.background.muted, paddingBottom: Spacing[4] }]}>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Holder Name</Text>
+                  <Text style={styles.detailsValue}>{user?.bankHolderName || 'Not Provided'}</Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Bank Name</Text>
+                  <Text style={styles.detailsValue}>{user?.bankName || 'Not Provided'}</Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Branch Name</Text>
+                  <Text style={styles.detailsValue}>{user?.bankBranch || 'Not Provided'}</Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Account Number</Text>
+                  <Text style={styles.detailsValue}>
+                    {user?.bankAccountNumber ? `••••••••${user.bankAccountNumber.slice(-4)}` : 'Not Provided'}
+                  </Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>IFSC Code</Text>
+                  <Text style={styles.detailsValue}>{user?.bankIfscCode || 'Not Provided'}</Text>
+                </View>
+              </View>
+            )}
+          </Card>
+        </View>
 
         {/* ── Premium Membership Card ── */}
         <View style={styles.sectionContainer}>
@@ -139,24 +451,24 @@ export default function ProfileScreen() {
 
         {/* ── Settings: Account Preferences ── */}
         <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>Account Preferences</Text>
+          <Text style={styles.sectionTitle}>{t('accountPreferences')}</Text>
           <Card variant="default" style={styles.menuCard}>
             <MenuItem
-              label="Payment Ledger"
+              label={t('paymentLedger')}
               subtitle="View all transactions"
               icon={{ name: 'receipt', library: 'MI' }}
               onPress={() => handleNavigate('/payment-history')}
               showDivider
             />
             <MenuItem
-              label="Select Language"
-              subtitle="English, Tamil, and more"
+              label={t('selectLanguage')}
+              subtitle={language}
               icon={{ name: 'translate', library: 'MI' }}
-              onPress={() => handleNavigate('/language')}
+              onPress={() => setIsLanguageModalVisible(true)}
               showDivider
             />
             <MenuItem
-              label="Update Security PIN"
+              label={t('updateSecurityPin')}
               subtitle="Change your login PIN"
               icon={{ name: 'lock-outline', library: 'MI' }}
               onPress={() => handleNavigate('/change-pin')}
@@ -164,7 +476,7 @@ export default function ProfileScreen() {
             />
             {/* Fingerprint Toggle Row */}
             <MenuItem
-              label="Biometric Login"
+              label={t('enableFingerprint')}
               subtitle="Enable Fingerprint unlock"
               icon={{ name: 'fingerprint', library: 'MI' }}
               onPress={() => setIsFingerprintEnabled((prev) => !prev)}
@@ -181,16 +493,16 @@ export default function ProfileScreen() {
 
         {/* ── Settings: Legal & Info ── */}
         <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>Legal & Info</Text>
+          <Text style={styles.sectionTitle}>{t('legalInfo')}</Text>
           <Card variant="default" style={styles.menuCard}>
             <MenuItem
-              label="About AGS"
+              label={t('aboutAgs')}
               icon={{ name: 'information-outline', library: 'MCI' }}
               onPress={() => handleNavigate('/static/about')}
               showDivider
             />
             <MenuItem
-              label="Terms & Conditions"
+              label={t('termsConditions')}
               icon={{ name: 'file-document-outline', library: 'MCI' }}
               onPress={() => handleNavigate('/static/terms')}
             />
@@ -203,7 +515,7 @@ export default function ProfileScreen() {
           <Card variant="default" style={styles.menuCard}>
             {user && (
               <MenuItem
-                label="Log Out"
+                label={t('logout')}
                 icon={{ name: 'logout', library: 'MCI' }}
                 showChevron={false}
                 onPress={handleLogout}
@@ -211,7 +523,7 @@ export default function ProfileScreen() {
               />
             )}
             <MenuItem
-              label="Delete Account"
+              label={t('deleteAccount')}
               subtitle="Permanently remove your profile data"
               icon={{ name: 'delete-outline', library: 'MI' }}
               variant="destructive"
@@ -256,7 +568,7 @@ export default function ProfileScreen() {
               <TextInput
                 style={styles.textInput}
                 placeholder="Type DELETE"
-                placeholderTextColor={Colors.text.muted}
+                placeholderTextColor={colors.text.muted}
                 value={confirmInputText}
                 onChangeText={setConfirmInputText}
                 autoCapitalize="characters"
@@ -294,6 +606,77 @@ export default function ProfileScreen() {
           </KeyboardAvoidingView>
         </View>
       </Modal>
+
+      {/* ── Language Selection Modal ── */}
+      <Modal
+        visible={isLanguageModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setIsLanguageModalVisible(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setIsLanguageModalVisible(false)}>
+          <View style={styles.backdrop}>
+            <TouchableWithoutFeedback>
+              <View style={styles.sheetContent}>
+                {/* Header */}
+                <View style={styles.sheetHeader}>
+                  <Text style={styles.sheetTitle}>Select Language</Text>
+                  <TouchableOpacity
+                    onPress={() => setIsLanguageModalVisible(false)}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <MaterialCommunityIcons name="close" size={22} color={colors.text.secondary} />
+                  </TouchableOpacity>
+                </View>
+
+                {/* Options List */}
+                <FlatList
+                  data={[
+                    { label: 'English', value: 'English' },
+                    { label: 'Tamil (தமிழ்)', value: 'Tamil' },
+                    { label: 'Malayalam (മലയാളം)', value: 'Malayalam' },
+                    { label: 'Hindi (हिन्दी)', value: 'Hindi' },
+                    { label: 'Telugu (తెలుగు)', value: 'Telugu' },
+                  ]}
+                  keyExtractor={(item) => item.value}
+                  renderItem={({ item }) => {
+                    const isSelected = item.value === language;
+                    return (
+                      <TouchableOpacity
+                        onPress={() => {
+                          setLanguage(item.value);
+                          setIsLanguageModalVisible(false);
+                        }}
+                        style={[
+                          styles.optionItem,
+                          isSelected && styles.selectedOptionItem,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.optionText,
+                            isSelected && styles.selectedOptionText,
+                          ]}
+                        >
+                          {item.label}
+                        </Text>
+                        {isSelected && (
+                          <MaterialCommunityIcons
+                            name="check"
+                            size={20}
+                            color={Colors.brand.primary}
+                          />
+                        )}
+                      </TouchableOpacity>
+                    );
+                  }}
+                  contentContainerStyle={styles.listContent}
+                />
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -302,10 +685,10 @@ export default function ProfileScreen() {
 // Styles
 // ─────────────────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background.app,
+    backgroundColor: colors.background.app,
   },
   scroll: {
     flex: 1,
@@ -320,7 +703,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing[6],
     marginBottom: Spacing[5],
     borderWidth: 1,
-    borderColor: Colors.border.muted,
+    borderColor: colors.border.muted,
   },
   avatar: {
     marginBottom: Spacing[3],
@@ -329,17 +712,17 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold,
     fontSize: FontSize.lg,
     fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     marginBottom: 2,
   },
   userPhone: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
     marginBottom: Spacing[2],
   },
   locationContainer: {
-    backgroundColor: Colors.background.muted,
+    backgroundColor: colors.background.muted,
     paddingHorizontal: Spacing[3],
     paddingVertical: Spacing[1],
     borderRadius: Radius.full,
@@ -348,7 +731,34 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.semiBold,
     fontSize: FontSize.xs,
     fontWeight: FontWeight.semiBold,
-    color: Colors.brand.primary,
+    color: colors.brand.primary,
+  },
+  editProfileLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: Spacing[3.5],
+    borderWidth: 1,
+    borderColor: colors.brand.primary,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing[3],
+    paddingVertical: Spacing[1.5],
+  },
+  editProfileLinkText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+    color: colors.brand.primary,
+  },
+  avatarLoadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: Spacing[3],
+    borderRadius: Layout.avatarXl / 2,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sectionContainer: {
     marginBottom: Spacing[5],
@@ -364,8 +774,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing[1],
   },
   membershipCard: {
-    backgroundColor: '#1E1E1E',
-    borderColor: Colors.gold.goldBorder,
+    backgroundColor: isDark ? '#1E1E1E' : colors.gold.goldSurface,
+    borderColor: colors.gold.goldBorder,
     borderWidth: 1,
     borderRadius: Radius.lg,
     padding: Spacing[5],
@@ -380,14 +790,14 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.medium,
     fontSize: 9,
     fontWeight: FontWeight.medium,
-    color: Colors.text.muted,
+    color: colors.text.muted,
     letterSpacing: 1.5,
   },
   memberCardTitle: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.md,
     fontWeight: FontWeight.bold,
-    color: Colors.neutral.white,
+    color: isDark ? Colors.neutral.white : colors.text.primary,
     marginTop: 2,
   },
   membershipBody: {
@@ -397,14 +807,14 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.medium,
     fontSize: 10,
     fontWeight: FontWeight.medium,
-    color: Colors.text.muted,
+    color: colors.text.muted,
     textTransform: 'uppercase',
   },
   memberIdValue: {
     fontFamily: FontFamily.mono || FontFamily.bold,
     fontSize: FontSize.md,
     fontWeight: FontWeight.bold,
-    color: Colors.gold.goldLight,
+    color: isDark ? Colors.gold.goldLight : colors.gold.gold,
     marginTop: 2,
     letterSpacing: 1,
   },
@@ -413,27 +823,66 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-end',
     borderTopWidth: 1,
-    borderTopColor: Colors.border.dark,
+    borderTopColor: colors.border.default,
     paddingTop: Spacing[3.5],
   },
   memberDateLabel: {
     fontFamily: FontFamily.medium,
     fontSize: 9,
     fontWeight: FontWeight.medium,
-    color: Colors.text.muted,
+    color: colors.text.muted,
   },
   memberDateValue: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.sm,
     fontWeight: FontWeight.bold,
-    color: Colors.neutral.white,
+    color: isDark ? Colors.neutral.white : colors.text.primary,
     marginTop: 1,
   },
   menuCard: {
     padding: 0,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: Colors.border.muted,
+    borderColor: colors.border.muted,
+  },
+  detailsGroupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Spacing[4],
+    paddingTop: Spacing[4],
+    paddingBottom: Spacing[1.5],
+    gap: 8,
+  },
+  detailsGroupTitle: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  detailsContent: {
+    paddingHorizontal: Spacing[4],
+    paddingBottom: Spacing[3],
+  },
+  detailsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing[1.5],
+  },
+  detailsLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.sm,
+    color: colors.text.secondary,
+  },
+  detailsValue: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+    color: colors.text.primary,
+  },
+  detailsDivider: {
+    height: 1,
+    marginVertical: Spacing[1],
   },
   modalOverlay: {
     flex: 1,
@@ -445,12 +894,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   modalContent: {
-    backgroundColor: Colors.background.card,
+    backgroundColor: colors.background.card,
     borderRadius: Radius.lg,
     padding: Spacing[6],
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: Colors.border.muted,
+    borderColor: colors.border.muted,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -470,13 +919,13 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold,
     fontSize: FontSize.lg,
     fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     marginBottom: Spacing[2],
   },
   modalDescription: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: Spacing[4],
@@ -484,26 +933,26 @@ const styles = StyleSheet.create({
   confirmPrompt: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.xs,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     marginBottom: Spacing[2],
   },
   deleteToken: {
     fontFamily: FontFamily.bold,
     fontWeight: FontWeight.bold,
-    color: Colors.semantic.error,
+    color: colors.semantic.error,
   },
   textInput: {
     width: '100%',
     height: 48,
     borderWidth: 1,
-    borderColor: Colors.border.muted,
+    borderColor: colors.border.muted,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing[3],
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     textAlign: 'center',
-    backgroundColor: Colors.background.app,
+    backgroundColor: colors.background.app,
     marginBottom: Spacing[5],
   },
   modalActions: {
@@ -519,17 +968,17 @@ const styles = StyleSheet.create({
   },
   cancelButton: {
     borderWidth: 1,
-    borderColor: Colors.border.muted,
-    backgroundColor: Colors.background.card,
+    borderColor: colors.border.muted,
+    backgroundColor: colors.background.card,
   },
   cancelButtonText: {
     fontFamily: FontFamily.semiBold,
     fontSize: FontSize.sm,
     fontWeight: FontWeight.semiBold,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
   },
   deleteButton: {
-    backgroundColor: Colors.semantic.error,
+    backgroundColor: colors.semantic.error,
   },
   disabledDeleteButton: {
     backgroundColor: Colors.neutral.gray300,
@@ -540,5 +989,58 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     fontWeight: FontWeight.bold,
     color: Colors.neutral.white,
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  sheetContent: {
+    backgroundColor: colors.background.elevated,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    paddingTop: Spacing[4],
+    paddingBottom: Spacing[6],
+    maxHeight: '50%',
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: Spacing[5],
+    paddingBottom: Spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.default,
+  },
+  sheetTitle: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.lg,
+    fontWeight: FontWeight.bold,
+    color: colors.text.primary,
+  },
+  listContent: {
+    paddingVertical: Spacing[2],
+  },
+  optionItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: Spacing[3.5],
+    paddingHorizontal: Spacing[5],
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.muted,
+  },
+  selectedOptionItem: {
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
+  },
+  optionText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.md,
+    color: colors.text.secondary,
+  },
+  selectedOptionText: {
+    fontFamily: FontFamily.bold,
+    fontWeight: FontWeight.bold,
+    color: colors.brand.primary,
   },
 });

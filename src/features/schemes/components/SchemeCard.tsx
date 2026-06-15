@@ -10,6 +10,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Card, Badge, ProgressBar, PrimaryButton } from '@/components/ui';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing } from '@/constants';
+import { useTheme } from '@/hooks/useTheme';
 import type { Scheme } from '@/types';
 import { SchemeStatus, SchemeType } from '@/types';
 
@@ -50,6 +51,8 @@ export const SchemeCard = memo<SchemeCardProps>(({
   onPayPress,
   onCardPress,
 }) => {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const isActive = scheme.status === SchemeStatus.ACTIVE;
   const progressRatio = scheme.monthsCompleted / scheme.totalMonths;
 
@@ -116,7 +119,7 @@ export const SchemeCard = memo<SchemeCardProps>(({
                 <MaterialCommunityIcons
                   name="calendar-clock-outline"
                   size={16}
-                  color={Colors.text.secondary}
+                  color={colors.text.secondary}
                 />
                 <Text style={styles.dueLabel}>Next Due</Text>
               </View>
@@ -152,11 +155,11 @@ SchemeCard.displayName = 'SchemeCard';
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   container: {
     marginVertical: Spacing[2],
     borderWidth: 1,
-    borderColor: Colors.border.muted,
+    borderColor: colors.border.muted,
   },
   headerRow: {
     flexDirection: 'row',
@@ -172,13 +175,13 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold,
     fontSize: FontSize.md,
     fontWeight: FontWeight.bold,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     marginBottom: 2,
   },
   schemeId: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.xs,
-    color: Colors.text.muted,
+    color: colors.text.muted,
   },
   progressSection: {
     marginBottom: Spacing[4],
@@ -191,12 +194,12 @@ const styles = StyleSheet.create({
   progressLabel: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.xs,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
   },
   progressValue: {
     fontFamily: FontFamily.semiBold,
     fontSize: FontSize.xs,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     fontWeight: FontWeight.semiBold,
   },
   progressBar: {
@@ -204,7 +207,7 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: 'row',
-    backgroundColor: Colors.background.muted,
+    backgroundColor: colors.background.muted,
     borderRadius: Radius.md,
     paddingVertical: Spacing[3],
     paddingHorizontal: Spacing[4],
@@ -217,7 +220,7 @@ const styles = StyleSheet.create({
   statLabel: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginBottom: Spacing[1],
@@ -225,13 +228,13 @@ const styles = StyleSheet.create({
   statValue: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.md,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     fontWeight: FontWeight.bold,
   },
   statDivider: {
     width: 1,
     height: '80%',
-    backgroundColor: Colors.border.default,
+    backgroundColor: colors.border.default,
     marginHorizontal: Spacing[4],
   },
   footerRow: {
@@ -239,7 +242,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: Colors.border.muted,
+    borderTopColor: colors.border.muted,
     paddingTop: Spacing[3.5],
   },
   dueDateColumn: {
@@ -254,12 +257,12 @@ const styles = StyleSheet.create({
   dueLabel: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
-    color: Colors.text.secondary,
+    color: colors.text.secondary,
   },
   dueDateValue: {
     fontFamily: FontFamily.semiBold,
     fontSize: FontSize.sm,
-    color: Colors.text.primary,
+    color: colors.text.primary,
     fontWeight: FontWeight.semiBold,
   },
   payButton: {
@@ -273,7 +276,7 @@ const styles = StyleSheet.create({
   maturedText: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.xs,
-    color: Colors.semantic.success,
+    color: colors.semantic?.success || Colors.semantic.success,
   },
 });
 

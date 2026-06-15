@@ -63,7 +63,7 @@ export const Layout = {
 
   // Header
   /** App header height */
-  headerHeight: 56,
+  headerHeight: 48,
   /** Header horizontal padding */
   headerPaddingH: Spacing[4],       // 16
 
