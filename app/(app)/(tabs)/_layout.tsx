@@ -3,6 +3,7 @@
  */
 
 import { Tabs } from 'expo-router';
+import { Pressable } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Colors, FontFamily, FontSize, Layout } from '@/constants';
@@ -20,11 +21,6 @@ export default function TabsLayout() {
           height: Layout.tabBarHeight,
           paddingBottom: 8,
           paddingTop: 6,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.12,
-          shadowRadius: 8,
-          elevation: 8,
         },
         tabBarActiveTintColor: colors.brand.primary,
         tabBarInactiveTintColor: colors.text.muted,
@@ -33,6 +29,13 @@ export default function TabsLayout() {
           fontSize: FontSize.xs,
           marginTop: 2,
         },
+        tabBarButton: ({ ref, ...props }) => (
+          <Pressable
+            {...props}
+            ref={ref as any}
+            android_ripple={null}
+          />
+        ),
       }}
     >
       <Tabs.Screen

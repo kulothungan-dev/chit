@@ -5,7 +5,7 @@
  * Displays active user details, membership card, settings, biometrics, and account controls.
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -19,6 +19,9 @@ import {
   ActivityIndicator,
   FlatList,
   TouchableWithoutFeedback,
+  Pressable,
+  Animated,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -63,54 +66,80 @@ export default function ProfileScreen() {
   const [isUploading, setIsUploading] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
+  const [isPhotoModalVisible, setIsPhotoModalVisible] = useState(false);
+
+  // ── Profile card press animation ─────────────────────────────────────────
+  const profileCardScale = useRef(new Animated.Value(1)).current;
+
+  const handleProfileCardPressIn = useCallback(() => {
+    Animated.spring(profileCardScale, {
+      toValue: 0.975,
+      useNativeDriver: true,
+      speed: 40,
+      bounciness: 0,
+    }).start();
+  }, [profileCardScale]);
+
+  const handleProfileCardPressOut = useCallback(() => {
+    Animated.spring(profileCardScale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 20,
+      bounciness: 5,
+    }).start();
+  }, [profileCardScale]);
 
   // ── Upload Handlers ───────────────────────────────────────────────────────
 
-  const uploadToCloudinary = async (fileUri: string) => {
-    setIsUploading(true);
-    try {
+  const uploadToCloudinary = (fileUri: string): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      setIsUploading(true);
+
       const cloudName = 'dwmtw74vr';
       const uploadPreset = 'ags_profile';
 
-      const formData = new FormData();
       const uriParts = fileUri.split('.');
-      const fileType = uriParts[uriParts.length - 1];
+      const fileType = uriParts[uriParts.length - 1] || 'jpg';
+      const mimeType = `image/${fileType === 'jpg' ? 'jpeg' : fileType}`;
 
+      const formData = new FormData();
       formData.append('file', {
-        uri: Platform.OS === 'android' ? fileUri : fileUri.replace('file://', ''),
+        uri: fileUri,
         name: `avatar.${fileType}`,
-        type: `image/${fileType}`,
+        type: mimeType,
       } as any);
-
       formData.append('upload_preset', uploadPreset);
 
-      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-        method: 'POST',
-        body: formData,
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`);
 
-      if (!response.ok) {
-        throw new Error('Cloudinary response was not OK');
-      }
+      xhr.onload = () => {
+        setIsUploading(false);
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const data = JSON.parse(xhr.responseText);
+            const secureUrl = data.secure_url;
+            if (secureUrl) {
+              useAuthStore.getState().updateUser({ avatarUrl: secureUrl });
+              resolve();
+            } else {
+              reject(new Error('No secure_url in Cloudinary response'));
+            }
+          } catch {
+            reject(new Error('Failed to parse Cloudinary response'));
+          }
+        } else {
+          reject(new Error(`Cloudinary responded with status ${xhr.status}`));
+        }
+      };
 
-      const data = await response.json();
-      const secureUrl = data.secure_url;
+      xhr.onerror = () => {
+        setIsUploading(false);
+        reject(new Error('Network error during Cloudinary upload'));
+      };
 
-      if (secureUrl) {
-        useAuthStore.getState().updateUser({ avatarUrl: secureUrl });
-        alert('Profile picture updated successfully!');
-      } else {
-        throw new Error('Secure URL not found in Cloudinary response');
-      }
-    } catch (err) {
-      console.error('Cloudinary upload error:', err);
-      alert('Failed to upload image. Please try again.');
-    } finally {
-      setIsUploading(false);
-    }
+      xhr.send(formData);
+    });
   };
 
   const handlePickImage = useCallback(async () => {
@@ -127,7 +156,7 @@ export default function ProfileScreen() {
       }
 
       const pickerResult = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker ? ImagePicker.MediaTypeOptions.Images : 'images',
+        mediaTypes: ImagePicker.MediaType?.Images ?? 'images',
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.8,
@@ -138,7 +167,13 @@ export default function ProfileScreen() {
       }
 
       const uri = pickerResult.assets[0].uri;
-      await uploadToCloudinary(uri);
+      try {
+        await uploadToCloudinary(uri);
+        alert('Profile picture updated successfully!');
+      } catch (uploadErr) {
+        console.error('Cloudinary upload error:', uploadErr);
+        alert('Failed to upload image. Please try again.');
+      }
     } catch (err) {
       console.error('Error selecting image:', err);
       alert('Failed to select image');
@@ -190,41 +225,90 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* ── Profile Overview & Avatar ── */}
-        <Card variant="default" style={styles.profileCard}>
-          <View style={{ position: 'relative' }}>
-            <Avatar
-              name={user?.name ?? 'Guest User'}
-              uri={user?.avatarUrl}
-              size="xl"
-              style={styles.avatar}
-              showEditBadge={user !== null && !isUploading}
-              onEditPress={handlePickImage}
-            />
-            {isUploading && (
-              <View style={styles.avatarLoadingOverlay}>
-                <ActivityIndicator color={Colors.neutral.white} size="small" />
+        <Pressable
+          onPress={() => handleNavigate('/edit-profile')}
+          onPressIn={handleProfileCardPressIn}
+          onPressOut={handleProfileCardPressOut}
+          accessibilityRole="button"
+          accessibilityLabel="Edit Profile"
+        >
+          <Animated.View
+            style={[
+              styles.profileCard,
+              {
+                backgroundColor: colors.background.card,
+                borderColor: colors.border.muted,
+                transform: [{ scale: profileCardScale }],
+              },
+            ]}
+          >
+            {/* ── Avatar + upload overlay ── */}
+            <TouchableOpacity
+              onPress={(e) => {
+                e.stopPropagation();
+                if (user?.avatarUrl) {
+                  setIsPhotoModalVisible(true);
+                } else {
+                  handlePickImage();
+                }
+              }}
+              disabled={isUploading}
+              accessibilityRole="button"
+              accessibilityLabel="Tap to view or change profile photo"
+              activeOpacity={0.8}
+            >
+              <View style={{ position: 'relative' }}>
+                <Avatar
+                  name={user?.name ?? 'Guest User'}
+                  uri={user?.avatarUrl}
+                  size="xl"
+                  style={styles.avatar}
+                  showEditBadge={false}
+                />
+                {isUploading ? (
+                  <View style={styles.avatarLoadingOverlay}>
+                    <ActivityIndicator color={Colors.neutral.white} size="large" />
+                  </View>
+                ) : (
+                  <View style={styles.avatarCameraHint}>
+                    <MaterialCommunityIcons
+                      name="camera"
+                      size={16}
+                      color={Colors.neutral.white}
+                    />
+                  </View>
+                )}
+              </View>
+            </TouchableOpacity>
+
+            {/* ── User info ── */}
+            <Text style={styles.userName}>{user?.name ?? 'Welcome, Guest'}</Text>
+            <Text style={styles.userPhone}>{user?.phone ?? 'Sign in to access options'}</Text>
+
+            {user?.city && (
+              <View style={styles.locationContainer}>
+                <MaterialCommunityIcons
+                  name="map-marker-outline"
+                  size={12}
+                  color={colors.brand.primary}
+                  style={{ marginRight: 2 }}
+                />
+                <Text style={styles.locationText}>{user.city}</Text>
               </View>
             )}
-          </View>
-          <Text style={styles.userName}>{user?.name ?? 'Welcome, Guest'}</Text>
-          <Text style={styles.userPhone}>{user?.phone ?? 'Sign in to access options'}</Text>
-          {user?.city && (
-            <View style={styles.locationContainer}>
-              <Text style={styles.locationText}>{user.city}</Text>
-            </View>
-          )}
 
-          <TouchableOpacity
-            style={styles.editProfileLink}
-            onPress={() => handleNavigate('/edit-profile')}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={t('editProfile')}
-          >
-            <MaterialCommunityIcons name="pencil-outline" size={14} color={colors.brand.primary} style={{ marginRight: 4 }} />
-            <Text style={styles.editProfileLinkText}>{t('editProfile')}</Text>
-          </TouchableOpacity>
-        </Card>
+            {/* ── Edit Profile hint row ── */}
+            <View style={styles.editProfileLink}>
+              <MaterialCommunityIcons
+                name="pencil-outline"
+                size={13}
+                color={colors.brand.primary}
+                style={{ marginRight: 4 }}
+              />
+              <Text style={styles.editProfileLinkText}>{t('editProfile')}</Text>
+            </View>
+          </Animated.View>
+        </Pressable>
 
         {/* ── My Details Card ── */}
         <View style={styles.sectionContainer}>
@@ -469,7 +553,7 @@ export default function ProfileScreen() {
             />
             <MenuItem
               label={t('updateSecurityPin')}
-              subtitle="Change your login PIN"
+              subtitle="Change your login MPIN"
               icon={{ name: 'lock-outline', library: 'MI' }}
               onPress={() => handleNavigate('/change-pin')}
               showDivider
@@ -505,6 +589,18 @@ export default function ProfileScreen() {
               label={t('termsConditions')}
               icon={{ name: 'file-document-outline', library: 'MCI' }}
               onPress={() => handleNavigate('/static/terms')}
+              showDivider
+            />
+            <MenuItem
+              label="Refund Policy"
+              icon={{ name: 'cash-refund', library: 'MCI' }}
+              onPress={() => handleNavigate('/static/refund')}
+              showDivider
+            />
+            <MenuItem
+              label="Privacy Policy"
+              icon={{ name: 'shield-lock-outline', library: 'MCI' }}
+              onPress={() => handleNavigate('/static/privacy')}
             />
           </Card>
         </View>
@@ -677,6 +773,67 @@ export default function ProfileScreen() {
           </View>
         </TouchableWithoutFeedback>
       </Modal>
+
+      {/* ── Profile Photo Viewer Modal ── */}
+      <Modal
+        visible={isPhotoModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsPhotoModalVisible(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setIsPhotoModalVisible(false)}>
+          <View style={styles.photoModalOverlay}>
+            <TouchableWithoutFeedback>
+              <View style={styles.photoModalContent}>
+                {/* Header */}
+                <View style={styles.photoModalHeader}>
+                  <Text style={styles.photoModalTitle}>Profile Photo</Text>
+                  <TouchableOpacity
+                    onPress={() => setIsPhotoModalVisible(false)}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <MaterialCommunityIcons name="close" size={24} color={Colors.neutral.white} />
+                  </TouchableOpacity>
+                </View>
+
+                {/* Full Image */}
+                <View style={styles.photoViewerContainer}>
+                  {user?.avatarUrl ? (
+                    <Image
+                      source={{ uri: user.avatarUrl }}
+                      style={styles.fullPhoto}
+                      resizeMode="contain"
+                    />
+                  ) : null}
+                </View>
+
+                {/* Footer Action */}
+                <View style={styles.photoModalFooter}>
+                  <TouchableOpacity
+                    style={styles.photoChangeBtn}
+                    onPress={async () => {
+                      setIsPhotoModalVisible(false);
+                      // Allow modal close transition to finish
+                      setTimeout(async () => {
+                        await handlePickImage();
+                      }, 300);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons
+                      name="camera"
+                      size={18}
+                      color={Colors.neutral.white}
+                      style={{ marginRight: 6 }}
+                    />
+                    <Text style={styles.photoChangeBtnText}>Change Photo</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -702,8 +859,14 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing[6],
     marginBottom: Spacing[5],
+    borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: colors.border.muted,
+    // shadow for pressable card depth
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 3,
   },
   avatar: {
     marginBottom: Spacing[3],
@@ -722,6 +885,8 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     marginBottom: Spacing[2],
   },
   locationContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.background.muted,
     paddingHorizontal: Spacing[3],
     paddingVertical: Spacing[1],
@@ -756,9 +921,22 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     right: 0,
     bottom: Spacing[3],
     borderRadius: Layout.avatarXl / 2,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  avatarCameraHint: {
+    position: 'absolute',
+    bottom: Spacing[3] + 2,
+    right: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: Colors.brand.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: Colors.neutral.white,
   },
   sectionContainer: {
     marginBottom: Spacing[5],
@@ -1042,5 +1220,65 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     fontFamily: FontFamily.bold,
     fontWeight: FontWeight.bold,
     color: colors.brand.primary,
+  },
+  photoModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.95)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  photoModalContent: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing[6],
+  },
+  photoModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: Spacing[6],
+    paddingTop: Platform.OS === 'ios' ? Spacing[10] : Spacing[4],
+  },
+  photoModalTitle: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.lg,
+    fontWeight: FontWeight.bold,
+    color: Colors.neutral.white,
+  },
+  photoViewerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: Spacing[4],
+  },
+  fullPhoto: {
+    width: '100%',
+    height: '80%',
+    maxHeight: 450,
+    borderRadius: Radius.lg,
+  },
+  photoModalFooter: {
+    alignItems: 'center',
+    paddingBottom: Platform.OS === 'ios' ? Spacing[8] : Spacing[4],
+  },
+  photoChangeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.brand.primary,
+    paddingHorizontal: Spacing[6],
+    paddingVertical: Spacing[3],
+    borderRadius: Radius.full,
+    shadowColor: colors.brand.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  photoChangeBtnText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+    color: Colors.neutral.white,
   },
 });

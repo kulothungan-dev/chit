@@ -39,3 +39,6 @@ export { SideDrawer } from './SideDrawer';
 
 export { Toggle } from './Toggle';
 export type { ToggleProps } from './Toggle';
+
+export { ProfileCard } from './ProfileCard';
+export type { ProfileCardProps } from './ProfileCard';

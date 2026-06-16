@@ -5,7 +5,7 @@
  * Offers smooth bottom-sheet feel on iOS/Android.
  */
 
-import React, { memo, useState, useCallback } from 'react';
+import React, { memo, useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,11 @@ import {
   StyleSheet,
   TouchableWithoutFeedback,
   ViewStyle,
+  TextInput,
+  Keyboard,
+  Animated,
+  Platform,
+  KeyboardEvent,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing, Shadows } from '../../constants';
@@ -33,6 +38,9 @@ export interface DropdownProps<T extends string = string> {
   options: DropdownOption<T>[];
   onValueChange: (value: T) => void;
   style?: ViewStyle;
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  required?: boolean;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -43,24 +51,80 @@ export const Dropdown = memo(<T extends string = string>({
   options,
   onValueChange,
   style,
+  searchable = false,
+  searchPlaceholder = 'Search...',
+  required = false,
 }: DropdownProps<T>) => {
   const [visible, setVisible] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const { colors, isDark } = useTheme();
+
+  // Animated bottom offset — lifts sheet above keyboard
+  const sheetBottom = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!visible) return;
+
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const onShow = (e: KeyboardEvent) => {
+      Animated.timing(sheetBottom, {
+        toValue: e.endCoordinates.height,
+        duration: Platform.OS === 'ios' ? (e.duration ?? 250) : 200,
+        useNativeDriver: false,
+      }).start();
+    };
+
+    const onHide = (e: KeyboardEvent) => {
+      Animated.timing(sheetBottom, {
+        toValue: 0,
+        duration: Platform.OS === 'ios' ? (e.duration ?? 200) : 200,
+        useNativeDriver: false,
+      }).start();
+    };
+
+    const showSub = Keyboard.addListener(showEvent, onShow);
+    const hideSub = Keyboard.addListener(hideEvent, onHide);
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+      sheetBottom.setValue(0);
+    };
+  }, [visible, sheetBottom]);
 
   const selectedOption = options.find((opt) => opt.value === value);
   const styles = getStyles(colors, isDark);
 
   const handleSelect = useCallback(
     (val: T) => {
+      Keyboard.dismiss();
       onValueChange(val);
       setVisible(false);
+      setSearchQuery('');
     },
     [onValueChange],
   );
 
+  const handleClose = useCallback(() => {
+    Keyboard.dismiss();
+    setVisible(false);
+    setSearchQuery('');
+  }, []);
+
+  const filteredOptions = searchable && searchQuery
+    ? options.filter((opt) => opt.label.toLowerCase().includes(searchQuery.toLowerCase()))
+    : options;
+
   return (
     <View style={style}>
-      {label && <Text style={styles.fieldLabel}>{label}</Text>}
+      {label && (
+        <Text style={styles.fieldLabel}>
+          {label}
+          {required && <Text style={{ color: colors.text.negative }}> *</Text>}
+        </Text>
+      )}
 
       {/* Trigger Button */}
       <TouchableOpacity
@@ -74,32 +138,67 @@ export const Dropdown = memo(<T extends string = string>({
         <MaterialCommunityIcons name="chevron-down" size={20} color={colors.text.primary} />
       </TouchableOpacity>
 
-      {/* Dropdown Bottom Modal */}
+      {/* Dropdown Top Modal */}
       <Modal
         visible={visible}
         transparent
-        animationType="slide"
-        onRequestClose={() => setVisible(false)}
+        animationType="fade"
+        onRequestClose={handleClose}
       >
-        <TouchableWithoutFeedback onPress={() => setVisible(false)}>
+        <TouchableWithoutFeedback onPress={handleClose}>
           <View style={styles.backdrop}>
             <TouchableWithoutFeedback>
-              <View style={styles.modalContent}>
+              <Animated.View style={styles.modalContent}>
                 {/* Header */}
                 <View style={styles.modalHeader}>
                   <Text style={styles.modalTitle}>{label ?? 'Select Option'}</Text>
                   <TouchableOpacity
-                    onPress={() => setVisible(false)}
+                    onPress={handleClose}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
                     <MaterialCommunityIcons name="close" size={22} color={colors.text.secondary} />
                   </TouchableOpacity>
                 </View>
 
+                {/* Search Bar */}
+                {searchable && (
+                  <View style={styles.searchContainer}>
+                    <MaterialCommunityIcons
+                      name="magnify"
+                      size={18}
+                      color={colors.text.muted}
+                      style={styles.searchIcon}
+                    />
+                    <TextInput
+                      style={styles.searchInput}
+                      placeholder={searchPlaceholder}
+                      placeholderTextColor={colors.text.muted}
+                      value={searchQuery}
+                      onChangeText={setSearchQuery}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                    {searchQuery.length > 0 && (
+                      <TouchableOpacity
+                        onPress={() => setSearchQuery('')}
+                        style={styles.clearButton}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                      >
+                        <MaterialCommunityIcons
+                          name="close-circle"
+                          size={18}
+                          color={colors.text.muted}
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+
                 {/* Options List */}
                 <FlatList
-                  data={options}
+                  data={filteredOptions}
                   keyExtractor={(item) => item.value}
+                  keyboardShouldPersistTaps="handled"
                   renderItem={({ item }) => {
                     const isSelected = item.value === value;
                     return (
@@ -130,7 +229,7 @@ export const Dropdown = memo(<T extends string = string>({
                   }}
                   contentContainerStyle={styles.listContent}
                 />
-              </View>
+              </Animated.View>
             </TouchableWithoutFeedback>
           </View>
         </TouchableWithoutFeedback>
@@ -171,15 +270,16 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: colors.background.overlay,
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-start',
+    paddingHorizontal: Spacing[4],
+    paddingTop: Spacing[12],
   },
   modalContent: {
     backgroundColor: colors.background.elevated,
-    borderTopLeftRadius: Radius.xl,
-    borderTopRightRadius: Radius.xl,
-    paddingTop: Spacing[4],
-    paddingBottom: Spacing[6],
-    maxHeight: '50%',
+    borderRadius: Radius.xl,
+    paddingTop: Spacing[2],
+    paddingBottom: Spacing[5],
+    maxHeight: '65%',
     ...Shadows.lg,
   },
   modalHeader: {
@@ -190,6 +290,31 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     paddingBottom: Spacing[3],
     borderBottomWidth: 1,
     borderBottomColor: colors.border.default,
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.03)',
+    borderRadius: Radius.md,
+    marginHorizontal: Spacing[5],
+    marginTop: Spacing[3],
+    paddingHorizontal: Spacing[3],
+    height: 40,
+  },
+  searchIcon: {
+    marginRight: Spacing[2],
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.sm,
+    color: colors.text.primary,
+    padding: 0,
+  },
+  clearButton: {
+    marginLeft: Spacing[2],
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   modalTitle: {
     fontFamily: FontFamily.bold,

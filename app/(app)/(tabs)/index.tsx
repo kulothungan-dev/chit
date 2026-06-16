@@ -101,10 +101,6 @@ export default function HomeDashboard() {
     // router.push({ pathname: '/(app)/schemes/new', params: { type: category.type } });
   }, []);
 
-  const handleAddPress = useCallback(() => {
-    console.log('navigate to new scheme');
-  }, []);
-
   // ── Translation Hook ─────────────────────────────────────────────────────
   const { t } = useTranslation();
 
@@ -164,7 +160,7 @@ export default function HomeDashboard() {
         </View>
 
         {/* ── 5. Certification Banner ── */}
-        <CertificationBanner data={mockCertification} onAddPress={handleAddPress} />
+        <CertificationBanner data={mockCertification} />
       </ScrollView>
     </SafeAreaView>
   );
