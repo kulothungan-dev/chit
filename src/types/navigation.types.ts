@@ -10,6 +10,7 @@
 export type RootParamList = {
   // Auth
   '/(auth)/login': undefined;
+  '/(auth)/signup': undefined;
 
   // Tabs (no params — they are roots)
   '/(app)/(tabs)/': undefined;

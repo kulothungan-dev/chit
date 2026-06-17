@@ -39,16 +39,9 @@ interface AuthState {
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
-  // Default mock authenticated state for presentation/testing
-  token: 'mock-jwt-token-xyz',
-  user: {
-    id: 'user-1',
-    name: 'Venkatesh Prasad',
-    phone: '+91 98765 43210',
-    email: 'venkatesh.prasad@example.com',
-    avatarUrl: undefined, // Will fallback to initials "VP"
-    city: 'Chennai',
-  },
+  // Default to null to show splash and login screens on startup
+  token: null,
+  user: null,
   login: (token, user) => set({ token, user }),
   logout: () => set({ token: null, user: null }),
   updateUser: (profile) =>

@@ -17,6 +17,7 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   ScrollView,
+  Alert,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -104,11 +105,28 @@ export const SideDrawer = memo(() => {
   };
 
   const handleLogout = () => {
-    closeDrawer();
-    setTimeout(() => {
-      logout();
-      router.replace('/login' as any);
-    }, 250);
+    Alert.alert(
+      t('logout'),
+      t('logout_confirm_desc'),
+      [
+        {
+          text: t('cancel'),
+          style: 'cancel',
+        },
+        {
+          text: t('logout'),
+          style: 'destructive',
+          onPress: () => {
+            closeDrawer();
+            setTimeout(() => {
+              logout();
+              router.replace('/login' as any);
+            }, 250);
+          },
+        },
+      ],
+      { cancelable: true }
+    );
   };
 
   if (!visible) return null;

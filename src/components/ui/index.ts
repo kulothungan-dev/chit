@@ -42,3 +42,7 @@ export type { ToggleProps } from './Toggle';
 
 export { ProfileCard } from './ProfileCard';
 export type { ProfileCardProps } from './ProfileCard';
+
+export { Input } from './Input';
+export type { InputProps } from './Input';
+

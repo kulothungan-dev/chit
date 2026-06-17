@@ -22,6 +22,7 @@ import {
   Pressable,
   Animated,
   Image,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -48,6 +49,54 @@ import { useTranslation } from '@/utils/i18n';
 // ── Constants ─────────────────────────────────────────────────────────────────
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius, Layout } from '@/constants';
 
+const DUMMY_LEDGER = [
+  {
+    id: 'TXN-908172',
+    date: '15 Jun 2026',
+    scheme: 'AGS Swarna Sakthi',
+    amount: '₹5,000',
+    weight: '0.781 g',
+    method: 'UPI (GPay)',
+    status: 'Success',
+  },
+  {
+    id: 'TXN-897261',
+    date: '10 May 2026',
+    scheme: 'AGS Swarna Sakthi',
+    amount: '₹5,000',
+    weight: '0.802 g',
+    method: 'NetBanking',
+    status: 'Success',
+  },
+  {
+    id: 'TXN-881927',
+    date: '12 Apr 2026',
+    scheme: 'AGS Swarna Sakthi',
+    amount: '₹5,000',
+    weight: '0.814 g',
+    method: 'Debit Card',
+    status: 'Success',
+  },
+  {
+    id: 'TXN-871625',
+    date: '15 Mar 2026',
+    scheme: 'AGS Swarna Sakthi',
+    amount: '₹5,000',
+    weight: '0.840 g',
+    method: 'UPI (PhonePe)',
+    status: 'Success',
+  },
+  {
+    id: 'TXN-861092',
+    date: '10 Feb 2026',
+    scheme: 'AGS Swarna Sakthi',
+    amount: '₹5,000',
+    weight: '0.825 g',
+    method: 'UPI (GPay)',
+    status: 'Failed',
+  },
+];
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Screen Component
 // ─────────────────────────────────────────────────────────────────────────────
@@ -67,6 +116,7 @@ export default function ProfileScreen() {
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
   const [isPhotoModalVisible, setIsPhotoModalVisible] = useState(false);
+  const [isLedgerModalVisible, setIsLedgerModalVisible] = useState(false);
 
   // ── Profile card press animation ─────────────────────────────────────────
   const profileCardScale = useRef(new Animated.Value(1)).current;
@@ -194,9 +244,26 @@ export default function ProfileScreen() {
   );
 
   const handleLogout = useCallback(() => {
-    logout();
-    router.replace('/login' as any);
-  }, [logout, router]);
+    Alert.alert(
+      t('logout'),
+      t('logout_confirm_desc'),
+      [
+        {
+          text: t('cancel'),
+          style: 'cancel',
+        },
+        {
+          text: t('logout'),
+          style: 'destructive',
+          onPress: () => {
+            logout();
+            router.replace('/login' as any);
+          },
+        },
+      ],
+      { cancelable: true }
+    );
+  }, [logout, router, t]);
 
   const handleDeleteAccount = useCallback(() => {
     setIsDeleteModalVisible(false);
@@ -541,7 +608,7 @@ export default function ProfileScreen() {
               label={t('paymentLedger')}
               subtitle="View all transactions"
               icon={{ name: 'receipt', library: 'MI' }}
-              onPress={() => handleNavigate('/payment-history')}
+              onPress={() => setIsLedgerModalVisible(true)}
               showDivider
             />
             <MenuItem
@@ -833,6 +900,80 @@ export default function ProfileScreen() {
             </TouchableWithoutFeedback>
           </View>
         </TouchableWithoutFeedback>
+      </Modal>
+
+      {/* ── Payment Ledger Modal ── */}
+      <Modal
+        visible={isLedgerModalVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setIsLedgerModalVisible(false)}
+      >
+        <SafeAreaView style={[styles.ledgerFullScreenContainer, { backgroundColor: colors.background.app }]}>
+          {/* Header */}
+          <View style={styles.ledgerFullHeader}>
+            <TouchableOpacity
+              onPress={() => setIsLedgerModalVisible(false)}
+              style={styles.ledgerHeaderBackButton}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <MaterialCommunityIcons name="arrow-left" size={24} color={colors.text.primary} />
+            </TouchableOpacity>
+            <View>
+              <Text style={styles.ledgerFullTitle}>Payment Ledger</Text>
+              <Text style={[styles.ledgerFullSubtitle, { color: colors.text.secondary }]}>
+                Transaction history & gold weight credits
+              </Text>
+            </View>
+          </View>
+
+          {/* Summary Box */}
+          <View style={[styles.ledgerSummaryCard, { backgroundColor: colors.background.muted, borderColor: colors.border.muted }]}>
+            <View style={styles.summaryItem}>
+              <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>Total Paid</Text>
+              <Text style={[styles.summaryValue, { color: colors.brand.primary }]}>₹20,000</Text>
+            </View>
+            <View style={[styles.summaryDivider, { backgroundColor: colors.border.muted }]} />
+            <View style={styles.summaryItem}>
+              <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>Gold Weight</Text>
+              <Text style={[styles.summaryValue, { color: Colors.gold.gold }]}>3.237 g</Text>
+            </View>
+          </View>
+
+          {/* Ledger Items List */}
+          <FlatList
+            data={DUMMY_LEDGER}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <View style={[styles.ledgerItem, { borderColor: colors.border.muted }]}>
+                <View style={styles.ledgerItemHeader}>
+                  <Text style={[styles.ledgerDate, { color: colors.text.secondary }]}>{item.date}</Text>
+                  <Badge
+                    label={item.status}
+                    variant={item.status === 'Success' ? 'success' : 'error'}
+                  />
+                </View>
+                
+                <View style={styles.ledgerItemBody}>
+                  <View>
+                    <Text style={[styles.ledgerScheme, { color: colors.text.primary }]}>{item.scheme}</Text>
+                    <Text style={[styles.ledgerTxnId, { color: colors.text.muted }]}>{item.id} • {item.method}</Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={[styles.ledgerAmount, { color: colors.text.primary }]}>{item.amount}</Text>
+                    {item.status === 'Success' && (
+                      <Text style={[styles.ledgerWeight, { color: Colors.gold.gold }]}>+{item.weight}</Text>
+                    )}
+                  </View>
+                </View>
+              </View>
+            )}
+            contentContainerStyle={styles.ledgerListContent}
+            showsVerticalScrollIndicator={false}
+          />
+
+
+        </SafeAreaView>
       </Modal>
     </SafeAreaView>
   );
@@ -1280,5 +1421,117 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     fontSize: FontSize.sm,
     fontWeight: FontWeight.bold,
     color: Colors.neutral.white,
+  },
+  sheetSubtitle: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+    marginTop: 2,
+  },
+  ledgerFullScreenContainer: {
+    flex: 1,
+  },
+  ledgerFullHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Spacing[4],
+    paddingTop: Spacing[3],
+    paddingBottom: Spacing[4],
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.muted,
+  },
+  ledgerHeaderBackButton: {
+    marginRight: Spacing[3],
+    padding: Spacing[1],
+  },
+  ledgerFullTitle: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.lg,
+    fontWeight: FontWeight.bold,
+    color: colors.text.primary,
+  },
+  ledgerFullSubtitle: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+    marginTop: 2,
+  },
+  ledgerBottomButtonContainer: {
+    paddingHorizontal: Spacing[5],
+    paddingVertical: Spacing[4],
+    borderTopWidth: 1,
+    borderTopColor: colors.border.muted,
+  },
+  ledgerSummaryCard: {
+    flexDirection: 'row',
+    marginHorizontal: Spacing[5],
+    marginTop: Spacing[4],
+    marginBottom: Spacing[2],
+    padding: Spacing[4],
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  summaryItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  summaryLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: 10,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  summaryValue: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
+    marginTop: 2,
+  },
+  summaryDivider: {
+    width: 1,
+    height: 30,
+  },
+  ledgerListContent: {
+    paddingHorizontal: Spacing[5],
+    paddingVertical: Spacing[4],
+  },
+  ledgerItem: {
+    paddingVertical: Spacing[3.5],
+    borderBottomWidth: 1,
+  },
+  ledgerItemHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: Spacing[2],
+  },
+  ledgerDate: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+  },
+  ledgerItemBody: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  ledgerScheme: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+  },
+  ledgerTxnId: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.xs,
+    marginTop: 2,
+  },
+  ledgerAmount: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+  },
+  ledgerWeight: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+    marginTop: 2,
   },
 });

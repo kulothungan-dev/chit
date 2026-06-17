@@ -3,7 +3,7 @@
  */
 
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StatusBar } from 'react-native';
@@ -20,6 +20,7 @@ import {
   PlayfairDisplay_400Regular,
   PlayfairDisplay_700Bold,
 } from '@expo-google-fonts/playfair-display';
+import { useAuthStore } from '@/stores/authStore';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -32,6 +33,27 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function AuthProtectedRoot() {
+  const token = useAuthStore((state) => state.token);
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    const inAuthGroup = segments[0] === '(auth)';
+    const isPublicStatic = segments[0] === 'static';
+
+    if (!token && !inAuthGroup && !isPublicStatic) {
+      // User is not authenticated and trying to access app screens -> redirect to login
+      router.replace('/(auth)/login');
+    } else if (token && inAuthGroup) {
+      // User is authenticated and trying to access login -> redirect to app dashboard
+      router.replace('/(app)/(tabs)');
+    }
+  }, [token, segments]);
+
+  return <Stack screenOptions={{ headerShown: false }} />;
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -46,7 +68,16 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
+      // Delay hiding the splash screen by 2.5 seconds to meet requirements
+      const timer = setTimeout(async () => {
+        try {
+          await SplashScreen.hideAsync();
+        } catch (e) {
+          console.warn('Splash screen hide error:', e);
+        }
+      }, 2500);
+
+      return () => clearTimeout(timer);
     }
   }, [fontsLoaded, fontError]);
 
@@ -58,8 +89,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <StatusBar barStyle="light-content" backgroundColor="transparent" translucent={true} />
-        <Stack screenOptions={{ headerShown: false }} />
+        <AuthProtectedRoot />
       </QueryClientProvider>
     </SafeAreaProvider>
   );
 }
+
