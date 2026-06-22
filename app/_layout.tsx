@@ -2,7 +2,7 @@
  * Root Layout — Mounts providers, loads fonts, configures StatusBar.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -21,6 +21,7 @@ import {
   PlayfairDisplay_700Bold,
 } from '@expo-google-fonts/playfair-display';
 import { useAuthStore } from '@/stores/authStore';
+import SplashScreenView from '@/components/SplashScreenView';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -56,6 +57,8 @@ function AuthProtectedRoot() {
 }
 
 export default function RootLayout() {
+  const [showSplash, setShowSplash] = useState(true);
+
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -68,16 +71,10 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
-      // Delay hiding the splash screen by 2.5 seconds to meet requirements
-      const timer = setTimeout(async () => {
-        try {
-          await SplashScreen.hideAsync();
-        } catch (e) {
-          console.warn('Splash screen hide error:', e);
-        }
-      }, 2500);
-
-      return () => clearTimeout(timer);
+      // Hide native splash immediately — the custom animated splash takes over
+      SplashScreen.hideAsync().catch((e) =>
+        console.warn('Splash screen hide error:', e)
+      );
     }
   }, [fontsLoaded, fontError]);
 
@@ -90,6 +87,9 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <StatusBar barStyle="light-content" backgroundColor="transparent" translucent={true} />
         <AuthProtectedRoot />
+        {showSplash && (
+          <SplashScreenView onFinish={() => setShowSplash(false)} />
+        )}
       </QueryClientProvider>
     </SafeAreaProvider>
   );

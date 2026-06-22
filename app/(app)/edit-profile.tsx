@@ -35,7 +35,7 @@ import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/con
 
 // ─── Options ──────────────────────────────────────────────────────────────────
 
-const RELATIONSHIP_OPTIONS = [
+export const RELATIONSHIP_OPTIONS = [
   { label: 'Spouse', value: 'Spouse' },
   { label: 'Father', value: 'Father' },
   { label: 'Mother', value: 'Mother' },

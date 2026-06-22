@@ -12,7 +12,7 @@
  *  6. Certification   — 100% Certified strip with FAB
  */
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -44,6 +44,7 @@ import {
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useUIStore } from '../../../src/stores/uiStore';
+import { useRateStore } from '../../../src/stores/rateStore';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 import type { SchemeCategory } from '../../../src/features/home/types/home.types';
@@ -97,12 +98,24 @@ export default function HomeDashboard() {
   }, []);
 
   const handleSchemeTypePress = useCallback((category: SchemeCategory) => {
-    console.log('navigate to new scheme:', category.type);
-    // router.push({ pathname: '/(app)/schemes/new', params: { type: category.type } });
-  }, []);
+    router.push({
+      pathname: '/(app)/scheme-details',
+      params: { type: category.type, name: category.name }
+    });
+  }, [router]);
 
   // ── Translation Hook ─────────────────────────────────────────────────────
   const { t } = useTranslation();
+
+  const { currentRates, simulateFluctuation } = useRateStore();
+
+  useEffect(() => {
+    // Fluctuate rates every 6 seconds to simulate live rate tracking
+    const interval = setInterval(() => {
+      simulateFluctuation();
+    }, 6000);
+    return () => clearInterval(interval);
+  }, [simulateFluctuation]);
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -131,14 +144,14 @@ export default function HomeDashboard() {
       >
         {/* ── 1. Last Updated ── */}
         <Text style={styles.lastUpdated}>
-          {formatLastUpdated(mockCurrentRates.lastUpdatedAt)}
+          {formatLastUpdated(currentRates.lastUpdatedAt)}
         </Text>
 
         {/* ── 2. Rate Row ── */}
         <View style={styles.rateRow}>
-          <RateCard data={mockCurrentRates.gold} />
+          <RateCard data={currentRates.gold} />
           <View style={styles.rateGap} />
-          <RateCard data={mockCurrentRates.silver} />
+          <RateCard data={currentRates.silver} />
         </View>
 
         {/* ── 3. Banner Carousel ── */}

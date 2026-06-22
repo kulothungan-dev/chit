@@ -21,7 +21,7 @@ import {
   TouchableWithoutFeedback,
   FlatList,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -39,6 +39,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const { login } = useAuthStore();
   const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const { t, language } = useTranslation();
   const setLanguage = useUIStore((state) => state.setLanguage);
 
@@ -96,7 +97,7 @@ export default function LoginScreen() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background.app }]}>
       {/* Language Selector Button */}
       <TouchableOpacity
-        style={[styles.languageButton, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(192, 0, 30, 0.05)', borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(192, 0, 30, 0.1)' }]}
+        style={[styles.languageButton, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(192, 0, 30, 0.05)', borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(192, 0, 30, 0.1)', top: insets.top + Spacing[1] }]}
         onPress={() => setIsLanguageModalVisible(true)}
         activeOpacity={0.7}
         accessibilityLabel="Select Language"
@@ -124,11 +125,11 @@ export default function LoginScreen() {
 
             <Text style={[styles.brandTitle, { color: colors.brand.primary }]}>AGS</Text>
             <Text style={[styles.brandSubtitle, { color: colors.text.secondary }]}>
-              THANGAMALIGAI
+              {t('homeSubtitle')}
             </Text>
             <View style={[styles.brandDivider, { backgroundColor: Colors.gold.gold }]} />
             <Text style={[styles.brandTagline, { color: colors.text.muted }]}>
-              Crafting trust through generations
+              {t('brandTagline')}
             </Text>
           </View>
 
@@ -136,13 +137,13 @@ export default function LoginScreen() {
           <Card variant="default" style={StyleSheet.flatten([styles.card, { borderColor: colors.border.muted }])}>
             <Text style={[styles.loginHeading, { color: colors.text.primary }]}>{t('signIn')}</Text>
             <Text style={[styles.loginSubheading, { color: colors.text.secondary }]}>
-              Enter your credentials to manage your gold saving schemes
+              {t('signInSubtitle')}
             </Text>
 
             {/* Mobile Input */}
             <Input
               label={t('mobileNumber')}
-              placeholder="e.g. 9876543210"
+              placeholder={t('phonePlaceholder')}
               value={phone}
               onChangeText={(txt) => {
                 const numeric = txt.replace(/[^0-9]/g, '');
@@ -162,7 +163,7 @@ export default function LoginScreen() {
             {/* MPIN Input */}
             <Input
               label={t('securityMpin')}
-              placeholder="Enter 4-digit MPIN"
+              placeholder={t('mpinPlaceholder')}
               value={mpin}
               onChangeText={(txt) => {
                 const numeric = txt.replace(/[^0-9]/g, '');
@@ -183,14 +184,13 @@ export default function LoginScreen() {
             {/* Forgot MPIN Option */}
             <TouchableOpacity
               onPress={() => {
-                // Mock action for demo/UX flow
-                alert('Contact AGS support at +91 98765 43210 to reset your Security MPIN.');
+                router.push('/(auth)/forgot-mpin');
               }}
               style={styles.forgotMpinButton}
               activeOpacity={0.7}
             >
               <Text style={[styles.forgotMpinText, { color: colors.brand.primary }]}>
-                Forgot Security MPIN?
+                {t('forgotMpin')}
               </Text>
             </TouchableOpacity>
 
@@ -223,15 +223,15 @@ export default function LoginScreen() {
           {/* Bottom Footer Info */}
           <View style={styles.footerContainer}>
             <Text style={[styles.footerText, { color: colors.text.muted }]}>
-              Secure login with 256-bit SSL encryption.
+              {t('secureLoginNote')}
             </Text>
             <View style={styles.footerLinksRow}>
               <TouchableOpacity onPress={() => router.push('/static/privacy' as any)} activeOpacity={0.7}>
-                <Text style={[styles.footerLink, { color: colors.brand.primary }]}>Privacy Policy</Text>
+                <Text style={[styles.footerLink, { color: colors.brand.primary }]}>{t('privacyPolicy')}</Text>
               </TouchableOpacity>
               <Text style={[styles.footerLinkDivider, { color: colors.text.muted }]}>•</Text>
               <TouchableOpacity onPress={() => router.push('/static/terms' as any)} activeOpacity={0.7}>
-                <Text style={[styles.footerLink, { color: colors.brand.primary }]}>Terms & Conditions</Text>
+                <Text style={[styles.footerLink, { color: colors.brand.primary }]}>{t('termsConditions')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -251,7 +251,7 @@ export default function LoginScreen() {
               <View style={[styles.sheetContent, { backgroundColor: colors.background.elevated }]}>
                 {/* Header */}
                 <View style={[styles.sheetHeader, { borderBottomColor: colors.border.default }]}>
-                  <Text style={[styles.sheetTitle, { color: colors.text.primary }]}>Select Language</Text>
+                  <Text style={[styles.sheetTitle, { color: colors.text.primary }]}>{t('selectLanguage')}</Text>
                   <TouchableOpacity
                     onPress={() => setIsLanguageModalVisible(false)}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -428,7 +428,6 @@ const styles = StyleSheet.create({
   },
   languageButton: {
     position: 'absolute',
-    top: Spacing[2],
     right: Spacing[4],
     zIndex: 10,
     padding: Spacing[2.5],

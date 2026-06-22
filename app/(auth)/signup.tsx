@@ -20,7 +20,7 @@ import {
   TouchableWithoutFeedback,
   FlatList,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
@@ -37,6 +37,7 @@ export default function SignUpScreen() {
   const router = useRouter();
   const { login } = useAuthStore();
   const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const { t, language } = useTranslation();
   const setLanguage = useUIStore((state) => state.setLanguage);
 
@@ -119,7 +120,7 @@ export default function SignUpScreen() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background.app }]}>
       {/* Language Selector Button */}
       <TouchableOpacity
-        style={[styles.languageButton, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(192, 0, 30, 0.05)', borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(192, 0, 30, 0.1)' }]}
+        style={[styles.languageButton, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(192, 0, 30, 0.05)', borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(192, 0, 30, 0.1)', top: insets.top + Spacing[1] }]}
         onPress={() => setIsLanguageModalVisible(true)}
         activeOpacity={0.7}
         accessibilityLabel="Select Language"
@@ -147,11 +148,11 @@ export default function SignUpScreen() {
 
             <Text style={[styles.brandTitle, { color: colors.brand.primary }]}>AGS</Text>
             <Text style={[styles.brandSubtitle, { color: colors.text.secondary }]}>
-              THANGAMALIGAI
+              {t('homeSubtitle')}
             </Text>
             <View style={[styles.brandDivider, { backgroundColor: Colors.gold.gold }]} />
             <Text style={[styles.brandTagline, { color: colors.text.muted }]}>
-              Crafting trust through generations
+              {t('brandTagline')}
             </Text>
           </View>
 
@@ -159,13 +160,13 @@ export default function SignUpScreen() {
           <Card variant="default" style={StyleSheet.flatten([styles.card, { borderColor: colors.border.muted }])}>
             <Text style={[styles.signUpHeading, { color: colors.text.primary }]}>{t('signUp')}</Text>
             <Text style={[styles.signUpSubheading, { color: colors.text.secondary }]}>
-              Register to start your gold accumulation journey today
+              {t('signUpSubtitle')}
             </Text>
 
             {/* Name Input */}
             <Input
-              label="Full Name"
-              placeholder="e.g. Venkatesh Prasad"
+              label={t('fullName')}
+              placeholder={t('namePlaceholder')}
               value={name}
               onChangeText={(txt) => {
                 setName(txt);
@@ -183,7 +184,7 @@ export default function SignUpScreen() {
             {/* Mobile Input */}
             <Input
               label={t('mobileNumber')}
-              placeholder="e.g. 9876543210"
+              placeholder={t('phonePlaceholder')}
               value={phone}
               onChangeText={(txt) => {
                 const numeric = txt.replace(/[^0-9]/g, '');
@@ -202,8 +203,8 @@ export default function SignUpScreen() {
 
             {/* Email Input */}
             <Input
-              label="Email Address"
-              placeholder="e.g. name@example.com"
+              label={t('emailAddress')}
+              placeholder={t('emailPlaceholder')}
               value={email}
               onChangeText={(txt) => {
                 setEmail(txt);
@@ -222,7 +223,7 @@ export default function SignUpScreen() {
             {/* MPIN Input */}
             <Input
               label={t('securityMpin')}
-              placeholder="Set 4-digit MPIN"
+              placeholder={t('setMpinPlaceholder')}
               value={mpin}
               onChangeText={(txt) => {
                 const numeric = txt.replace(/[^0-9]/g, '');
@@ -242,8 +243,8 @@ export default function SignUpScreen() {
 
             {/* Confirm MPIN Input */}
             <Input
-              label={`Confirm ${t('securityMpin')}`}
-              placeholder="Re-enter 4-digit MPIN"
+              label={t('confirmSecurityMpin')}
+              placeholder={t('reenterMpinPlaceholder')}
               value={confirmMpin}
               onChangeText={(txt) => {
                 const numeric = txt.replace(/[^0-9]/g, '');
@@ -290,19 +291,19 @@ export default function SignUpScreen() {
           {/* Bottom Footer Info */}
           <View style={styles.footerContainer}>
             <Text style={[styles.footerText, { color: colors.text.muted }]}>
-              By registering, you agree to our{' '}
+              {t('registerAgreement')}{' '}
               <Text 
                 style={{ color: colors.brand.primary, fontFamily: FontFamily.medium, fontWeight: FontWeight.medium }}
                 onPress={() => router.push('/static/terms' as any)}
               >
-                Terms & Conditions
+                {t('termsConditions')}
               </Text>
-              {' '}and{' '}
+              {' '}{t('andWord')}{' '}
               <Text 
                 style={{ color: colors.brand.primary, fontFamily: FontFamily.medium, fontWeight: FontWeight.medium }}
                 onPress={() => router.push('/static/privacy' as any)}
               >
-                Privacy Policy
+                {t('privacyPolicy')}
               </Text>
               .
             </Text>
@@ -323,7 +324,7 @@ export default function SignUpScreen() {
               <View style={[styles.sheetContent, { backgroundColor: colors.background.elevated }]}>
                 {/* Header */}
                 <View style={[styles.sheetHeader, { borderBottomColor: colors.border.default }]}>
-                  <Text style={[styles.sheetTitle, { color: colors.text.primary }]}>Select Language</Text>
+                  <Text style={[styles.sheetTitle, { color: colors.text.primary }]}>{t('selectLanguage')}</Text>
                   <TouchableOpacity
                     onPress={() => setIsLanguageModalVisible(false)}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -478,7 +479,6 @@ const styles = StyleSheet.create({
   },
   languageButton: {
     position: 'absolute',
-    top: Spacing[2],
     right: Spacing[4],
     zIndex: 10,
     padding: Spacing[2.5],
