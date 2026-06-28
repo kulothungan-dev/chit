@@ -46,3 +46,7 @@ export type { ProfileCardProps } from './ProfileCard';
 export { Input } from './Input';
 export type { InputProps } from './Input';
 
+export { ConfirmationModal } from './ConfirmationModal';
+export type { ConfirmationModalProps } from './ConfirmationModal';
+
+

@@ -220,6 +220,22 @@ export default function SignUpScreen() {
               required
             />
 
+            {!email.includes('@') && email.trim().length > 0 && (
+              <View style={styles.suggestionRow}>
+                {['@gmail.com', '@yahoo.com', '@outlook.com', '@hotmail.com', '@icloud.com'].map((domain) => (
+                  <TouchableOpacity
+                    key={domain}
+                    style={[styles.suggestionChip, { backgroundColor: colors.background.muted }]}
+                    onPress={() => setEmail((prev) => prev.trim() + domain)}
+                  >
+                    <Text style={[styles.suggestionChipText, { color: colors.text.secondary }]}>
+                      {domain}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+
             {/* MPIN Input */}
             <Input
               label={t('securityMpin')}
@@ -529,5 +545,21 @@ const styles = StyleSheet.create({
   selectedOptionText: {
     fontFamily: FontFamily.bold,
     fontWeight: FontWeight.bold,
+  },
+  suggestionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing[2],
+    marginTop: -Spacing[2],
+    marginBottom: Spacing[3.5],
+  },
+  suggestionChip: {
+    paddingVertical: 6,
+    paddingHorizontal: Spacing[3],
+    borderRadius: Radius.full,
+  },
+  suggestionChipText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
   },
 });

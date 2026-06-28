@@ -10,7 +10,7 @@
  * Step 5: Success & Summary page
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -21,13 +21,14 @@ import {
   Platform,
   TouchableOpacity,
   Alert,
+  BackHandler,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-import { AppHeader, PrimaryButton, Card, Dropdown } from '@/components/ui';
+import { AppHeader, PrimaryButton, Card, Dropdown, ConfirmationModal } from '@/components/ui';
 import { CalendarPicker } from '@/components/ui/CalendarPicker';
 import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/hooks/useTheme';
@@ -96,7 +97,7 @@ export const COUNTRY_CODES = [
 
 function parsePhoneNumber(fullPhone?: string): { countryCode: string; localNumber: string } {
   if (!fullPhone) return { countryCode: '+91', localNumber: '' };
-  
+
   const trimmed = fullPhone.trim();
   // Sort codes descending by length so longer codes match first
   const sortedCodes = [...COUNTRY_CODES].sort((a, b) => b.value.length - a.value.length);
@@ -106,14 +107,14 @@ function parsePhoneNumber(fullPhone?: string): { countryCode: string; localNumbe
       return { countryCode: item.value, localNumber: local };
     }
   }
-  
+
   if (trimmed.startsWith('+')) {
     const match = trimmed.match(/^(\+\d{1,4})[ -]?(.*)$/);
     if (match) {
       return { countryCode: match[1], localNumber: match[2].trim() };
     }
   }
-  
+
   return { countryCode: '+91', localNumber: trimmed };
 }
 
@@ -122,7 +123,7 @@ const handleDateChange = (text: string, prevText: string, setter: (val: string) 
   if (prevText.endsWith('-') && text.length < prevText.length) {
     clean = text.slice(0, -1);
   }
-  
+
   const digits = clean.replace(/[^0-9]/g, '');
   let formatted = '';
   if (digits.length <= 4) {
@@ -221,14 +222,25 @@ export default function EditProfileScreen() {
   const router = useRouter();
   const { user, updateUser } = useAuthStore();
   const { colors, isDark } = useTheme();
+  const { step: stepParam } = useLocalSearchParams<{ step?: string }>();
 
-  // Wizard state: 1 (Basic), 2 (KYC), 3 (Nominee), 4 (Bank), 5 (Finished)
-  const [step, setStep] = useState(1);
+  // Wizard state: 1 (Basic), 2 (KYC), 3 (Nominee), 4 (Bank)
+  const initialStep = Math.min(4, Math.max(1, parseInt(stepParam ?? '1', 10) || 1));
+  const [step, setStep] = useState(initialStep);
+  const [isDiscardModalVisible, setIsDiscardModalVisible] = useState(false);
+
+  // Jump to step when deep-linked with ?step=N
+  useEffect(() => {
+    if (stepParam) {
+      const parsed = Math.min(4, Math.max(1, parseInt(stepParam, 10) || 1));
+      setStep(parsed);
+    }
+  }, [stepParam]);
 
   // Step 1: Basic States
   const [name, setName] = useState(user?.name ?? '');
   const initialPhoneParsed = parsePhoneNumber(user?.phone);
-  const [phoneCountryCode, setPhoneCountryCode] = useState(initialPhoneParsed.countryCode);
+  const [phoneCountryCode] = useState('+91');
   const [phoneLocal, setPhoneLocal] = useState(initialPhoneParsed.localNumber);
   const [email, setEmail] = useState(user?.email ?? '');
   const [city, setCity] = useState(user?.city ?? '');
@@ -250,7 +262,7 @@ export default function EditProfileScreen() {
   const [nomineeName, setNomineeName] = useState(user?.nomineeName ?? '');
   const [nomineeRelationship, setNomineeRelationship] = useState(user?.nomineeRelationship ?? '');
   const initialNomineePhoneParsed = parsePhoneNumber(user?.nomineePhone);
-  const [nomineePhoneCountryCode, setNomineePhoneCountryCode] = useState(initialNomineePhoneParsed.countryCode);
+  const [nomineePhoneCountryCode] = useState('+91');
   const [nomineePhoneLocal, setNomineePhoneLocal] = useState(initialNomineePhoneParsed.localNumber);
 
   // Step 4: Bank States
@@ -271,7 +283,7 @@ export default function EditProfileScreen() {
 
     if (currentStep === 1) {
       if (!name.trim()) newErrors.name = 'Full Name is required';
-      
+
       const cleanLocal = phoneLocal.trim();
       if (!cleanLocal) {
         newErrors.phone = 'Phone Number is required';
@@ -300,7 +312,7 @@ export default function EditProfileScreen() {
       if (!address.trim()) newErrors.address = 'Address is required';
       if (!city.trim()) newErrors.city = 'City is required';
       if (!state.trim()) newErrors.state = 'State is required';
-      
+
       const cleanPincode = pincode.trim();
       if (!cleanPincode) {
         newErrors.pincode = 'Pincode is required';
@@ -332,7 +344,7 @@ export default function EditProfileScreen() {
     } else if (currentStep === 3) {
       if (!nomineeName.trim()) newErrors.nomineeName = 'Nominee Name is required';
       if (!nomineeRelationship) newErrors.nomineeRelationship = 'Nominee Relationship is required';
-      
+
       const cleanLocal = nomineePhoneLocal.trim();
       if (cleanLocal) {
         const numericLocal = cleanLocal.replace(/[^0-9]/g, '');
@@ -395,7 +407,8 @@ export default function EditProfileScreen() {
           bankName,
           bankBranch,
         });
-        setStep(5);
+        // Navigate immediately — toast will show on the profile screen
+        router.replace('/profile?updated=1' as any);
       }
     }
   };
@@ -404,9 +417,19 @@ export default function EditProfileScreen() {
     if (step > 1) {
       setStep(step - 1);
     } else {
-      router.back();
+      setIsDiscardModalVisible(true);
     }
   };
+
+  useEffect(() => {
+    const onBackPress = () => {
+      handleBack();
+      return true;
+    };
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => subscription.remove();
+  }, [step]);
 
   // ─── Render Components ───────────────────────────────────────────────────────
 
@@ -510,17 +533,17 @@ export default function EditProfileScreen() {
                 <Text style={{ color: colors.text.negative }}> *</Text>
               </Text>
               <View style={styles.phoneInputRow}>
-                <Dropdown
-                  options={COUNTRY_CODES}
-                  value={phoneCountryCode}
-                  onValueChange={(val) => {
-                    setPhoneCountryCode(val);
-                    if (val === '+91') {
-                      setPhoneLocal((prev) => prev.replace(/[^0-9]/g, '').slice(0, 10));
-                    }
-                  }}
-                  style={styles.countryDropdown}
-                />
+                <View
+                  style={[
+                    styles.countryStaticBadge,
+                    {
+                      backgroundColor: colors.background.muted,
+                      borderColor: colors.border.default,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.countryStaticText, { color: colors.text.secondary }]}>+91</Text>
+                </View>
                 <TextInput
                   style={[
                     styles.textInput,
@@ -556,6 +579,22 @@ export default function EditProfileScreen() {
               keyboardType="email-address"
               required
             />
+
+            {!email.includes('@') && email.trim().length > 0 && (
+              <View style={styles.suggestionRow}>
+                {['@gmail.com', '@yahoo.com', '@outlook.com', '@hotmail.com', '@icloud.com'].map((domain) => (
+                  <TouchableOpacity
+                    key={domain}
+                    style={[styles.suggestionChip, { backgroundColor: colors.background.muted }]}
+                    onPress={() => setEmail((prev) => prev.trim() + domain)}
+                  >
+                    <Text style={[styles.suggestionChipText, { color: colors.text.secondary }]}>
+                      {domain}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
 
             <FormInput
               label="Address"
@@ -695,17 +734,17 @@ export default function EditProfileScreen() {
             <View style={styles.phoneInputRowContainer}>
               <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>Nominee Phone Number</Text>
               <View style={styles.phoneInputRow}>
-                <Dropdown
-                  options={COUNTRY_CODES}
-                  value={nomineePhoneCountryCode}
-                  onValueChange={(val) => {
-                    setNomineePhoneCountryCode(val);
-                    if (val === '+91') {
-                      setNomineePhoneLocal((prev) => prev.replace(/[^0-9]/g, '').slice(0, 10));
-                    }
-                  }}
-                  style={styles.countryDropdown}
-                />
+                <View
+                  style={[
+                    styles.countryStaticBadge,
+                    {
+                      backgroundColor: colors.background.muted,
+                      borderColor: colors.border.default,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.countryStaticText, { color: colors.text.secondary }]}>+91</Text>
+                </View>
                 <TextInput
                   style={[
                     styles.textInput,
@@ -808,108 +847,6 @@ export default function EditProfileScreen() {
           </Card>
         );
 
-      case 5:
-        // Mask helper
-        const maskValue = (val: string, visibleDigits: number) => {
-          if (!val) return 'Not Provided';
-          if (val.length <= visibleDigits) return val;
-          return '•'.repeat(val.length - visibleDigits) + val.slice(-visibleDigits);
-        };
-
-        return (
-          <View style={styles.successContainer}>
-            <View style={[styles.successIconOuter, { backgroundColor: isDark ? '#1C3224' : '#E8F5E9' }]}>
-              <View style={[styles.successIconInner, { backgroundColor: isDark ? '#2E7D32' : '#C8E6C9' }]}>
-                <MaterialCommunityIcons name="check-decagram" size={48} color={isDark ? '#81C784' : '#2E7D32'} />
-              </View>
-            </View>
-
-            <Text style={[styles.successTitle, { color: colors.text.primary }]}>Profile Completed!</Text>
-            <Text style={[styles.successDescription, { color: colors.text.secondary }]}>
-              Your information has been successfully updated and verified in our secure database.
-            </Text>
-
-            <Card
-              variant="default"
-              style={StyleSheet.flatten([styles.card, styles.summaryCard, { borderColor: colors.border.muted }])}
-            >
-              <Text style={[styles.summaryTitle, { color: colors.brand.primary }]}>SUMMARY DETAILS</Text>
-
-              <View style={styles.summaryRow}>
-                <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>Name</Text>
-                <Text style={[styles.summaryVal, { color: colors.text.primary }]}>{name}</Text>
-              </View>
-              <View style={styles.summaryRow}>
-                <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>City</Text>
-                <Text style={[styles.summaryVal, { color: colors.text.primary }]}>{city}</Text>
-              </View>
-
-              <View style={styles.summaryRow}>
-                <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>Address</Text>
-                <Text style={[styles.summaryVal, { color: colors.text.primary, maxWidth: '60%', textAlign: 'right' }]}>
-                  {address}, {state} - {pincode}
-                </Text>
-              </View>
-
-              {dob ? (
-                <View style={styles.summaryRow}>
-                  <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>Date of Birth</Text>
-                  <Text style={[styles.summaryVal, { color: colors.text.primary }]}>{dob}</Text>
-                </View>
-              ) : null}
-
-              {anniversaryDate ? (
-                <View style={styles.summaryRow}>
-                  <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>Anniversary</Text>
-                  <Text style={[styles.summaryVal, { color: colors.text.primary }]}>{anniversaryDate}</Text>
-                </View>
-              ) : null}
-
-              <View style={[styles.summaryDivider, { backgroundColor: colors.border.default }]} />
-
-              <View style={styles.summaryRow}>
-                <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>Aadhaar Card</Text>
-                <Text style={[styles.summaryVal, { color: colors.text.primary }]}>{maskValue(aadhaar, 4)}</Text>
-              </View>
-              <View style={styles.summaryRow}>
-                <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>PAN Code</Text>
-                <Text style={[styles.summaryVal, { color: colors.text.primary }]}>{maskValue(pan, 2)}</Text>
-              </View>
-
-              <View style={[styles.summaryDivider, { backgroundColor: colors.border.default }]} />
-
-              <View style={styles.summaryRow}>
-                <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>Nominee</Text>
-                <Text style={[styles.summaryVal, { color: colors.text.primary }]}>
-                  {nomineeName} ({nomineeRelationship})
-                </Text>
-              </View>
-
-              <View style={[styles.summaryDivider, { backgroundColor: colors.border.default }]} />
-
-              <View style={styles.summaryRow}>
-                <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>Bank Account</Text>
-                <Text style={[styles.summaryVal, { color: colors.text.primary }]}>{maskValue(bankAccountNumber, 4)}</Text>
-              </View>
-              <View style={styles.summaryRow}>
-                <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>Bank Name</Text>
-                <Text style={[styles.summaryVal, { color: colors.text.primary }]}>
-                  {bankName} ({bankBranch || 'N/A'})
-                </Text>
-              </View>
-            </Card>
-
-            <PrimaryButton
-              label="Return to Profile"
-              variant="primary"
-              onPress={() => router.replace('/profile')}
-              style={styles.doneBtn}
-            />
-          </View>
-        );
-
-      default:
-        return null;
     }
   };
 
@@ -917,9 +854,9 @@ export default function EditProfileScreen() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background.app }]} edges={['left', 'right']}>
       {/* Header */}
       <AppHeader
-        title={step === 5 ? 'Wizard Finished' : `Edit Profile (Step ${step}/4)`}
+        title={`Edit Profile (Step ${step}/4)`}
         variant="brand"
-        showBack={step < 5}
+        showBack={true}
         onBackPress={handleBack}
       />
 
@@ -927,7 +864,7 @@ export default function EditProfileScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardAvoid}
       >
-        {step < 5 && renderStepIndicator()}
+        {renderStepIndicator()}
 
         <ScrollView
           style={styles.scroll}
@@ -939,26 +876,24 @@ export default function EditProfileScreen() {
         </ScrollView>
 
         {/* Floating actions container */}
-        {step < 5 && (
-          <View style={[styles.actionsBar, { backgroundColor: colors.background.card, borderTopColor: colors.border.default }]}>
-            <TouchableOpacity
-              onPress={handleBack}
-              style={[styles.backBtn, { borderColor: colors.border.default }]}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.backBtnText, { color: colors.text.secondary }]}>
-                {step === 1 ? 'Cancel' : 'Back'}
-              </Text>
-            </TouchableOpacity>
+        <View style={[styles.actionsBar, { backgroundColor: colors.background.card, borderTopColor: colors.border.default }]}>
+          <TouchableOpacity
+            onPress={handleBack}
+            style={[styles.backBtn, { borderColor: colors.border.default }]}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.backBtnText, { color: colors.text.secondary }]}>
+              {step === 1 ? 'Cancel' : 'Back'}
+            </Text>
+          </TouchableOpacity>
 
-            <PrimaryButton
-              label={step === 4 ? 'Finish' : 'Continue'}
-              variant="primary"
-              onPress={handleNext}
-              style={styles.nextBtn}
-            />
-          </View>
-        )}
+          <PrimaryButton
+            label={step === 4 ? 'Finish' : 'Continue'}
+            variant="primary"
+            onPress={handleNext}
+            style={styles.nextBtn}
+          />
+        </View>
       </KeyboardAvoidingView>
 
       <CalendarPicker
@@ -977,6 +912,21 @@ export default function EditProfileScreen() {
         onChange={setAnniversaryDate}
         title="Select Anniversary Date"
       />
+      <ConfirmationModal
+        visible={isDiscardModalVisible}
+        title="Discard Changes?"
+        message="You have unsaved changes to your profile. If you go back now, those changes will not be saved."
+        confirmLabel="Discard Changes"
+        cancelLabel="Continue Editing"
+        confirmVariant="destructive"
+        iconName="alert-circle-outline"
+        onConfirm={() => {
+          setIsDiscardModalVisible(false);
+          router.back();
+        }}
+        onCancel={() => setIsDiscardModalVisible(false)}
+      />
+
     </SafeAreaView>
   );
 }
@@ -1087,6 +1037,18 @@ const styles = StyleSheet.create({
   countryDropdown: {
     width: 105,
   },
+  countryStaticBadge: {
+    width: 65,
+    height: 44,
+    borderWidth: 1,
+    borderRadius: Radius.md,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  countryStaticText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.sm,
+  },
   actionsBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1184,5 +1146,21 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 12,
     alignSelf: 'center',
+  },
+  suggestionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing[2],
+    marginTop: -Spacing[2],
+    marginBottom: Spacing[3.5],
+  },
+  suggestionChip: {
+    paddingVertical: 6,
+    paddingHorizontal: Spacing[3],
+    borderRadius: Radius.full,
+  },
+  suggestionChipText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
   },
 });

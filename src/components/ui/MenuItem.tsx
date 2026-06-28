@@ -64,6 +64,10 @@ export interface MenuItemProps {
   accessibilityHint?: string;
   /** Prevent press (non-interactive row) */
   disabled?: boolean;
+  /** Override the subtitle text color (e.g. for action-state prompts) */
+  subtitleColor?: string;
+  /** Custom action callback when clicking specifically on the subtitle */
+  onSubtitlePress?: () => void;
 }
 
 // ─── Icon Renderer ────────────────────────────────────────────────────────────
@@ -106,6 +110,8 @@ export const MenuItem = memo<MenuItemProps>(({
   accessibilityLabel,
   accessibilityHint,
   disabled = false,
+  subtitleColor,
+  onSubtitlePress,
 }) => {
   const { colors, isDark } = useTheme();
 
@@ -178,12 +184,28 @@ export const MenuItem = memo<MenuItemProps>(({
             {label}
           </Text>
           {subtitle ? (
-            <Text
-              style={[styles.subtitle, { color: conf.subtitleColor }]}
-              numberOfLines={1}
-            >
-              {subtitle}
-            </Text>
+            onSubtitlePress ? (
+              <TouchableOpacity
+                onPress={onSubtitlePress}
+                activeOpacity={0.6}
+                style={{ alignSelf: 'flex-start' }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Text
+                  style={[styles.subtitle, { color: subtitleColor ?? conf.subtitleColor }]}
+                  numberOfLines={1}
+                >
+                  {subtitle}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <Text
+                style={[styles.subtitle, { color: subtitleColor ?? conf.subtitleColor }]}
+                numberOfLines={1}
+              >
+                {subtitle}
+              </Text>
+            )
           ) : null}
         </View>
 

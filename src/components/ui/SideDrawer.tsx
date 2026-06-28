@@ -27,6 +27,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 // ── Shared UI ────────────────────────────────────────────────────────────────
 import { Avatar } from './Avatar';
 import { MenuItem } from './MenuItem';
+import { ConfirmationModal } from './ConfirmationModal';
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useUIStore } from '@/stores/uiStore';
@@ -50,6 +51,7 @@ export const SideDrawer = memo(() => {
   const drawerWidth = Math.min(300, screenWidth * 0.78);
 
   const [visible, setVisible] = useState(isDrawerOpen);
+  const [isLogoutModalVisible, setIsLogoutModalVisible] = useState(false);
 
   // Animations
   const animSlide = useRef(new Animated.Value(-drawerWidth)).current;
@@ -105,28 +107,7 @@ export const SideDrawer = memo(() => {
   };
 
   const handleLogout = () => {
-    Alert.alert(
-      t('logout'),
-      t('logout_confirm_desc'),
-      [
-        {
-          text: t('cancel'),
-          style: 'cancel',
-        },
-        {
-          text: t('logout'),
-          style: 'destructive',
-          onPress: () => {
-            closeDrawer();
-            setTimeout(() => {
-              logout();
-              router.replace('/login' as any);
-            }, 250);
-          },
-        },
-      ],
-      { cancelable: true }
-    );
+    setIsLogoutModalVisible(true);
   };
 
   if (!visible) return null;
@@ -289,6 +270,25 @@ export const SideDrawer = memo(() => {
           </SafeAreaView>
         </Animated.View>
       </View>
+
+      <ConfirmationModal
+        visible={isLogoutModalVisible}
+        title={t('logout')}
+        message={t('logout_confirm_desc')}
+        confirmLabel={t('logout')}
+        cancelLabel={t('cancel')}
+        confirmVariant="destructive"
+        iconName="logout"
+        onConfirm={() => {
+          setIsLogoutModalVisible(false);
+          closeDrawer();
+          setTimeout(() => {
+            logout();
+            router.replace('/login' as any);
+          }, 250);
+        }}
+        onCancel={() => setIsLogoutModalVisible(false)}
+      />
     </Modal>
   );
 });

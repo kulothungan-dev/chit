@@ -20,7 +20,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { AppHeader, PrimaryButton, Card } from '@/components/ui';
+import { AppHeader, PrimaryButton, Card, ConfirmationModal } from '@/components/ui';
 import { useTheme } from '@/hooks/useTheme';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 
@@ -61,6 +61,7 @@ export default function ChangePinScreen() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
 
   const [isCurrentFocused, setIsCurrentFocused] = useState(false);
   const [isNewFocused, setIsNewFocused] = useState(false);
@@ -99,12 +100,7 @@ export default function ChangePinScreen() {
     // Simulate API update request
     setTimeout(() => {
       setIsLoading(false);
-      Alert.alert(
-        'Success',
-        'Security MPIN updated successfully!',
-        [{ text: 'OK', onPress: () => router.back() }],
-        { cancelable: false }
-      );
+      setIsSuccessModalVisible(true);
     }, 1200);
   };
 
@@ -351,6 +347,19 @@ export default function ChangePinScreen() {
           />
         </View>
       </KeyboardAvoidingView>
+
+      <ConfirmationModal
+        visible={isSuccessModalVisible}
+        title="Success"
+        message="Security MPIN updated successfully!"
+        confirmLabel="OK"
+        confirmVariant="success"
+        iconName="check-circle-outline"
+        onConfirm={() => {
+          setIsSuccessModalVisible(false);
+          router.back();
+        }}
+      />
     </SafeAreaView>
   );
 }

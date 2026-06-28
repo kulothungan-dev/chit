@@ -25,7 +25,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-import { Input, PrimaryButton, Card } from '@/components/ui';
+import { Input, PrimaryButton, Card, ConfirmationModal } from '@/components/ui';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/utils/i18n';
 import { useUIStore } from '@/stores/uiStore';
@@ -44,6 +44,7 @@ export default function ForgotMpinScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
+  const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -81,16 +82,7 @@ export default function ForgotMpinScreen() {
     // Simulate API reset latency
     setTimeout(() => {
       setIsLoading(false);
-      Alert.alert(
-        t('resetSuccessTitle'),
-        t('resetSuccessMessage'),
-        [
-          {
-            text: t('signIn'),
-            onPress: () => router.replace('/(auth)/login'),
-          },
-        ]
-      );
+      setIsSuccessModalVisible(true);
     }, 1500);
   };
 
@@ -310,6 +302,19 @@ export default function ForgotMpinScreen() {
           </View>
         </TouchableWithoutFeedback>
       </Modal>
+      {/* ── Reset Success Confirmation Modal ── */}
+      <ConfirmationModal
+        visible={isSuccessModalVisible}
+        title={t('resetSuccessTitle')}
+        message={t('resetSuccessMessage')}
+        confirmLabel={t('signIn')}
+        confirmVariant="success"
+        iconName="check-circle-outline"
+        onConfirm={() => {
+          setIsSuccessModalVisible(false);
+          router.replace('/(auth)/login');
+        }}
+      />
     </SafeAreaView>
   );
 }

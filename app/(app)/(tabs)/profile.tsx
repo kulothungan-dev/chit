@@ -5,7 +5,7 @@
  * Displays active user details, membership card, settings, biometrics, and account controls.
  */
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -25,7 +25,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
@@ -38,7 +38,7 @@ try {
 }
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
-import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge } from '@/components/ui';
+import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge, ConfirmationModal } from '@/components/ui';
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useAuthStore } from '@/stores/authStore';
@@ -117,6 +117,63 @@ export default function ProfileScreen() {
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
   const [isPhotoModalVisible, setIsPhotoModalVisible] = useState(false);
   const [isLedgerModalVisible, setIsLedgerModalVisible] = useState(false);
+  const [isLogoutModalVisible, setIsLogoutModalVisible] = useState(false);
+  const [isPhotoSuccessModalVisible, setIsPhotoSuccessModalVisible] = useState(false);
+  const [isProfileUpdatedToastVisible, setIsProfileUpdatedToastVisible] = useState(false);
+
+  // Helper to get formatted display phone (hides country code if local number is missing)
+  const getDisplayPhone = useCallback(() => {
+    if (!user?.phone) return '';
+    const trimmed = user.phone.trim();
+    if (trimmed === '' || trimmed === '+91') {
+      return '';
+    }
+    if (trimmed.startsWith('+91')) {
+      const localPart = trimmed.slice(3).trim();
+      if (localPart === '') {
+        return '';
+      }
+    }
+    return trimmed;
+  }, [user?.phone]);
+
+  // KYC Status: Aadhaar & PAN are both required
+  const hasAadhaar = !!user?.aadhaarNumber;
+  const hasPan = !!user?.panNumber;
+  const kycStatus = (hasAadhaar && hasPan)
+    ? 'verified'
+    : (hasAadhaar || hasPan)
+      ? 'incomplete'
+      : 'pending';
+
+  // Nominee Status: Nominee Name & Relationship are both required
+  const hasNomineeName = !!user?.nomineeName;
+  const hasNomineeRel = !!user?.nomineeRelationship;
+  const nomineeStatus = (hasNomineeName && hasNomineeRel)
+    ? 'added'
+    : (hasNomineeName || hasNomineeRel)
+      ? 'incomplete'
+      : 'pending';
+
+  // Bank Status: Bank Account Holder, Account Number, and IFSC Code are all required
+  const hasBankHolder = !!user?.bankHolderName;
+  const hasBankAcc = !!user?.bankAccountNumber;
+  const hasBankIfsc = !!user?.bankIfscCode;
+  const bankStatus = (hasBankHolder && hasBankAcc && hasBankIfsc)
+    ? 'saved'
+    : (hasBankHolder || hasBankAcc || hasBankIfsc)
+      ? 'incomplete'
+      : 'pending';
+
+  // ── Show success toast when navigated back from edit-profile ─────────────
+  const { updated } = useLocalSearchParams<{ updated?: string }>();
+  useEffect(() => {
+    if (updated === '1') {
+      setIsProfileUpdatedToastVisible(true);
+      const t = setTimeout(() => setIsProfileUpdatedToastVisible(false), 2200);
+      return () => clearTimeout(t);
+    }
+  }, [updated]);
 
   // ── Profile card press animation ─────────────────────────────────────────
   const profileCardScale = useRef(new Animated.Value(1)).current;
@@ -219,7 +276,10 @@ export default function ProfileScreen() {
       const uri = pickerResult.assets[0].uri;
       try {
         await uploadToCloudinary(uri);
-        alert('Profile picture updated successfully!');
+        setIsPhotoSuccessModalVisible(true);
+        setTimeout(() => {
+          setIsPhotoSuccessModalVisible(false);
+        }, 2200);
       } catch (uploadErr) {
         console.error('Cloudinary upload error:', uploadErr);
         alert('Failed to upload image. Please try again.');
@@ -244,26 +304,8 @@ export default function ProfileScreen() {
   );
 
   const handleLogout = useCallback(() => {
-    Alert.alert(
-      t('logout'),
-      t('logout_confirm_desc'),
-      [
-        {
-          text: t('cancel'),
-          style: 'cancel',
-        },
-        {
-          text: t('logout'),
-          style: 'destructive',
-          onPress: () => {
-            logout();
-            router.replace('/login' as any);
-          },
-        },
-      ],
-      { cancelable: true }
-    );
-  }, [logout, router, t]);
+    setIsLogoutModalVisible(true);
+  }, []);
 
   const handleDeleteAccount = useCallback(() => {
     setIsDeleteModalVisible(false);
@@ -292,90 +334,93 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* ── Profile Overview & Avatar ── */}
-        <Pressable
-          onPress={() => handleNavigate('/edit-profile')}
-          onPressIn={handleProfileCardPressIn}
-          onPressOut={handleProfileCardPressOut}
-          accessibilityRole="button"
-          accessibilityLabel="Edit Profile"
+        <View
+          style={[
+            styles.profileCard,
+            {
+              backgroundColor: colors.background.card,
+              borderColor: colors.border.muted,
+            },
+          ]}
         >
-          <Animated.View
-            style={[
-              styles.profileCard,
-              {
-                backgroundColor: colors.background.card,
-                borderColor: colors.border.muted,
-                transform: [{ scale: profileCardScale }],
-              },
-            ]}
+          {/* ── Avatar + upload overlay ── */}
+          <TouchableOpacity
+            onPress={(e) => {
+              e.stopPropagation();
+              if (user?.avatarUrl) {
+                setIsPhotoModalVisible(true);
+              } else {
+                handlePickImage();
+              }
+            }}
+            disabled={isUploading}
+            accessibilityRole="button"
+            accessibilityLabel="Tap to view or change profile photo"
+            activeOpacity={0.8}
           >
-            {/* ── Avatar + upload overlay ── */}
-            <TouchableOpacity
-              onPress={(e) => {
-                e.stopPropagation();
-                if (user?.avatarUrl) {
-                  setIsPhotoModalVisible(true);
-                } else {
-                  handlePickImage();
-                }
-              }}
-              disabled={isUploading}
-              accessibilityRole="button"
-              accessibilityLabel="Tap to view or change profile photo"
-              activeOpacity={0.8}
-            >
-              <View style={{ position: 'relative' }}>
-                <Avatar
-                  name={user?.name ?? 'Guest User'}
-                  uri={user?.avatarUrl}
-                  size="xl"
-                  style={styles.avatar}
-                  showEditBadge={false}
-                />
-                {isUploading ? (
-                  <View style={styles.avatarLoadingOverlay}>
-                    <ActivityIndicator color={Colors.neutral.white} size="large" />
-                  </View>
-                ) : (
-                  <View style={styles.avatarCameraHint}>
-                    <MaterialCommunityIcons
-                      name="camera"
-                      size={16}
-                      color={Colors.neutral.white}
-                    />
-                  </View>
-                )}
-              </View>
-            </TouchableOpacity>
-
-            {/* ── User info ── */}
-            <Text style={styles.userName}>{user?.name ?? 'Welcome, Guest'}</Text>
-            <Text style={styles.userPhone}>{user?.phone ?? 'Sign in to access options'}</Text>
-
-            {user?.city && (
-              <View style={styles.locationContainer}>
-                <MaterialCommunityIcons
-                  name="map-marker-outline"
-                  size={12}
-                  color={colors.brand.primary}
-                  style={{ marginRight: 2 }}
-                />
-                <Text style={styles.locationText}>{user.city}</Text>
-              </View>
-            )}
-
-            {/* ── Edit Profile hint row ── */}
-            <View style={styles.editProfileLink}>
-              <MaterialCommunityIcons
-                name="pencil-outline"
-                size={13}
-                color={colors.brand.primary}
-                style={{ marginRight: 4 }}
+            <View style={{ position: 'relative' }}>
+              <Avatar
+                name={user?.name ?? 'Guest User'}
+                uri={user?.avatarUrl}
+                size="xl"
+                style={styles.avatar}
+                showEditBadge={false}
               />
-              <Text style={styles.editProfileLinkText}>{t('editProfile')}</Text>
+              {isUploading ? (
+                <View style={styles.avatarLoadingOverlay}>
+                  <ActivityIndicator color={Colors.neutral.white} size="large" />
+                </View>
+              ) : (
+                <View style={styles.avatarCameraHint}>
+                  <MaterialCommunityIcons
+                    name="camera"
+                    size={16}
+                    color={Colors.neutral.white}
+                  />
+                </View>
+              )}
             </View>
-          </Animated.View>
-        </Pressable>
+          </TouchableOpacity>
+
+          {/* ── User info ── */}
+          <Text style={styles.userName}>{user?.name ?? 'Welcome, Guest'}</Text>
+          {user ? (
+            getDisplayPhone() ? (
+              <Text style={styles.userPhone}>{getDisplayPhone()}</Text>
+            ) : null
+          ) : (
+            <Text style={styles.userPhone}>Sign in to access options</Text>
+          )}
+
+          {user?.city && (
+            <View style={styles.locationContainer}>
+              <MaterialCommunityIcons
+                name="map-marker-outline"
+                size={12}
+                color={colors.brand.primary}
+                style={{ marginRight: 2 }}
+              />
+              <Text style={styles.locationText}>{user.city}</Text>
+            </View>
+          )}
+
+          {/* ── Edit Profile button/link ── */}
+          <TouchableOpacity
+            onPress={() => handleNavigate('/edit-profile')}
+            style={styles.editProfileLink}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Edit Profile"
+          >
+            <MaterialCommunityIcons
+              name="pencil-outline"
+              size={13}
+              color={colors.brand.primary}
+              style={{ marginRight: 4 }}
+            />
+            <Text style={styles.editProfileLinkText}>{t('editProfile')}</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* ── My Details Card ── */}
         <View style={styles.sectionContainer}>
@@ -384,7 +429,13 @@ export default function ProfileScreen() {
             {/* Contact & Address */}
             <MenuItem
               label={t('contactAddress')}
-              subtitle={user?.address ? `${user.city || ''}, ${user.state || ''}` : "Email, Address, Pincode"}
+              subtitle={
+                (user?.email || user?.address)
+                  ? `${user?.city ? user.city + ' · ' : ''}${user?.email || ''}`
+                  : '+ Add email & address'
+              }
+              subtitleColor={(!user?.email && !user?.address) ? colors.brand.primary : undefined}
+              onSubtitlePress={(!user?.email && !user?.address) ? () => handleNavigate('/edit-profile?step=1') : undefined}
               icon={{ name: 'map-marker-outline', library: 'MCI' }}
               showChevron={false}
               rightElement={
@@ -398,93 +449,129 @@ export default function ProfileScreen() {
               showDivider={expandedSection !== 'contact'}
             />
             {expandedSection === 'contact' && (
-              <View style={[styles.detailsContent, { backgroundColor: colors.background.muted }]}>
+              <View style={[styles.detailsContent, { backgroundColor: colors.background.card }]}>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Email</Text>
-                  <Text style={styles.detailsValue}>{user?.email || 'Not Provided'}</Text>
+                  <Text style={styles.detailsValue}>{user?.email || '--'}</Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Phone Number</Text>
+                  <Text style={styles.detailsValue}>{getDisplayPhone() || '--'}</Text>
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Address</Text>
                   <Text style={[styles.detailsValue, { maxWidth: '70%', textAlign: 'right' }]}>
-                    {user?.address || 'Not Provided'}
+                    {user?.address || '--'}
                   </Text>
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>City & State</Text>
                   <Text style={styles.detailsValue}>
-                    {user?.city ? `${user.city}, ` : ''}{user?.state || 'Not Provided'}
+                    {user?.city ? `${user.city}, ` : ''}{user?.state || '--'}
                   </Text>
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Pincode</Text>
-                  <Text style={styles.detailsValue}>{user?.pincode || 'Not Provided'}</Text>
+                  <Text style={styles.detailsValue}>{user?.pincode || '--'}</Text>
                 </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Date of Birth</Text>
+                  <Text style={styles.detailsValue}>{user?.dob || '--'}</Text>
+                </View>
+                <View style={styles.detailsRow}>
+                  <Text style={styles.detailsLabel}>Anniversary Date</Text>
+                  <Text style={styles.detailsValue}>{user?.anniversaryDate || '--'}</Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.editSectionBtn, { borderColor: colors.border.default }]}
+                  activeOpacity={0.7}
+                  onPress={() => handleNavigate('/edit-profile?step=1')}
+                >
+                  <MaterialCommunityIcons
+                    name="pencil-outline"
+                    size={16}
+                    color={colors.text.secondary}
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text style={[styles.editSectionBtnText, { color: colors.text.primary }]}>
+                    Edit contact
+                  </Text>
+                </TouchableOpacity>
               </View>
             )}
 
             {expandedSection === 'contact' && <View style={[styles.detailsDivider, { backgroundColor: colors.border.default }]} />}
 
-            {/* Personal Dates */}
+            {/* KYC Verification */}
             <MenuItem
-              label={t('personalDates')}
-              subtitle={user?.dob ? `DOB: ${user.dob}` : "Date of Birth & Anniversary"}
-              icon={{ name: 'cake-variant-outline', library: 'MCI' }}
-              showChevron={false}
-              rightElement={
-                <MaterialCommunityIcons
-                  name={expandedSection === 'dates' ? 'chevron-up' : 'chevron-down'}
-                  size={20}
-                  color={colors.text.secondary}
-                />
+              label={t('kycVerification')}
+              subtitle={
+                user?.aadhaarNumber
+                  ? `Aadhaar: •••• •••• ${user.aadhaarNumber.slice(-4)}`
+                  : kycStatus === 'incomplete'
+                    ? 'KYC Details (Incomplete)'
+                    : '+ Verify now'
               }
-              onPress={() => setExpandedSection(prev => prev === 'dates' ? null : 'dates')}
-              showDivider={expandedSection !== 'dates'}
-            />
-            {expandedSection === 'dates' && (
-              <View style={[styles.detailsContent, { backgroundColor: colors.background.muted }]}>
-                <View style={styles.detailsRow}>
-                  <Text style={styles.detailsLabel}>Date of Birth</Text>
-                  <Text style={styles.detailsValue}>{user?.dob || 'Not Provided'}</Text>
-                </View>
-                <View style={styles.detailsRow}>
-                  <Text style={styles.detailsLabel}>Anniversary Date</Text>
-                  <Text style={styles.detailsValue}>{user?.anniversaryDate || 'Not Provided'}</Text>
-                </View>
-              </View>
-            )}
-
-            {expandedSection === 'dates' && <View style={[styles.detailsDivider, { backgroundColor: colors.border.default }]} />}
-
-            {/* KYC Details */}
-            <MenuItem
-              label={t('kycDetails')}
-              subtitle={user?.aadhaarNumber ? "Aadhaar & PAN Card Verified" : "Aadhaar & PAN card verification"}
+              subtitleColor={kycStatus === 'pending' ? colors.brand.primary : undefined}
+              onSubtitlePress={kycStatus === 'pending' ? () => handleNavigate('/edit-profile?step=2') : undefined}
               icon={{ name: 'shield-check-outline', library: 'MCI' }}
               showChevron={false}
               rightElement={
-                <MaterialCommunityIcons
-                  name={expandedSection === 'kyc' ? 'chevron-up' : 'chevron-down'}
-                  size={20}
-                  color={colors.text.secondary}
-                />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {kycStatus === 'pending' && (
+                    <View style={styles.badgePending}>
+                      <Text style={styles.badgePendingText}>Pending</Text>
+                    </View>
+                  )}
+                  {kycStatus === 'incomplete' && (
+                    <View style={styles.badgeIncomplete}>
+                      <Text style={styles.badgeIncompleteText}>Incomplete</Text>
+                    </View>
+                  )}
+                  {kycStatus === 'verified' && (
+                    <View style={styles.badgeVerified}>
+                      <Text style={styles.badgeVerifiedText}>Verified</Text>
+                    </View>
+                  )}
+                  <MaterialCommunityIcons
+                    name={expandedSection === 'kyc' ? 'chevron-up' : 'chevron-down'}
+                    size={20}
+                    color={colors.text.secondary}
+                  />
+                </View>
               }
               onPress={() => setExpandedSection(prev => prev === 'kyc' ? null : 'kyc')}
               showDivider={expandedSection !== 'kyc'}
             />
             {expandedSection === 'kyc' && (
-              <View style={[styles.detailsContent, { backgroundColor: colors.background.muted }]}>
+              <View style={[styles.detailsContent, { backgroundColor: colors.background.card }]}>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Aadhaar Card</Text>
                   <Text style={styles.detailsValue}>
-                    {user?.aadhaarNumber ? `•••• •••• ${user.aadhaarNumber.slice(-4)}` : 'Not Provided'}
+                    {user?.aadhaarNumber ? `•••• •••• ${user.aadhaarNumber.slice(-4)}` : '--'}
                   </Text>
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>PAN Card</Text>
                   <Text style={styles.detailsValue}>
-                    {user?.panNumber ? `••••••••${user.panNumber.slice(-2)}` : 'Not Provided'}
+                    {user?.panNumber ? `••••••••${user.panNumber.slice(-2)}` : '--'}
                   </Text>
                 </View>
+                <TouchableOpacity
+                  style={[styles.editSectionBtn, { borderColor: colors.border.default }]}
+                  activeOpacity={0.7}
+                  onPress={() => handleNavigate('/edit-profile?step=2')}
+                >
+                  <MaterialCommunityIcons
+                    name="pencil-outline"
+                    size={16}
+                    color={colors.text.secondary}
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text style={[styles.editSectionBtnText, { color: colors.text.primary }]}>
+                    Edit KYC
+                  </Text>
+                </TouchableOpacity>
               </View>
             )}
 
@@ -493,33 +580,66 @@ export default function ProfileScreen() {
             {/* Nominee Details */}
             <MenuItem
               label={t('nomineeDetails')}
-              subtitle={user?.nomineeName ? `Nominee: ${user.nomineeName}` : "Nominee name & relationship"}
+              subtitle={
+                nomineeStatus !== 'pending'
+                  ? `${user?.nomineeName || 'Nominee'}${user?.nomineeRelationship ? ' · ' + user.nomineeRelationship : ''}`
+                  : '+ Add nominee'
+              }
+              subtitleColor={nomineeStatus === 'pending' ? colors.brand.primary : undefined}
+              onSubtitlePress={nomineeStatus === 'pending' ? () => handleNavigate('/edit-profile?step=3') : undefined}
               icon={{ name: 'account-multiple-outline', library: 'MCI' }}
               showChevron={false}
               rightElement={
-                <MaterialCommunityIcons
-                  name={expandedSection === 'nominee' ? 'chevron-up' : 'chevron-down'}
-                  size={20}
-                  color={colors.text.secondary}
-                />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {nomineeStatus === 'incomplete' && (
+                    <View style={styles.badgeIncomplete}>
+                      <Text style={styles.badgeIncompleteText}>Incomplete</Text>
+                    </View>
+                  )}
+                  {nomineeStatus === 'added' && (
+                    <View style={styles.badgeAdded}>
+                      <Text style={styles.badgeAddedText}>Added</Text>
+                    </View>
+                  )}
+                  <MaterialCommunityIcons
+                    name={expandedSection === 'nominee' ? 'chevron-up' : 'chevron-down'}
+                    size={20}
+                    color={colors.text.secondary}
+                  />
+                </View>
               }
               onPress={() => setExpandedSection(prev => prev === 'nominee' ? null : 'nominee')}
               showDivider={expandedSection !== 'nominee'}
             />
             {expandedSection === 'nominee' && (
-              <View style={[styles.detailsContent, { backgroundColor: colors.background.muted }]}>
+              <View style={[styles.detailsContent, { backgroundColor: colors.background.card }]}>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Nominee Name</Text>
-                  <Text style={styles.detailsValue}>{user?.nomineeName || 'Not Provided'}</Text>
+                  <Text style={styles.detailsValue}>{user?.nomineeName || '--'}</Text>
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Relationship</Text>
-                  <Text style={styles.detailsValue}>{user?.nomineeRelationship || 'Not Provided'}</Text>
+                  <Text style={styles.detailsValue}>{user?.nomineeRelationship || '--'}</Text>
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Nominee Phone</Text>
-                  <Text style={styles.detailsValue}>{user?.nomineePhone || 'Not Provided'}</Text>
+                  <Text style={styles.detailsValue}>{user?.nomineePhone || '--'}</Text>
                 </View>
+                <TouchableOpacity
+                  style={[styles.editSectionBtn, { borderColor: colors.border.default }]}
+                  activeOpacity={0.7}
+                  onPress={() => handleNavigate('/edit-profile?step=3')}
+                >
+                  <MaterialCommunityIcons
+                    name="pencil-outline"
+                    size={16}
+                    color={colors.text.secondary}
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text style={[styles.editSectionBtnText, { color: colors.text.primary }]}>
+                    Edit nominee
+                  </Text>
+                </TouchableOpacity>
               </View>
             )}
 
@@ -527,78 +647,81 @@ export default function ProfileScreen() {
 
             {/* Bank Details */}
             <MenuItem
-              label={t('bankPayoutDetails')}
-              subtitle={user?.bankName ? `${user.bankName} - ${user.bankBranch || ''}` : "Account holder, branch, IFSC"}
+              label={t('bankDetails')}
+              subtitle={
+                bankStatus !== 'pending'
+                  ? `${user?.bankName || 'Bank'} · A/C ••••${user?.bankAccountNumber ? user.bankAccountNumber.slice(-4) : 'xxxx'}`
+                  : '+ Link your bank'
+              }
+              subtitleColor={bankStatus === 'pending' ? colors.brand.primary : undefined}
+              onSubtitlePress={bankStatus === 'pending' ? () => handleNavigate('/edit-profile?step=4') : undefined}
               icon={{ name: 'bank-outline', library: 'MCI' }}
               showChevron={false}
               rightElement={
-                <MaterialCommunityIcons
-                  name={expandedSection === 'bank' ? 'chevron-up' : 'chevron-down'}
-                  size={20}
-                  color={colors.text.secondary}
-                />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {bankStatus === 'incomplete' && (
+                    <View style={styles.badgeIncomplete}>
+                      <Text style={styles.badgeIncompleteText}>Incomplete</Text>
+                    </View>
+                  )}
+                  {bankStatus === 'saved' && (
+                    <View style={styles.badgeSaved}>
+                      <Text style={styles.badgeSavedText}>Saved</Text>
+                    </View>
+                  )}
+                  <MaterialCommunityIcons
+                    name={expandedSection === 'bank' ? 'chevron-up' : 'chevron-down'}
+                    size={20}
+                    color={colors.text.secondary}
+                  />
+                </View>
               }
               onPress={() => setExpandedSection(prev => prev === 'bank' ? null : 'bank')}
             />
             {expandedSection === 'bank' && (
-              <View style={[styles.detailsContent, { backgroundColor: colors.background.muted, paddingBottom: Spacing[4] }]}>
+              <View style={[styles.detailsContent, { backgroundColor: colors.background.card, paddingBottom: Spacing[4] }]}>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Holder Name</Text>
-                  <Text style={styles.detailsValue}>{user?.bankHolderName || 'Not Provided'}</Text>
+                  <Text style={styles.detailsValue}>{user?.bankHolderName || '--'}</Text>
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Bank Name</Text>
-                  <Text style={styles.detailsValue}>{user?.bankName || 'Not Provided'}</Text>
+                  <Text style={styles.detailsValue}>{user?.bankName || '--'}</Text>
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Branch Name</Text>
-                  <Text style={styles.detailsValue}>{user?.bankBranch || 'Not Provided'}</Text>
+                  <Text style={styles.detailsValue}>{user?.bankBranch || '--'}</Text>
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Account Number</Text>
                   <Text style={styles.detailsValue}>
-                    {user?.bankAccountNumber ? `••••••••${user.bankAccountNumber.slice(-4)}` : 'Not Provided'}
+                    {user?.bankAccountNumber ? `••••••••${user.bankAccountNumber.slice(-4)}` : '--'}
                   </Text>
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>IFSC Code</Text>
-                  <Text style={styles.detailsValue}>{user?.bankIfscCode || 'Not Provided'}</Text>
+                  <Text style={styles.detailsValue}>{user?.bankIfscCode || '--'}</Text>
                 </View>
+                <TouchableOpacity
+                  style={[styles.editSectionBtn, { borderColor: colors.border.default }]}
+                  activeOpacity={0.7}
+                  onPress={() => handleNavigate('/edit-profile?step=4')}
+                >
+                  <MaterialCommunityIcons
+                    name="pencil-outline"
+                    size={16}
+                    color={colors.text.secondary}
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text style={[styles.editSectionBtnText, { color: colors.text.primary }]}>
+                    Edit bank
+                  </Text>
+                </TouchableOpacity>
               </View>
             )}
           </Card>
         </View>
 
-        {/* ── Premium Membership Card ── */}
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>Membership Status</Text>
-          <Card
-            variant="default"
-            style={styles.membershipCard}
-            accessibilityLabel="Premium Membership Card. Member ID: AGS-MEMBER-9882. Tier: AGS Gold Select. Joined January 2025. Status: Active Elite."
-          >
-            <View style={styles.membershipHeader}>
-              <View>
-                <Text style={styles.memberCardSubtitle}>SAVINGS PASS</Text>
-                <Text style={styles.memberCardTitle}>AGS GOLD SELECT</Text>
-              </View>
-              <MaterialCommunityIcons name="crown" size={32} color={Colors.gold.gold} />
-            </View>
-
-            <View style={styles.membershipBody}>
-              <Text style={styles.memberIdLabel}>Member ID</Text>
-              <Text style={styles.memberIdValue}>AGS-MEMBER-9882</Text>
-            </View>
-
-            <View style={styles.membershipFooter}>
-              <View>
-                <Text style={styles.memberDateLabel}>MEMBERSHIP SINCE</Text>
-                <Text style={styles.memberDateValue}>JAN 2025</Text>
-              </View>
-              <Badge label="Active Elite" variant="success" />
-            </View>
-          </Card>
-        </View>
 
         {/* ── Settings: Account Preferences ── */}
         <View style={styles.sectionContainer}>
@@ -699,6 +822,46 @@ export default function ProfileScreen() {
           </Card>
         </View>
       </ScrollView>
+
+      {/* ── Logout Confirmation Modal ── */}
+      <ConfirmationModal
+        visible={isLogoutModalVisible}
+        title={t('logout')}
+        message={t('logout_confirm_desc')}
+        confirmLabel={t('logout')}
+        cancelLabel={t('cancel')}
+        confirmVariant="destructive"
+        iconName="logout"
+        onConfirm={() => {
+          setIsLogoutModalVisible(false);
+          logout();
+          router.replace('/login' as any);
+        }}
+        onCancel={() => setIsLogoutModalVisible(false)}
+      />
+
+      {/* ── Photo Success Confirmation Modal (Buttonless Toast) ── */}
+      <ConfirmationModal
+        visible={isPhotoSuccessModalVisible}
+        title="Success!"
+        message="Profile updated successfully."
+        confirmVariant="success"
+        iconName="check"
+        isToast
+        showConfirmButton={false}
+      />
+
+      {/* ── Profile Update Success Toast (from edit-profile wizard) ── */}
+      <ConfirmationModal
+        visible={isProfileUpdatedToastVisible}
+        title="Profile Updated!"
+        message="Your profile has been saved successfully."
+        confirmVariant="success"
+        iconName="check"
+        iconLibrary="MI"
+        isToast
+        showConfirmButton={false}
+      />
 
       {/* ── Delete Confirmation Modal ── */}
       <Modal
@@ -1055,6 +1218,77 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     fontWeight: FontWeight.bold,
     color: colors.brand.primary,
   },
+  // ── My Details inline badges ─────────────────────────────────────────────
+  badgePending: {
+    backgroundColor: '#FFF3E0',
+    borderWidth: 1,
+    borderColor: '#FB8C00',
+    borderRadius: Radius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  badgePendingText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+    color: '#E65100',
+  },
+  badgeAdded: {
+    backgroundColor: '#E8F5E9',
+    borderWidth: 1,
+    borderColor: '#43A047',
+    borderRadius: Radius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  badgeAddedText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+    color: '#2E7D32',
+  },
+  badgeSaved: {
+    backgroundColor: '#E8F5E9',
+    borderWidth: 1,
+    borderColor: '#43A047',
+    borderRadius: Radius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  badgeSavedText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+    color: '#2E7D32',
+  },
+  badgeVerified: {
+    backgroundColor: '#E8F5E9',
+    borderWidth: 1,
+    borderColor: '#43A047',
+    borderRadius: Radius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  badgeVerifiedText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+    color: '#2E7D32',
+  },
+  badgeIncomplete: {
+    backgroundColor: '#FFFDE7',
+    borderWidth: 1,
+    borderColor: '#FBC02D',
+    borderRadius: Radius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  badgeIncompleteText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+    color: '#F57F17',
+  },
   avatarLoadingOverlay: {
     position: 'absolute',
     top: 0,
@@ -1092,72 +1326,7 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     marginBottom: Spacing[2],
     paddingHorizontal: Spacing[1],
   },
-  membershipCard: {
-    backgroundColor: isDark ? '#1E1E1E' : colors.gold.goldSurface,
-    borderColor: colors.gold.goldBorder,
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    padding: Spacing[5],
-  },
-  membershipHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: Spacing[4],
-  },
-  memberCardSubtitle: {
-    fontFamily: FontFamily.medium,
-    fontSize: 9,
-    fontWeight: FontWeight.medium,
-    color: colors.text.muted,
-    letterSpacing: 1.5,
-  },
-  memberCardTitle: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.bold,
-    color: isDark ? Colors.neutral.white : colors.text.primary,
-    marginTop: 2,
-  },
-  membershipBody: {
-    marginBottom: Spacing[5],
-  },
-  memberIdLabel: {
-    fontFamily: FontFamily.medium,
-    fontSize: 10,
-    fontWeight: FontWeight.medium,
-    color: colors.text.muted,
-    textTransform: 'uppercase',
-  },
-  memberIdValue: {
-    fontFamily: FontFamily.mono || FontFamily.bold,
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.bold,
-    color: isDark ? Colors.gold.goldLight : colors.gold.gold,
-    marginTop: 2,
-    letterSpacing: 1,
-  },
-  membershipFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    borderTopWidth: 1,
-    borderTopColor: colors.border.default,
-    paddingTop: Spacing[3.5],
-  },
-  memberDateLabel: {
-    fontFamily: FontFamily.medium,
-    fontSize: 9,
-    fontWeight: FontWeight.medium,
-    color: colors.text.muted,
-  },
-  memberDateValue: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.bold,
-    color: isDark ? Colors.neutral.white : colors.text.primary,
-    marginTop: 1,
-  },
+
   menuCard: {
     padding: 0,
     overflow: 'hidden',
@@ -1181,27 +1350,45 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
   },
   detailsContent: {
     paddingHorizontal: Spacing[4],
-    paddingBottom: Spacing[3],
+    paddingBottom: Spacing[4],
   },
   detailsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: Spacing[1.5],
+    alignItems: 'center',
+    paddingVertical: Spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.muted,
   },
   detailsLabel: {
-    fontFamily: FontFamily.medium,
+    fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
     color: colors.text.secondary,
   },
   detailsValue: {
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.semiBold,
     fontSize: FontSize.sm,
-    fontWeight: FontWeight.bold,
+    fontWeight: FontWeight.semiBold,
     color: colors.text.primary,
   },
   detailsDivider: {
     height: 1,
     marginVertical: Spacing[1],
+  },
+  editSectionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    borderRadius: Radius.md,
+    paddingVertical: Spacing[2.5],
+    marginTop: Spacing[4],
+  },
+  editSectionBtnText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.medium,
   },
   modalOverlay: {
     flex: 1,

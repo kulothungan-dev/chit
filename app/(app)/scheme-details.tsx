@@ -24,7 +24,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-import { AppHeader, PrimaryButton, Card, Dropdown } from '@/components/ui';
+import { AppHeader, PrimaryButton, Card, Dropdown, ConfirmationModal } from '@/components/ui';
 import { CalendarPicker } from '@/components/ui/CalendarPicker';
 import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/hooks/useTheme';
@@ -72,7 +72,7 @@ export default function SchemeDetailsScreen() {
   // Profile Edit Section States
   const [profileName, setProfileName] = useState(user?.name ?? '');
   const parsedPhone = parsePhoneNumber(user?.phone);
-  const [phoneCountry, setPhoneCountry] = useState(parsedPhone.countryCode);
+  const [phoneCountry] = useState('+91');
   const [phoneLocal, setPhoneLocal] = useState(parsedPhone.localNumber);
   const [email, setEmail] = useState(user?.email ?? '');
   const [address, setAddress] = useState(user?.address ?? '');
@@ -90,7 +90,7 @@ export default function SchemeDetailsScreen() {
   const [nomineeName, setNomineeName] = useState(user?.nomineeName ?? '');
   const [nomineeRelationship, setNomineeRelationship] = useState(user?.nomineeRelationship ?? '');
   const parsedNomineePhone = parsePhoneNumber(user?.nomineePhone);
-  const [nomineePhoneCountry, setNomineePhoneCountry] = useState(parsedNomineePhone.countryCode);
+  const [nomineePhoneCountry] = useState('+91');
   const [nomineePhoneLocal, setNomineePhoneLocal] = useState(parsedNomineePhone.localNumber);
 
   // Bank States
@@ -108,9 +108,10 @@ export default function SchemeDetailsScreen() {
   // Section Expansion States (Accordion)
   const [expandedSection, setExpandedSection] = useState<'basic' | 'kyc' | 'nominee' | 'bank' | null>(null);
 
-  // Errors state
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const [isIncompleteModalVisible, setIsIncompleteModalVisible] = useState(false);
+  const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
 
   const toggleSection = (section: 'basic' | 'kyc' | 'nominee' | 'bank') => {
     setExpandedSection(expandedSection === section ? null : section);
@@ -185,7 +186,7 @@ export default function SchemeDetailsScreen() {
 
   const handleJoinScheme = () => {
     if (!validate()) {
-      Alert.alert('Incomplete Details', t('validationProfileIncomplete'));
+      setIsIncompleteModalVisible(true);
       return;
     }
 
@@ -240,19 +241,7 @@ export default function SchemeDetailsScreen() {
         updatedAt: new Date().toISOString(),
       });
 
-      Alert.alert(
-        t('joinSuccessTitle'),
-        t('joinSuccessMessage'),
-        [
-          {
-            text: 'View My Schemes',
-            onPress: () => {
-              // Redirect to Tab screen: Schemes tab
-              router.replace('/(app)/(tabs)/schemes');
-            }
-          }
-        ]
-      );
+      setIsSuccessModalVisible(true);
     }, 1200);
   };
 
@@ -389,12 +378,17 @@ export default function SchemeDetailsScreen() {
                 {/* Phone number */}
                 <Text style={[styles.fieldLabel, { color: colors.text.secondary, marginTop: Spacing[3] }]}>Phone Number *</Text>
                 <View style={styles.phoneInputContainer}>
-                  <Dropdown
-                    options={COUNTRY_CODES}
-                    value={phoneCountry}
-                    onValueChange={(val) => setPhoneCountry(val)}
-                    style={styles.countryDropdown}
-                  />
+                  <View
+                    style={[
+                      styles.countryStaticBadge,
+                      {
+                        backgroundColor: colors.background.muted,
+                        borderColor: colors.border.default,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.countryStaticText, { color: colors.text.secondary }]}>+91</Text>
+                  </View>
                   <TextInput
                     style={[styles.inputField, { flex: 1, backgroundColor: colors.background.app, color: colors.text.primary, borderColor: errors.phone ? colors.text.negative : colors.border.default }]}
                     value={phoneLocal}
@@ -423,6 +417,22 @@ export default function SchemeDetailsScreen() {
                   placeholderTextColor={colors.text.muted}
                   keyboardType="email-address"
                 />
+
+                {!email.includes('@') && email.trim().length > 0 && (
+                  <View style={styles.suggestionRow}>
+                    {['@gmail.com', '@yahoo.com', '@outlook.com', '@hotmail.com', '@icloud.com'].map((domain) => (
+                      <TouchableOpacity
+                        key={domain}
+                        style={[styles.suggestionChip, { backgroundColor: colors.background.muted }]}
+                        onPress={() => setEmail((prev) => prev.trim() + domain)}
+                      >
+                        <Text style={[styles.suggestionChipText, { color: colors.text.secondary }]}>
+                          {domain}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
                 {errors.email && <Text style={[styles.fieldError, { color: colors.text.negative }]}>{errors.email}</Text>}
 
                 {/* Address */}
@@ -590,12 +600,17 @@ export default function SchemeDetailsScreen() {
                 {/* Nominee Phone */}
                 <Text style={[styles.fieldLabel, { color: colors.text.secondary, marginTop: Spacing[3] }]}>Nominee Phone Number</Text>
                 <View style={styles.phoneInputContainer}>
-                  <Dropdown
-                    options={COUNTRY_CODES}
-                    value={nomineePhoneCountry}
-                    onValueChange={(val) => setNomineePhoneCountry(val)}
-                    style={styles.countryDropdown}
-                  />
+                  <View
+                    style={[
+                      styles.countryStaticBadge,
+                      {
+                        backgroundColor: colors.background.muted,
+                        borderColor: colors.border.default,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.countryStaticText, { color: colors.text.secondary }]}>+91</Text>
+                  </View>
                   <TextInput
                     style={[styles.inputField, { flex: 1, backgroundColor: colors.background.app, color: colors.text.primary, borderColor: colors.border.default }]}
                     value={nomineePhoneLocal}
@@ -761,6 +776,29 @@ export default function SchemeDetailsScreen() {
         onClose={() => setIsAnniversaryVisible(false)}
         title="Select Anniversary Date"
       />
+
+      <ConfirmationModal
+        visible={isIncompleteModalVisible}
+        title="Incomplete Details"
+        message={t('validationProfileIncomplete')}
+        confirmLabel="OK"
+        confirmVariant="primary"
+        iconName="alert-circle-outline"
+        onConfirm={() => setIsIncompleteModalVisible(false)}
+      />
+
+      <ConfirmationModal
+        visible={isSuccessModalVisible}
+        title={t('joinSuccessTitle')}
+        message={t('joinSuccessMessage')}
+        confirmLabel="View My Schemes"
+        confirmVariant="success"
+        iconName="check-circle-outline"
+        onConfirm={() => {
+          setIsSuccessModalVisible(false);
+          router.replace('/(app)/(tabs)/schemes');
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -905,6 +943,18 @@ const styles = StyleSheet.create({
   countryDropdown: {
     width: 90,
   },
+  countryStaticBadge: {
+    width: 65,
+    height: 44,
+    borderWidth: 1,
+    borderRadius: Radius.md,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  countryStaticText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.sm,
+  },
   dateSelector: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -929,5 +979,21 @@ const styles = StyleSheet.create({
   },
   joinButton: {
     marginTop: Spacing[2],
+  },
+  suggestionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing[2],
+    marginTop: Spacing[2],
+    marginBottom: Spacing[2],
+  },
+  suggestionChip: {
+    paddingVertical: 6,
+    paddingHorizontal: Spacing[3],
+    borderRadius: Radius.full,
+  },
+  suggestionChipText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
   },
 });
