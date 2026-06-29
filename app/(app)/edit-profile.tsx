@@ -32,7 +32,7 @@ import { AppHeader, PrimaryButton, Card, Dropdown, ConfirmationModal } from '@/c
 import { CalendarPicker } from '@/components/ui/CalendarPicker';
 import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/hooks/useTheme';
-import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
+import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius, Layout } from '@/constants';
 
 // ─── Options ──────────────────────────────────────────────────────────────────
 
@@ -888,7 +888,7 @@ export default function EditProfileScreen() {
           </TouchableOpacity>
 
           <PrimaryButton
-            label={step === 4 ? 'Finish' : 'Continue'}
+            label={step === 4 ? 'Finish' : 'Next'}
             variant="primary"
             onPress={handleNext}
             style={styles.nextBtn}
@@ -1058,7 +1058,7 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     flex: 1,
-    height: 48,
+    height: Layout.buttonHeightLg,
     borderWidth: 1,
     borderRadius: Radius.md,
     alignItems: 'center',

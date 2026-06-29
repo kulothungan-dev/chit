@@ -6,7 +6,7 @@
  * setting the authenticated state in the Zustand authStore.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -22,11 +22,11 @@ import {
   FlatList,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-import { Input, PrimaryButton, Card } from '@/components/ui';
+import { Input, PrimaryButton, Card, ConfirmationModal } from '@/components/ui';
 import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/utils/i18n';
@@ -37,6 +37,7 @@ const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export default function LoginScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ loggedOut?: string }>();
   const { login } = useAuthStore();
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -48,6 +49,18 @@ export default function LoginScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
+  const [isLogoutSuccessToastVisible, setIsLogoutSuccessToastVisible] = useState(false);
+
+  useEffect(() => {
+    if (params.loggedOut === 'true') {
+      setIsLogoutSuccessToastVisible(true);
+      const timer = setTimeout(() => {
+        setIsLogoutSuccessToastVisible(false);
+        router.setParams({ loggedOut: undefined });
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [params.loggedOut]);
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -310,6 +323,18 @@ export default function LoginScreen() {
           </View>
         </TouchableWithoutFeedback>
       </Modal>
+
+      {/* ── Logout Success Toast ── */}
+      <ConfirmationModal
+        visible={isLogoutSuccessToastVisible}
+        title="Logged Out"
+        message="You have been logged out successfully."
+        confirmVariant="success"
+        iconName="logout"
+        iconLibrary="MCI"
+        isToast
+        showConfirmButton={false}
+      />
     </SafeAreaView>
   );
 }

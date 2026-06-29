@@ -46,7 +46,13 @@ export type { ProfileCardProps } from './ProfileCard';
 export { Input } from './Input';
 export type { InputProps } from './Input';
 
+
 export { ConfirmationModal } from './ConfirmationModal';
 export type { ConfirmationModalProps } from './ConfirmationModal';
 
 
+export { TransactionCard } from './TransactionCard';
+export type { TransactionCardProps, TransactionItem } from './TransactionCard';
+
+export { TransactionDetailModal } from './TransactionDetailModal';
+export type { TransactionDetailModalProps } from './TransactionDetailModal';

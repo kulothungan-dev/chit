@@ -23,6 +23,7 @@ import {
   Animated,
   Image,
   Alert,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -38,7 +39,8 @@ try {
 }
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
-import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge, ConfirmationModal } from '@/components/ui';
+import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge, ConfirmationModal, TransactionCard, TransactionDetailModal } from '@/components/ui';
+import type { TransactionItem } from '@/components/ui';
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useAuthStore } from '@/stores/authStore';
@@ -49,7 +51,7 @@ import { useTranslation } from '@/utils/i18n';
 // ── Constants ─────────────────────────────────────────────────────────────────
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius, Layout } from '@/constants';
 
-const DUMMY_LEDGER = [
+const DUMMY_LEDGER: import('@/components/ui').TransactionItem[] = [
   {
     id: 'TXN-908172',
     date: '15 Jun 2026',
@@ -111,7 +113,6 @@ export default function ProfileScreen() {
   const setLanguage = useUIStore((state) => state.setLanguage);
   const [isFingerprintEnabled, setIsFingerprintEnabled] = useState(false);
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
-  const [confirmInputText, setConfirmInputText] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
@@ -120,6 +121,7 @@ export default function ProfileScreen() {
   const [isLogoutModalVisible, setIsLogoutModalVisible] = useState(false);
   const [isPhotoSuccessModalVisible, setIsPhotoSuccessModalVisible] = useState(false);
   const [isProfileUpdatedToastVisible, setIsProfileUpdatedToastVisible] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState<TransactionItem | null>(null);
 
   // Helper to get formatted display phone (hides country code if local number is missing)
   const getDisplayPhone = useCallback(() => {
@@ -452,27 +454,47 @@ export default function ProfileScreen() {
               <View style={[styles.detailsContent, { backgroundColor: colors.background.card }]}>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Email</Text>
-                  <Text style={styles.detailsValue}>{user?.email || '--'}</Text>
+                  {user?.email ? (
+                    <Text style={styles.detailsValue}>{user.email}</Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Phone Number</Text>
-                  <Text style={styles.detailsValue}>{getDisplayPhone() || '--'}</Text>
+                  {getDisplayPhone() ? (
+                    <Text style={styles.detailsValue}>{getDisplayPhone()}</Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Address</Text>
-                  <Text style={[styles.detailsValue, { maxWidth: '70%', textAlign: 'right' }]}>
-                    {user?.address || '--'}
-                  </Text>
+                  {user?.address ? (
+                    <Text style={[styles.detailsValue, { maxWidth: '70%', textAlign: 'right' }]}>
+                      {user.address}
+                    </Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>City & State</Text>
-                  <Text style={styles.detailsValue}>
-                    {user?.city ? `${user.city}, ` : ''}{user?.state || '--'}
-                  </Text>
+                  {user?.city && user?.state ? (
+                    <Text style={styles.detailsValue}>
+                      {user.city}, {user.state}
+                    </Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Pincode</Text>
-                  <Text style={styles.detailsValue}>{user?.pincode || '--'}</Text>
+                  {user?.pincode ? (
+                    <Text style={styles.detailsValue}>{user.pincode}</Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Date of Birth</Text>
@@ -547,15 +569,19 @@ export default function ProfileScreen() {
               <View style={[styles.detailsContent, { backgroundColor: colors.background.card }]}>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Aadhaar Card</Text>
-                  <Text style={styles.detailsValue}>
-                    {user?.aadhaarNumber ? `•••• •••• ${user.aadhaarNumber.slice(-4)}` : '--'}
-                  </Text>
+                  {user?.aadhaarNumber ? (
+                    <Text style={styles.detailsValue}>•••• •••• {user.aadhaarNumber.slice(-4)}</Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>PAN Card</Text>
-                  <Text style={styles.detailsValue}>
-                    {user?.panNumber ? `••••••••${user.panNumber.slice(-2)}` : '--'}
-                  </Text>
+                  {user?.panNumber ? (
+                    <Text style={styles.detailsValue}>••••••••{user.panNumber.slice(-2)}</Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <TouchableOpacity
                   style={[styles.editSectionBtn, { borderColor: colors.border.default }]}
@@ -615,11 +641,19 @@ export default function ProfileScreen() {
               <View style={[styles.detailsContent, { backgroundColor: colors.background.card }]}>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Nominee Name</Text>
-                  <Text style={styles.detailsValue}>{user?.nomineeName || '--'}</Text>
+                  {user?.nomineeName ? (
+                    <Text style={styles.detailsValue}>{user.nomineeName}</Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Relationship</Text>
-                  <Text style={styles.detailsValue}>{user?.nomineeRelationship || '--'}</Text>
+                  {user?.nomineeRelationship ? (
+                    <Text style={styles.detailsValue}>{user.nomineeRelationship}</Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Nominee Phone</Text>
@@ -682,11 +716,19 @@ export default function ProfileScreen() {
               <View style={[styles.detailsContent, { backgroundColor: colors.background.card, paddingBottom: Spacing[4] }]}>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Holder Name</Text>
-                  <Text style={styles.detailsValue}>{user?.bankHolderName || '--'}</Text>
+                  {user?.bankHolderName ? (
+                    <Text style={styles.detailsValue}>{user.bankHolderName}</Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Bank Name</Text>
-                  <Text style={styles.detailsValue}>{user?.bankName || '--'}</Text>
+                  {user?.bankName ? (
+                    <Text style={styles.detailsValue}>{user.bankName}</Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Branch Name</Text>
@@ -694,13 +736,19 @@ export default function ProfileScreen() {
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Account Number</Text>
-                  <Text style={styles.detailsValue}>
-                    {user?.bankAccountNumber ? `••••••••${user.bankAccountNumber.slice(-4)}` : '--'}
-                  </Text>
+                  {user?.bankAccountNumber ? (
+                    <Text style={styles.detailsValue}>••••••••{user.bankAccountNumber.slice(-4)}</Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>IFSC Code</Text>
-                  <Text style={styles.detailsValue}>{user?.bankIfscCode || '--'}</Text>
+                  {user?.bankIfscCode ? (
+                    <Text style={styles.detailsValue}>{user.bankIfscCode}</Text>
+                  ) : (
+                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
+                  )}
                 </View>
                 <TouchableOpacity
                   style={[styles.editSectionBtn, { borderColor: colors.border.default }]}
@@ -728,7 +776,7 @@ export default function ProfileScreen() {
           <Text style={styles.sectionTitle}>{t('accountPreferences')}</Text>
           <Card variant="default" style={styles.menuCard}>
             <MenuItem
-              label={t('paymentLedger')}
+              label={t('paymentHistory')}
               subtitle="View all transactions"
               icon={{ name: 'receipt', library: 'MI' }}
               onPress={() => setIsLedgerModalVisible(true)}
@@ -815,11 +863,78 @@ export default function ProfileScreen() {
               variant="destructive"
               showChevron={false}
               onPress={() => {
-                setConfirmInputText('');
                 setIsDeleteModalVisible(true);
               }}
             />
           </Card>
+        </View>
+
+        {/* ── Footer / Copyright & Social Media Icons ── */}
+        <View style={styles.footerContainer}>
+          <Text style={styles.copyrightText}>
+            © {new Date().getFullYear()} AGS Thangamaligai. All rights reserved.
+          </Text>
+          <View style={styles.socialIconsRow}>
+            <TouchableOpacity
+              onPress={() => Linking.openURL('tel:1234567890')}
+              style={styles.socialIconBtn}
+              activeOpacity={0.7}
+              accessibilityRole="link"
+              accessibilityLabel="Call support"
+            >
+              <MaterialCommunityIcons name="phone" size={24} color="#4CAF50" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => Linking.openURL('https://google.com')}
+              style={styles.socialIconBtn}
+              activeOpacity={0.7}
+              accessibilityRole="link"
+              accessibilityLabel="Visit website"
+            >
+              <MaterialCommunityIcons name="web" size={24} color="#2196F3" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => Linking.openURL('https://facebook.com')}
+              style={styles.socialIconBtn}
+              activeOpacity={0.7}
+              accessibilityRole="link"
+              accessibilityLabel="Facebook profile"
+            >
+              <MaterialCommunityIcons name="facebook" size={24} color="#1877F2" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => Linking.openURL('https://instagram.com')}
+              style={styles.socialIconBtn}
+              activeOpacity={0.7}
+              accessibilityRole="link"
+              accessibilityLabel="Instagram profile"
+            >
+              <MaterialCommunityIcons name="instagram" size={24} color="#E1306C" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => Linking.openURL('https://wa.me/1234567890')}
+              style={styles.socialIconBtn}
+              activeOpacity={0.7}
+              accessibilityRole="link"
+              accessibilityLabel="WhatsApp support"
+            >
+              <MaterialCommunityIcons name="whatsapp" size={24} color="#25D366" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => Linking.openURL('https://youtube.com')}
+              style={styles.socialIconBtn}
+              activeOpacity={0.7}
+              accessibilityRole="link"
+              accessibilityLabel="YouTube channel"
+            >
+              <MaterialCommunityIcons name="youtube" size={24} color="#FF0000" />
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
 
@@ -835,7 +950,10 @@ export default function ProfileScreen() {
         onConfirm={() => {
           setIsLogoutModalVisible(false);
           logout();
-          router.replace('/login' as any);
+          router.replace({
+            pathname: '/(auth)/login' as any,
+            params: { loggedOut: 'true' },
+          });
         }}
         onCancel={() => setIsLogoutModalVisible(false)}
       />
@@ -863,75 +981,20 @@ export default function ProfileScreen() {
         showConfirmButton={false}
       />
 
+
       {/* ── Delete Confirmation Modal ── */}
-      <Modal
+      <ConfirmationModal
         visible={isDeleteModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setIsDeleteModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={styles.modalContentWrapper}
-          >
-            <View
-              style={styles.modalContent}
-              accessible
-              accessibilityRole="alert"
-              accessibilityLabel="Delete Account Confirmation dialog"
-            >
-              <View style={styles.warningIconContainer}>
-                <MaterialIcons name="warning" size={40} color={Colors.semantic.error} />
-              </View>
-              <Text style={styles.modalTitle}>Delete Your Account?</Text>
-              <Text style={styles.modalDescription}>
-                This action is permanent and cannot be undone. You will lose access to all active gold saving schemes, accumulated gold weights, and payment history.
-              </Text>
-              <Text style={styles.confirmPrompt}>
-                Please type <Text style={styles.deleteToken}>DELETE</Text> below to confirm:
-              </Text>
-              <TextInput
-                style={styles.textInput}
-                placeholder="Type DELETE"
-                placeholderTextColor={colors.text.muted}
-                value={confirmInputText}
-                onChangeText={setConfirmInputText}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                accessibilityLabel="Account deletion confirmation token input"
-                accessibilityHint="Type DELETE to enable the delete button"
-              />
-              <View style={styles.modalActions}>
-                <TouchableOpacity
-                  style={[styles.modalButton, styles.cancelButton]}
-                  onPress={() => setIsDeleteModalVisible(false)}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel account deletion"
-                >
-                  <Text style={styles.cancelButtonText}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[
-                    styles.modalButton,
-                    styles.deleteButton,
-                    confirmInputText !== 'DELETE' && styles.disabledDeleteButton,
-                  ]}
-                  disabled={confirmInputText !== 'DELETE'}
-                  onPress={handleDeleteAccount}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: confirmInputText !== 'DELETE' }}
-                  accessibilityLabel="Permanently delete account"
-                >
-                  <Text style={styles.deleteButtonText}>Delete</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
-      </Modal>
+        title="Are you sure?"
+        message="Once you delete your account, you won't be able to log in to this app. Do you really want to delete your account?"
+        confirmLabel="DELETE MY ACCOUNT"
+        cancelLabel="CANCEL"
+        confirmVariant="destructive"
+        iconName="delete-outline"
+        iconLibrary="MI"
+        onConfirm={handleDeleteAccount}
+        onCancel={() => setIsDeleteModalVisible(false)}
+      />
 
       {/* ── Language Selection Modal ── */}
       <Modal
@@ -1065,79 +1128,96 @@ export default function ProfileScreen() {
         </TouchableWithoutFeedback>
       </Modal>
 
-      {/* ── Payment Ledger Modal ── */}
+      {/* ── Payment History Modal ── */}
       <Modal
         visible={isLedgerModalVisible}
-        transparent={true}
+        transparent={false}
         animationType="slide"
         onRequestClose={() => setIsLedgerModalVisible(false)}
       >
         <SafeAreaView style={[styles.ledgerFullScreenContainer, { backgroundColor: colors.background.app }]}>
-          {/* Header */}
-          <View style={styles.ledgerFullHeader}>
+
+          {/* ── Header ── */}
+          <View style={[styles.ledgerFullHeader, { borderBottomColor: colors.border.muted }]}>
             <TouchableOpacity
               onPress={() => setIsLedgerModalVisible(false)}
               style={styles.ledgerHeaderBackButton}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel="Close Payment History"
             >
               <MaterialCommunityIcons name="arrow-left" size={24} color={colors.text.primary} />
             </TouchableOpacity>
-            <View>
-              <Text style={styles.ledgerFullTitle}>Payment Ledger</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.ledgerFullTitle}>Payment History</Text>
               <Text style={[styles.ledgerFullSubtitle, { color: colors.text.secondary }]}>
-                Transaction history & gold weight credits
+                All transactions & gold credits
+              </Text>
+            </View>
+            {/* transaction count chip */}
+            <View style={[styles.txnCountChip, { backgroundColor: colors.background.muted }]}>
+              <MaterialCommunityIcons name="receipt" size={13} color={colors.brand.primary} style={{ marginRight: 4 }} />
+              <Text style={[styles.txnCountText, { color: colors.brand.primary }]}>
+                {DUMMY_LEDGER.length} txns
               </Text>
             </View>
           </View>
 
-          {/* Summary Box */}
-          <View style={[styles.ledgerSummaryCard, { backgroundColor: colors.background.muted, borderColor: colors.border.muted }]}>
-            <View style={styles.summaryItem}>
-              <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>Total Paid</Text>
-              <Text style={[styles.summaryValue, { color: colors.brand.primary }]}>₹20,000</Text>
+          {/* ── Summary Banner ── */}
+          <View style={[styles.historySummaryBanner, { backgroundColor: colors.background.elevated, borderColor: colors.border.muted }]}>
+            {/* Total paid */}
+            <View style={styles.historySummaryItem}>
+              <MaterialCommunityIcons name="cash-multiple" size={20} color={colors.brand.primary} style={{ marginBottom: 4 }} />
+              <Text style={[styles.historySummaryLabel, { color: colors.text.muted }]}>Total Paid</Text>
+              <Text style={[styles.historySummaryValue, { color: colors.brand.primary }]}>₹20,000</Text>
             </View>
-            <View style={[styles.summaryDivider, { backgroundColor: colors.border.muted }]} />
-            <View style={styles.summaryItem}>
-              <Text style={[styles.summaryLabel, { color: colors.text.muted }]}>Gold Weight</Text>
-              <Text style={[styles.summaryValue, { color: Colors.gold.gold }]}>3.237 g</Text>
+            {/* Divider */}
+            <View style={[styles.historySummaryDivider, { backgroundColor: colors.border.muted }]} />
+            {/* Gold accumulated */}
+            <View style={styles.historySummaryItem}>
+              <MaterialCommunityIcons name="gold" size={20} color={Colors.gold.gold} style={{ marginBottom: 4 }} />
+              <Text style={[styles.historySummaryLabel, { color: colors.text.muted }]}>Gold Earned</Text>
+              <Text style={[styles.historySummaryValue, { color: Colors.gold.gold }]}>3.237 g</Text>
+            </View>
+            {/* Divider */}
+            <View style={[styles.historySummaryDivider, { backgroundColor: colors.border.muted }]} />
+            {/* Successful */}
+            <View style={styles.historySummaryItem}>
+              <MaterialCommunityIcons name="check-circle-outline" size={20} color={Colors.semantic.success} style={{ marginBottom: 4 }} />
+              <Text style={[styles.historySummaryLabel, { color: colors.text.muted }]}>Successful</Text>
+              <Text style={[styles.historySummaryValue, { color: Colors.semantic.success }]}>
+                {DUMMY_LEDGER.filter(t => t.status === 'Success').length}/{DUMMY_LEDGER.length}
+              </Text>
             </View>
           </View>
 
-          {/* Ledger Items List */}
+          {/* ── Transaction List using TransactionCard ── */}
           <FlatList
             data={DUMMY_LEDGER}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
-              <View style={[styles.ledgerItem, { borderColor: colors.border.muted }]}>
-                <View style={styles.ledgerItemHeader}>
-                  <Text style={[styles.ledgerDate, { color: colors.text.secondary }]}>{item.date}</Text>
-                  <Badge
-                    label={item.status}
-                    variant={item.status === 'Success' ? 'success' : 'error'}
-                  />
-                </View>
-                
-                <View style={styles.ledgerItemBody}>
-                  <View>
-                    <Text style={[styles.ledgerScheme, { color: colors.text.primary }]}>{item.scheme}</Text>
-                    <Text style={[styles.ledgerTxnId, { color: colors.text.muted }]}>{item.id} • {item.method}</Text>
-                  </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={[styles.ledgerAmount, { color: colors.text.primary }]}>{item.amount}</Text>
-                    {item.status === 'Success' && (
-                      <Text style={[styles.ledgerWeight, { color: Colors.gold.gold }]}>+{item.weight}</Text>
-                    )}
-                  </View>
-                </View>
-              </View>
+              <TransactionCard
+                item={item}
+                onPress={(txn) => setSelectedTransaction(txn)}
+              />
             )}
-            contentContainerStyle={styles.ledgerListContent}
+            style={{ flex: 1 }}
+            contentContainerStyle={styles.historyListContent}
             showsVerticalScrollIndicator={false}
+            ItemSeparatorComponent={() => null}
           />
-
 
         </SafeAreaView>
       </Modal>
+
+      {/* ── Transaction Detail Modal ── */}
+      <TransactionDetailModal
+        visible={selectedTransaction !== null}
+        item={selectedTransaction}
+        onClose={() => setSelectedTransaction(null)}
+        onSupport={() => setSelectedTransaction(null)}
+        onRetry={() => setSelectedTransaction(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -1390,12 +1470,28 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     fontSize: FontSize.sm,
     fontWeight: FontWeight.medium,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-    justifyContent: 'center',
-    padding: Spacing[5],
+  footerContainer: {
+    alignItems: 'center',
+    marginTop: Spacing[8],
+    paddingBottom: Spacing[8],
   },
+  copyrightText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.xs,
+    color: colors.text.secondary,
+    textAlign: 'center',
+    marginBottom: Spacing[4],
+  },
+  socialIconsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing[4],
+  },
+  socialIconBtn: {
+    padding: Spacing[1.5],
+  },
+
   modalContentWrapper: {
     justifyContent: 'center',
   },
@@ -1720,5 +1816,61 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     fontSize: FontSize.xs,
     fontWeight: FontWeight.bold,
     marginTop: 2,
+  },
+
+  // ── Payment History redesign ──────────────────────────────────────────────
+  txnCountChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Spacing[2.5],
+    paddingVertical: Spacing[1],
+    borderRadius: Radius.full,
+  },
+  txnCountText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.bold,
+  },
+  historySummaryBanner: {
+    flexDirection: 'row',
+    marginHorizontal: Spacing[4],
+    marginTop: Spacing[4],
+    marginBottom: Spacing[2],
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    paddingVertical: Spacing[4],
+    paddingHorizontal: Spacing[2],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  historySummaryItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  historySummaryLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: 10,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 2,
+  },
+  historySummaryValue: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
+  },
+  historySummaryDivider: {
+    width: 1,
+    alignSelf: 'stretch',
+    marginVertical: Spacing[1],
+  },
+  historyListContent: {
+    paddingHorizontal: Spacing[4],
+    paddingTop: Spacing[3],
+    paddingBottom: Spacing[8],
   },
 });

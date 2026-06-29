@@ -2,13 +2,13 @@
  * AGS Thangamaligai — Component: SchemeCard
  *
  * Detailed card representing an enrolled saving scheme.
- * Renders tenure progress, accumulated values, and Pay Now action for due active schemes.
+ * Renders detail table rows, accumulated mini cards, and History / Pay Now actions.
  */
 
 import React, { memo } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Card, Badge, ProgressBar, PrimaryButton } from '@/components/ui';
+import { Card } from '@/components/ui';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing } from '@/constants';
 import { useTheme } from '@/hooks/useTheme';
 import type { Scheme } from '@/types';
@@ -19,7 +19,8 @@ import { SchemeStatus, SchemeType } from '@/types';
 interface SchemeCardProps {
   scheme: Scheme;
   onPayPress: (scheme: Scheme) => void;
-  onCardPress: (scheme: Scheme) => void;
+  onHistoryPress: (scheme: Scheme) => void;
+  onCardPress?: (scheme: Scheme) => void;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -31,16 +32,22 @@ function formatCurrency(amount: number): string {
   })}`;
 }
 
-function formatDate(isoString: string): string {
+function formatDate(isoString?: string): string {
+  if (!isoString) return 'N/A';
   try {
     const d = new Date(isoString);
-    return d.toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
+    if (isNaN(d.getTime())) return 'N/A';
+    
+    const day = String(d.getDate()).padStart(2, '0');
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    const month = months[d.getMonth()];
+    const year = d.getFullYear();
+    return `${day} ${month} ${year}`;
   } catch {
-    return '—';
+    return 'N/A';
   }
 }
 
@@ -49,102 +56,109 @@ function formatDate(isoString: string): string {
 export const SchemeCard = memo<SchemeCardProps>(({
   scheme,
   onPayPress,
+  onHistoryPress,
   onCardPress,
 }) => {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const isActive = scheme.status === SchemeStatus.ACTIVE;
-  const progressRatio = scheme.monthsCompleted / scheme.totalMonths;
+  const isCompleted = scheme.status === SchemeStatus.COMPLETED;
 
-  // Badge mapping
-  const badgeVariant =
-    scheme.status === SchemeStatus.COMPLETED
-      ? 'success'
-      : scheme.status === SchemeStatus.ACTIVE
-      ? 'primary'
-      : 'error';
+  // Format scheme title
+  const schemeTitle = scheme.schemeId.startsWith('Scheme-')
+    ? scheme.schemeId
+    : `Scheme-${scheme.schemeId}`;
+
+  // Build key-value fields dynamically
+  const fields = [
+    { label: 'Amount', value: formatCurrency(scheme.monthlyInstalment) },
+    { label: 'Last Paid Date', value: formatDate(scheme.lastPaidAt) },
+    { label: 'Chit Type', value: scheme.type === SchemeType.FLEXI_GOLD ? 'DAILY' : 'MONTHLY' },
+    { label: 'Chit Name', value: scheme.name.toUpperCase() },
+    {
+      label: 'Total Paid Dues',
+      value: scheme.type === SchemeType.FLEXI_GOLD
+        ? `${scheme.monthsCompleted * 30} / ${scheme.totalMonths * 30}`
+        : `${scheme.monthsCompleted} / ${scheme.totalMonths}`,
+    },
+  ];
+
+  if (!isCompleted) {
+    // Calculate Average Rate
+    const averageRate = scheme.totalWeightSaved > 0
+      ? scheme.totalSavedAmount / scheme.totalWeightSaved
+      : scheme.rateAtEnrollment;
+
+    // Benefit on Maturity is approx 2.7% of saved weight (matching 0.149 weight -> 0.004 benefit)
+    const benefitOnMaturity = scheme.totalWeightSaved * 0.027;
+
+    fields.push(
+      { label: 'Next Due On', value: formatDate(scheme.nextDueDate) },
+      { label: 'Maturity Date', value: formatDate(scheme.maturityDate) },
+      { label: 'Saved Weight', value: scheme.totalWeightSaved.toFixed(3) },
+      { label: 'Benefit On Maturity', value: benefitOnMaturity.toFixed(3) },
+      { label: 'Average Rate', value: formatCurrency(averageRate) }
+    );
+  }
 
   return (
     <Card
       variant="default"
-      onPress={() => onCardPress(scheme)}
-      elevated
+      onPress={() => onCardPress?.(scheme)}
       style={styles.container}
     >
-      {/* ── Header: Title, ID & Badge ── */}
+      {/* ── Title ── */}
       <View style={styles.headerRow}>
-        <View style={styles.titleColumn}>
-          <Text style={styles.schemeName} numberOfLines={1}>
-            {scheme.name}
-          </Text>
-          <Text style={styles.schemeId}>{scheme.schemeId}</Text>
-        </View>
-        <Badge label={scheme.status} variant={badgeVariant} />
+        <Text style={styles.schemeName}>{schemeTitle}</Text>
       </View>
 
-      {/* ── Progress Section ── */}
-      <View style={styles.progressSection}>
-        <View style={styles.progressLabelRow}>
-          <Text style={styles.progressLabel}>Tenure Progress</Text>
-          <Text style={styles.progressValue}>
-            {scheme.monthsCompleted} / {scheme.totalMonths} Months
-          </Text>
-        </View>
-        <ProgressBar progress={progressRatio} height={6} style={styles.progressBar} />
-      </View>
-
-      {/* ── Stats Grid: Saved Amount & Weight Accumulated ── */}
-      <View style={styles.statsRow}>
-        <View style={styles.statColumn}>
-          <Text style={styles.statLabel}>Saved Amount</Text>
-          <Text style={styles.statValue}>{formatCurrency(scheme.totalSavedAmount)}</Text>
-        </View>
-
-        <View style={styles.statDivider} />
-
-        <View style={styles.statColumn}>
-          <Text style={styles.statLabel}>Weight Saved</Text>
-          <Text style={styles.statValue}>
-            {scheme.totalWeightSaved.toFixed(3)} g
-          </Text>
-        </View>
-      </View>
-
-      {/* ── Footer / Actions ── */}
-      <View style={styles.footerRow}>
-        {isActive ? (
-          <>
-            <View style={styles.dueDateColumn}>
-              <View style={styles.dueIconTextRow}>
-                <MaterialCommunityIcons
-                  name="calendar-clock-outline"
-                  size={16}
-                  color={colors.text.secondary}
-                />
-                <Text style={styles.dueLabel}>Next Due</Text>
-              </View>
-              <Text style={styles.dueDateValue}>{formatDate(scheme.nextDueDate)}</Text>
-            </View>
-
-            <PrimaryButton
-              label="PAY NOW"
-              variant="primary"
-              size="sm"
-              onPress={() => onPayPress(scheme)}
-              style={styles.payButton}
-            />
-          </>
-        ) : (
-          <View style={styles.maturedRow}>
-            <MaterialCommunityIcons
-              name="check-circle"
-              size={18}
-              color={Colors.semantic.success}
-            />
-            <Text style={styles.maturedText}>
-              Scheme matured on {formatDate(scheme.maturityDate)}
-            </Text>
+      {/* ── Details Table ── */}
+      <View style={styles.detailsContainer}>
+        {fields.map((field, idx) => (
+          <View key={idx} style={styles.detailRow}>
+            <Text style={styles.detailLabel}>{field.label}</Text>
+            <Text style={styles.detailSeparator}>-</Text>
+            <Text style={styles.detailValue}>{field.value}</Text>
           </View>
+        ))}
+      </View>
+
+      {/* ── Mini Boxes (Total Amount / Total Weight) ── */}
+      <View style={styles.boxesRow}>
+        <View style={styles.miniBox}>
+          <Text style={styles.miniBoxLabel}>Total Amount</Text>
+          <Text style={styles.miniBoxValue}>{formatCurrency(scheme.totalSavedAmount)}</Text>
+        </View>
+        <View style={styles.miniBox}>
+          <Text style={styles.miniBoxLabel}>Total Weight</Text>
+          <Text style={styles.miniBoxValue}>{scheme.totalWeightSaved.toFixed(3)}gms</Text>
+        </View>
+      </View>
+
+      {/* ── Buttons ── */}
+      <View style={styles.buttonsRow}>
+        <TouchableOpacity
+          style={[styles.button, styles.historyButton, !isActive && styles.fullWidthButton]}
+          onPress={() => onHistoryPress(scheme)}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={`View payment history for ${schemeTitle}`}
+        >
+          <MaterialCommunityIcons name="clock-outline" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+          <Text style={styles.buttonText}>History</Text>
+        </TouchableOpacity>
+
+        {isActive && (
+          <TouchableOpacity
+            style={[styles.button, styles.payButton]}
+            onPress={() => onPayPress(scheme)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={`Pay for ${schemeTitle}`}
+          >
+            <MaterialCommunityIcons name="currency-inr" size={18} color="#FFFFFF" style={{ marginRight: 4 }} />
+            <Text style={styles.buttonText}>Pay</Text>
+          </TouchableOpacity>
         )}
       </View>
     </Card>
@@ -157,126 +171,114 @@ SchemeCard.displayName = 'SchemeCard';
 
 const getStyles = (colors: any) => StyleSheet.create({
   container: {
-    marginVertical: Spacing[2],
+    marginVertical: Spacing[2.5],
     borderWidth: 1,
-    borderColor: colors.border.muted,
+    borderColor: colors.brand.primary,
+    borderRadius: 16,
+    padding: Spacing[4],
+    backgroundColor: colors.background.card,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: Spacing[4],
-  },
-  titleColumn: {
-    flex: 1,
-    paddingRight: Spacing[2],
+    marginBottom: Spacing[3.5],
   },
   schemeName: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.md,
-    fontWeight: FontWeight.bold,
+    fontWeight: 'bold',
     color: colors.text.primary,
-    marginBottom: 2,
   },
-  schemeId: {
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.xs,
-    color: colors.text.muted,
+  detailsContainer: {
+    marginBottom: Spacing[2],
   },
-  progressSection: {
-    marginBottom: Spacing[4],
-  },
-  progressLabelRow: {
+  detailRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: Spacing[1.5],
+    alignItems: 'center',
+    marginVertical: Spacing[1],
   },
-  progressLabel: {
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.xs,
+  detailLabel: {
+    flex: 1.2,
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.sm,
     color: colors.text.secondary,
   },
-  progressValue: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: FontSize.xs,
+  detailSeparator: {
+    width: 20,
+    textAlign: 'center',
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.sm,
+    color: colors.text.secondary,
+  },
+  detailValue: {
+    flex: 1.8,
+    textAlign: 'right',
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.sm,
+    fontWeight: 'bold',
     color: colors.text.primary,
-    fontWeight: FontWeight.semiBold,
   },
-  progressBar: {
-    marginTop: 2,
-  },
-  statsRow: {
+  boxesRow: {
     flexDirection: 'row',
-    backgroundColor: colors.background.muted,
-    borderRadius: Radius.md,
-    paddingVertical: Spacing[3],
-    paddingHorizontal: Spacing[4],
-    alignItems: 'center',
-    marginBottom: Spacing[4],
+    justifyContent: 'space-between',
+    gap: Spacing[3],
+    marginVertical: Spacing[3.5],
   },
-  statColumn: {
+  miniBox: {
     flex: 1,
+    borderWidth: 1,
+    borderColor: colors.brand.primary,
+    borderRadius: Radius.md,
+    paddingVertical: Spacing[2.5],
+    paddingHorizontal: Spacing[3],
+    backgroundColor: colors.background.card,
   },
-  statLabel: {
+  miniBoxLabel: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
     color: colors.text.secondary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: Spacing[1],
+    marginBottom: 2,
   },
-  statValue: {
+  miniBoxValue: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.md,
+    fontWeight: 'bold',
     color: colors.text.primary,
-    fontWeight: FontWeight.bold,
   },
-  statDivider: {
-    width: 1,
-    height: '80%',
-    backgroundColor: colors.border.default,
-    marginHorizontal: Spacing[4],
-  },
-  footerRow: {
+  buttonsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: colors.border.muted,
-    paddingTop: Spacing[3.5],
+    marginTop: Spacing[1],
   },
-  dueDateColumn: {
-    flex: 1,
-  },
-  dueIconTextRow: {
-    flexDirection: 'row',
+  button: {
+    height: 46,
+    borderRadius: 23,
     alignItems: 'center',
-    gap: 4,
-    marginBottom: 2,
+    justifyContent: 'center',
+    flexDirection: 'row',
   },
-  dueLabel: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.xs,
-    color: colors.text.secondary,
-  },
-  dueDateValue: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: FontSize.sm,
-    color: colors.text.primary,
-    fontWeight: FontWeight.semiBold,
+  historyButton: {
+    backgroundColor: '#FF0000',
+    flex: 1.5,
   },
   payButton: {
-    minWidth: 100,
+    backgroundColor: '#3B82F6',
+    flex: 1,
+    marginLeft: Spacing[3],
   },
-  maturedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing[2],
+  fullWidthButton: {
+    flex: 1,
+    marginLeft: 0,
   },
-  maturedText: {
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.xs,
-    color: colors.semantic?.success || Colors.semantic.success,
+  buttonText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.sm,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
   },
 });
 

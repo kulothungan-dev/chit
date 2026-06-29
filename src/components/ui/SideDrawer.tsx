@@ -205,7 +205,7 @@ export const SideDrawer = memo(() => {
 
               <Text style={styles.sectionHeading}>Financial Ledger</Text>
               <MenuItem
-                label={t('paymentLedger')}
+                label={t('paymentHistory')}
                 icon={{ name: 'receipt', library: 'MI' }}
                 variant="drawer"
                 showChevron={false}
