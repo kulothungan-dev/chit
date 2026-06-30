@@ -39,7 +39,7 @@ try {
 }
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
-import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge, ConfirmationModal, TransactionCard, TransactionDetailModal } from '@/components/ui';
+import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge, ConfirmationModal, TransactionCard, TransactionDetailModal, EmptyState } from '@/components/ui';
 import type { TransactionItem } from '@/components/ui';
 
 // ── State Stores ─────────────────────────────────────────────────────────────
@@ -1205,6 +1205,13 @@ export default function ProfileScreen() {
             contentContainerStyle={styles.historyListContent}
             showsVerticalScrollIndicator={false}
             ItemSeparatorComponent={() => null}
+            ListEmptyComponent={
+              <EmptyState
+                title="No records found"
+                description="You don't have any transaction history yet."
+                icon="receipt"
+              />
+            }
           />
 
         </SafeAreaView>

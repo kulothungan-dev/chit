@@ -12,7 +12,7 @@ import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
-import { AppHeader, EmptyState, TransactionCard, TransactionDetailModal } from '@/components/ui';
+import { AppHeader, EmptyState, TransactionCard, TransactionDetailModal, TabSelector } from '@/components/ui';
 import type { TransactionItem } from '@/components/ui';
 
 // ── Feature Components ────────────────────────────────────────────────────────
@@ -27,7 +27,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 // ── Types & Constants ─────────────────────────────────────────────────────────
 import { SchemeStatus, Scheme } from '@/types';
-import { Colors, Spacing, Radius, FontFamily, FontSize, FontWeight } from '@/constants';
+import { Colors, Spacing, Radius, FontFamily, FontSize, FontWeight, LetterSpacing } from '@/constants';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -100,10 +100,14 @@ export default function MySchemesScreen() {
   const [selectedSchemeForHistory, setSelectedSchemeForHistory] = useState<Scheme | null>(null);
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionItem | null>(null);
 
-  // ── Filters ─────────────────────────────────────────────────────────────────
+  // ── Metrics & Filters ────────────────────────────────────────────────────────
+
+  const totalSchemes = mockSchemes.length;
+  const totalInvested = mockSchemes.reduce((sum, s) => sum + s.totalSavedAmount, 0);
+  const totalGoldSaved = mockSchemes.reduce((sum, s) => sum + s.totalWeightSaved, 0);
 
   const filteredSchemes = useMemo(() => {
-    return [] as Scheme[];
+    return mockSchemes.filter((scheme) => scheme.status === activeTab);
   }, [activeTab]);
 
   const schemeTransactions = useMemo(() => {
@@ -142,8 +146,8 @@ export default function MySchemesScreen() {
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       {/* ── AppHeader ── */}
       <AppHeader
-        title="My Schemes"
-        variant="brand"
+        title=""
+        variant="transparent"
         showMenu
         showNotification
         notificationCount={2}
@@ -152,26 +156,36 @@ export default function MySchemesScreen() {
       />
 
       <View style={styles.container}>
-        {/* ── Custom Flat Tab Selector ── */}
-        <View style={styles.tabContainer}>
-          {TABS.map((tab) => {
-            const isActive = tab.key === activeTab;
-            return (
-              <TouchableOpacity
-                key={tab.key}
-                style={[styles.tabItem, isActive && styles.activeTabItem]}
-                onPress={() => handleTabChange(tab.key)}
-                activeOpacity={0.8}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isActive }}
-              >
-                <Text style={[styles.tabText, isActive && styles.activeTabText]}>
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+        {/* ── Screen Header ── */}
+        <View style={styles.screenHeaderContainer}>
+          <Text style={styles.subHeaderTitle}>SAVINGS, SIMPLIFIED</Text>
+          <Text style={styles.headerTitle}>My Schemes</Text>
+          <Text style={styles.headerSubtitle}>Track every chit and gold plan in one place</Text>
         </View>
+
+        {/* ── Metrics Row ── */}
+        <View style={styles.metricsContainer}>
+          <View style={styles.metricCard}>
+            <Text style={styles.metricValue}>{totalSchemes}</Text>
+            <Text style={styles.metricLabel}>Total Schemes</Text>
+          </View>
+          <View style={styles.metricCard}>
+            <Text style={styles.metricValue}>₹{totalInvested.toLocaleString('en-IN')}</Text>
+            <Text style={styles.metricLabel}>Total Invested</Text>
+          </View>
+          <View style={styles.metricCard}>
+            <Text style={styles.metricValue}>{totalGoldSaved.toFixed(3)}g</Text>
+            <Text style={styles.metricLabel}>Gold Saved</Text>
+          </View>
+        </View>
+
+        {/* ── Tab Selector ── */}
+        <TabSelector
+          tabs={TABS}
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          style={styles.tabSelector}
+        />
 
         {/* ── Schemes List ── */}
         <FlatList
@@ -309,31 +323,65 @@ const getStyles = (colors: any) => StyleSheet.create({
   container: {
     flex: 1,
   },
-  tabContainer: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.default,
-    backgroundColor: colors.background.card,
+  screenHeaderContainer: {
+    paddingHorizontal: Spacing[4],
+    paddingTop: Spacing[2],
+    paddingBottom: Spacing[4],
   },
-  tabItem: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: Spacing[3.5],
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+  subHeaderTitle: {
+    fontFamily: FontFamily.semiBold,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.semiBold,
+    color: Colors.gold.gold,
+    textTransform: 'uppercase',
+    letterSpacing: LetterSpacing.widest,
+    marginBottom: Spacing[1.5],
   },
-  activeTabItem: {
-    borderBottomColor: colors.brand.primary,
-  },
-  tabText: {
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.sm,
-    color: colors.text.secondary,
-  },
-  activeTabText: {
-    fontFamily: FontFamily.bold,
-    fontWeight: 'bold',
+  headerTitle: {
+    fontFamily: FontFamily.displayBold,
+    fontSize: 28,
     color: colors.text.primary,
+    marginBottom: Spacing[1.5],
+  },
+  headerSubtitle: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.sm,
+    color: colors.text.muted,
+  },
+  metricsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing[4],
+    marginBottom: Spacing[5],
+    gap: Spacing[3],
+  },
+  metricCard: {
+    flex: 1,
+    backgroundColor: colors.background.elevated,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    borderRadius: Radius.md,
+    paddingVertical: Spacing[3],
+    paddingHorizontal: Spacing[2],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metricValue: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
+    color: Colors.gold.gold,
+    marginBottom: 4,
+  },
+  metricLabel: {
+    fontFamily: FontFamily.regular,
+    fontSize: 10,
+    color: colors.text.muted,
+    textAlign: 'center',
+  },
+  tabSelector: {
+    marginHorizontal: Spacing[4],
+    marginBottom: Spacing[3],
   },
   listContent: {
     paddingHorizontal: Spacing[4],
