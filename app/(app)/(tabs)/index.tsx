@@ -19,6 +19,7 @@ import {
   ScrollView,
   StyleSheet,
   useWindowDimensions,
+  FlatList,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -31,14 +32,14 @@ import { useTranslation } from '@/utils/i18n';
 // ── Feature Components ────────────────────────────────────────────────────────
 import { RateCard } from '../../../src/features/home/components/RateCard';
 import { BannerCarousel } from '../../../src/features/home/components/BannerCarousel';
-import { SchemeTypeCard } from '../../../src/features/home/components/SchemeTypeCard';
+import { SavingSchemeCard } from '../../../src/features/home/components/SavingSchemeCard';
 import { CertificationBanner } from '../../../src/features/home/components/CertificationBanner';
 
 // ── Mock Data ─────────────────────────────────────────────────────────────────
 import {
   mockCurrentRates,
   mockBanners,
-  mockSchemeCategories,
+  mockSavingSchemes,
   mockCertification,
 } from '../../../src/features/home/data/home.mock';
 
@@ -47,7 +48,7 @@ import { useUIStore } from '../../../src/stores/uiStore';
 import { useRateStore } from '../../../src/stores/rateStore';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-import type { SchemeCategory } from '../../../src/features/home/types/home.types';
+import type { SavingSchemeProduct } from '../../../src/features/home/types/home.types';
 
 // ── Design Tokens ─────────────────────────────────────────────────────────────
 import {
@@ -88,6 +89,11 @@ export default function HomeDashboard() {
   const { colors } = useTheme();
   const styles = getStyles(colors);
 
+  // Calculate dynamic dimensions for snapping carousel
+  const cardWidth = width * 0.84; // Card takes 84% screen width
+  const cardGap = 14;            // Gap between cards
+  const snapToInterval = cardWidth + cardGap;
+
   // ── Handlers ──────────────────────────────────────────────────────────────
   const handleMenuPress = useCallback(() => {
     useUIStore.getState().openDrawer();
@@ -97,10 +103,10 @@ export default function HomeDashboard() {
     console.log('open notifications');
   }, []);
 
-  const handleSchemeTypePress = useCallback((category: SchemeCategory) => {
+  const handleSavingSchemePress = useCallback((product: SavingSchemeProduct) => {
     router.push({
       pathname: '/(app)/scheme-details',
-      params: { type: category.type, name: category.name }
+      params: { type: product.type, name: product.name }
     });
   }, [router]);
 
@@ -162,14 +168,25 @@ export default function HomeDashboard() {
           <Text style={styles.sectionTitle}>{t('savingSchemes')}</Text>
           <Text style={styles.sectionSubtitle}>{t('selectSchemePrompt')}</Text>
 
-          <View style={styles.schemeRow}>
-            {mockSchemeCategories.map((cat, idx) => (
-              <React.Fragment key={cat.id}>
-                {idx > 0 && <View style={styles.schemeGap} />}
-                <SchemeTypeCard data={cat} onPress={handleSchemeTypePress} />
-              </React.Fragment>
-            ))}
-          </View>
+          <FlatList
+            data={mockSavingSchemes}
+            keyExtractor={(item) => item.id}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={snapToInterval}
+            decelerationRate="fast"
+            snapToAlignment="start"
+            style={styles.schemeFlatList}
+            contentContainerStyle={styles.schemeScrollList}
+            ItemSeparatorComponent={() => <View style={{ width: cardGap }} />}
+            renderItem={({ item }) => (
+              <SavingSchemeCard
+                scheme={item}
+                onPress={handleSavingSchemePress}
+                width={cardWidth}
+              />
+            )}
+          />
         </View>
 
         {/* ── 5. Certification Banner ── */}
@@ -234,10 +251,11 @@ const getStyles = (colors: any) => StyleSheet.create({
     color: colors.text.muted,
     marginTop: -Spacing[2],
   },
-  schemeRow: {
-    flexDirection: 'row',
+  schemeFlatList: {
+    marginHorizontal: -Spacing[4],
   },
-  schemeGap: {
-    width: Spacing[3],
+  schemeScrollList: {
+    paddingHorizontal: Spacing[4],
+    paddingVertical: Spacing[1.5],
   },
 });

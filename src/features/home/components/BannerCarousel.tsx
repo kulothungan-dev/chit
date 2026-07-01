@@ -3,7 +3,7 @@
  *
  * Horizontal auto-scrolling banner with jewellery imagery.
  * Uses FlatList with pagingEnabled + dot indicator.
- * Falls back to a rich colored background when no image is provided.
+ * Displays background image, dark gradient overlay, and a premium "Shop Now" button.
  */
 
 import React, { memo, useRef, useState, useCallback, useEffect } from 'react';
@@ -14,6 +14,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   ViewToken,
+  Image,
 } from 'react-native';
 import {
   Colors,
@@ -25,16 +26,9 @@ import {
 } from '../../../constants';
 import type { HomeBanner } from '../types/home.types';
 
-// ─── Types ─────────────────────────────────────────────────────────────────────
-
-interface BannerCarouselProps {
-  banners: HomeBanner[];
-  autoPlayInterval?: number;
-}
-
 // ─── Sub-component: Banner Slide ──────────────────────────────────────────────
 
-const BANNER_HEIGHT = 180;
+const BANNER_HEIGHT = 210;
 
 interface BannerSlideProps {
   item: HomeBanner;
@@ -43,6 +37,15 @@ interface BannerSlideProps {
 
 const BannerSlide = memo<BannerSlideProps>(({ item, width }) => (
   <View style={[styles.slide, { width, backgroundColor: item.backgroundColor }]}>
+    {/* Background Image if available */}
+    {item.imageSource && (
+      <Image
+        source={typeof item.imageSource === 'number' ? item.imageSource : { uri: item.imageSource.uri }}
+        style={StyleSheet.absoluteFill}
+        resizeMode="cover"
+      />
+    )}
+
     {/* Decorative pattern overlay */}
     <View style={[styles.slideOverlay, { backgroundColor: item.overlayColor }]} />
 
@@ -53,8 +56,17 @@ const BannerSlide = memo<BannerSlideProps>(({ item, width }) => (
     {/* Content */}
     <View style={styles.slideContent}>
       <View style={styles.goldAccentLine} />
-      <Text style={styles.slideTitle}>{item.title}</Text>
-      <Text style={styles.slideSubtitle}>{item.subtitle}</Text>
+      <Text style={styles.slideTitle} numberOfLines={1}>
+        {item.title}
+      </Text>
+      <Text style={styles.slideSubtitle} numberOfLines={2}>
+        {item.subtitle}
+      </Text>
+
+      {/* Premium Shop Now Button */}
+      <View style={styles.shopNowButton}>
+        <Text style={styles.shopNowText}>Shop Now</Text>
+      </View>
     </View>
   </View>
 ));
@@ -84,58 +96,64 @@ DotIndicator.displayName = 'DotIndicator';
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
+interface BannerCarouselProps {
+  banners: HomeBanner[];
+  autoPlayInterval?: number;
+}
+
 export const BannerCarousel = memo<BannerCarouselProps>(({
   banners,
-  autoPlayInterval = 3500,
+  autoPlayInterval = 4000,
 }) => {
-  const { width: screenWidth } = useWindowDimensions();
-  const slideWidth = screenWidth - Spacing[4] * 2; // account for screen padding
+  const { width: windowWidth } = useWindowDimensions();
+  // Compute width matching screen padding of Spacing[4] = 16
+  const listWidth = windowWidth - Spacing[4] * 2;
+
   const [activeIndex, setActiveIndex] = useState(0);
   const flatListRef = useRef<FlatList<HomeBanner>>(null);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const onViewableItemsChanged = useCallback(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
-      if (viewableItems.length > 0 && viewableItems[0].index != null) {
-        setActiveIndex(viewableItems[0].index);
-      }
-    },
-    [],
-  );
-
-  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60 }).current;
-
-  // Auto-play
+  // Auto-scrolling logic
   useEffect(() => {
     if (banners.length <= 1) return;
-    timerRef.current = setInterval(() => {
-      setActiveIndex((prev) => {
-        const next = (prev + 1) % banners.length;
-        flatListRef.current?.scrollToIndex({ index: next, animated: true });
-        return next;
+
+    const timer = setInterval(() => {
+      const nextIndex = (activeIndex + 1) % banners.length;
+      setActiveIndex(nextIndex);
+      flatListRef.current?.scrollToIndex({
+        index: nextIndex,
+        animated: true,
       });
     }, autoPlayInterval);
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [banners.length, autoPlayInterval]);
+
+    return () => clearInterval(timer);
+  }, [activeIndex, banners.length, autoPlayInterval]);
+
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    if (viewableItems.length > 0 && viewableItems[0].index !== null) {
+      setActiveIndex(viewableItems[0].index);
+    }
+  }).current;
+
+  const viewabilityConfig = useRef({
+    itemVisiblePercentThreshold: 50,
+  }).current;
+
+  if (banners.length === 0) return null;
 
   return (
-    <View>
+    <View style={{ width: listWidth }}>
       <FlatList
         ref={flatListRef}
         data={banners}
         keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <BannerSlide item={item} width={listWidth} />
+        )}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        snapToInterval={slideWidth}
-        decelerationRate="fast"
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
-        renderItem={({ item }) => (
-          <BannerSlide item={item} width={slideWidth} />
-        )}
         style={styles.list}
         contentContainerStyle={{ gap: 0 }}
       />
@@ -160,6 +178,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.xl,
     overflow: 'hidden',
     justifyContent: 'flex-end',
+    position: 'relative',
   },
   slideOverlay: {
     position: 'absolute',
@@ -189,7 +208,7 @@ const styles = StyleSheet.create({
   },
   slideContent: {
     padding: Spacing[5],
-    paddingBottom: Spacing[4],
+    paddingBottom: Spacing[5],
   },
   goldAccentLine: {
     width: 32,
@@ -200,17 +219,39 @@ const styles = StyleSheet.create({
   },
   slideTitle: {
     fontFamily: FontFamily.bold,
-    fontSize: FontSize['3xl'],
+    fontSize: FontSize.xl + 2, // elegant title size
     fontWeight: FontWeight.bold,
     color: Colors.neutral.white,
-    letterSpacing: 0.2,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   slideSubtitle: {
     fontFamily: FontFamily.regular,
-    fontSize: FontSize.sm,
-    color: 'rgba(255,255,255,0.75)',
+    fontSize: FontSize.xs + 1,
+    color: 'rgba(255,255,255,0.85)',
     marginTop: 2,
     letterSpacing: 0.3,
+  },
+  shopNowButton: {
+    backgroundColor: '#C9920A', // Premium Gold color
+    paddingHorizontal: Spacing[4],
+    paddingVertical: Spacing[1.5],
+    borderRadius: Radius.full,
+    alignSelf: 'flex-start',
+    marginTop: Spacing[3.5],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+  shopNowText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+    color: '#FFFFFF',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
   },
   // Dots
   dots: {

@@ -55,3 +55,16 @@ export interface CertificationInfo {
   description: string;
   badgeText: string;
 }
+
+// ─── Saving Scheme Product ──────────────────────────────────────────────────
+export interface SavingSchemeProduct {
+  id: string;
+  name: string;
+  type: SchemeType;
+  badges: string[];
+  description: string;
+  backgroundColor: string;
+  overlayColor?: string;
+  textColor?: string;
+  imageUri?: string;
+}

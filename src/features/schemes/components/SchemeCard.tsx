@@ -70,6 +70,10 @@ export const SchemeCard = memo<SchemeCardProps>(({
     : `Scheme-${scheme.schemeId}`;
 
   // Build key-value fields dynamically
+  const paidDues = Math.floor(scheme.monthsCompleted);
+  const totalDues = scheme.totalMonths;
+  const pendingDues = Math.max(0, totalDues - paidDues);
+
   const fields = [
     { label: 'Amount', value: formatCurrency(scheme.monthlyInstalment) },
     { label: 'Last Paid Date', value: formatDate(scheme.lastPaidAt) },
@@ -77,9 +81,11 @@ export const SchemeCard = memo<SchemeCardProps>(({
     { label: 'Chit Name', value: scheme.name.toUpperCase() },
     {
       label: 'Total Paid Dues',
-      value: scheme.type === SchemeType.FLEXI_GOLD
-        ? `${scheme.monthsCompleted * 30} / ${scheme.totalMonths * 30}`
-        : `${scheme.monthsCompleted} / ${scheme.totalMonths}`,
+      value: `${paidDues} / ${totalDues}`,
+    },
+    {
+      label: 'Pending Dues',
+      value: isCompleted ? '—' : `${pendingDues} due${pendingDues !== 1 ? 's' : ''}`,
     },
   ];
 
@@ -89,7 +95,7 @@ export const SchemeCard = memo<SchemeCardProps>(({
       ? scheme.totalSavedAmount / scheme.totalWeightSaved
       : scheme.rateAtEnrollment;
 
-    // Benefit on Maturity is approx 2.7% of saved weight (matching 0.149 weight -> 0.004 benefit)
+    // Benefit on Maturity is approx 2.7% of saved weight
     const benefitOnMaturity = scheme.totalWeightSaved * 0.027;
 
     fields.push(
@@ -100,6 +106,7 @@ export const SchemeCard = memo<SchemeCardProps>(({
       { label: 'Average Rate', value: formatCurrency(averageRate) }
     );
   }
+
 
   return (
     <Card
@@ -114,13 +121,22 @@ export const SchemeCard = memo<SchemeCardProps>(({
 
       {/* ── Details Table ── */}
       <View style={styles.detailsContainer}>
-        {fields.map((field, idx) => (
-          <View key={idx} style={styles.detailRow}>
-            <Text style={styles.detailLabel}>{field.label}</Text>
-            <Text style={styles.detailSeparator}>-</Text>
-            <Text style={styles.detailValue}>{field.value}</Text>
-          </View>
-        ))}
+        {fields.map((field, idx) => {
+          const isPendingDuesRow = field.label === 'Pending Dues';
+          const valueColor = isPendingDuesRow
+            ? pendingDues === 0
+              ? '#1b8a3c'  // green — all paid
+              : '#C47300'  // amber — dues remaining
+            : colors.text.primary;
+
+          return (
+            <View key={idx} style={styles.detailRow}>
+              <Text style={styles.detailLabel}>{field.label}</Text>
+              <Text style={styles.detailSeparator}>-</Text>
+              <Text style={[styles.detailValue, { color: valueColor }]}>{field.value}</Text>
+            </View>
+          );
+        })}
       </View>
 
       {/* ── Mini Boxes (Total Amount / Total Weight) ── */}

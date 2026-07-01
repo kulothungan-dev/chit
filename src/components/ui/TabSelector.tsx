@@ -85,7 +85,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background.elevated,
     borderRadius: Radius.lg,
     padding: 4,
-    width: '100%',
   },
   tabButton: {
     flex: 1,

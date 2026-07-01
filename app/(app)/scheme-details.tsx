@@ -60,10 +60,26 @@ export default function SchemeDetailsScreen() {
 
   // Selected scheme properties
   const isFixed = type === 'FIXED_TERM';
-  const schemeTitleText = isFixed ? 'Fixed Term Swarna Plan' : 'Flexi Gold Accumulator';
-  const schemeDescText = isFixed 
+  const schemeTitleText = routeName ? String(routeName) : (isFixed ? 'Fixed Term Swarna Plan' : 'Flexi Gold Accumulator');
+  
+  let schemeDescText = isFixed 
     ? 'Maximize your gold savings with a disciplined 11-month fixed instalment plan. Build secure wealth systematically.'
     : 'Save gold at your own convenience. Flexible deposits anytime you wish, tailored to help you build gold wealth at your own pace.';
+
+  if (routeName) {
+    const nameStr = String(routeName).toUpperCase();
+    if (nameStr.includes('GOLDEN SEED')) {
+      schemeDescText = 'Save gold systematically based on gold weight each month and receive a massive 50% discount on making/wastage charges.';
+    } else if (nameStr.includes('GOLDEN MONEY')) {
+      schemeDescText = 'Disciplined monthly cash saving plan with flexible maturity benefit of 0% wastage or 1 full month instalment bonus.';
+    } else if (nameStr.includes('DAILY SAVINGS')) {
+      schemeDescText = 'Flexible daily saving option allowing you to save money step-by-step with zero wastage upon redemption.';
+    } else if (nameStr.includes('ONE TIME')) {
+      schemeDescText = 'Pay a single one-time lump sum and buy your dream jewellery with 100% wastage discount upon maturity.';
+    } else if (nameStr.includes('DIGI GOLD')) {
+      schemeDescText = 'Start accumulating pure gold digitally from the comfort of your home starting from just ₹100.';
+    }
+  }
 
   // Main Scheme Join States
   const [investmentAmount, setInvestmentAmount] = useState('');
@@ -225,7 +241,7 @@ export default function SchemeDetailsScreen() {
         schemeId: newSchemeId,
         userId: user?.id ?? 'user-1',
         type: isFixed ? SchemeType.FIXED_TERM : SchemeType.FLEXI_GOLD,
-        name: isFixed ? '11-Month Swarna Plan' : 'Flexi Gold Accumulator',
+        name: routeName ? String(routeName) : (isFixed ? '11-Month Swarna Plan' : 'Flexi Gold Accumulator'),
         status: SchemeStatus.ACTIVE,
         metal: MetalType.GOLD,
         totalMonths: 11,

@@ -5,7 +5,7 @@
  * Displays active user details, membership card, settings, biometrics, and account controls.
  */
 
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -47,6 +47,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { useUIStore } from '@/stores/uiStore';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/utils/i18n';
+import { useSchemeStore } from '@/stores/schemeStore';
+import { mockSchemes } from '@/features/schemes/data/schemes.mock';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius, Layout } from '@/constants';
@@ -122,6 +124,85 @@ export default function ProfileScreen() {
   const [isPhotoSuccessModalVisible, setIsPhotoSuccessModalVisible] = useState(false);
   const [isProfileUpdatedToastVisible, setIsProfileUpdatedToastVisible] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionItem | null>(null);
+
+  const payments = useSchemeStore((state) => state.payments);
+
+  const resolvedTransactions = useMemo<TransactionItem[]>(() => {
+    const generatedTxns: TransactionItem[] = [];
+    
+    Object.entries(payments).forEach(([schemeId, paymentEntry]) => {
+      const attempts = paymentEntry.attempts ?? [];
+      const matchingScheme = mockSchemes.find(s => s.schemeId === schemeId);
+      const schemeName = matchingScheme ? matchingScheme.name : 'Gold Scheme';
+      const instalment = matchingScheme ? matchingScheme.monthlyInstalment : 5000;
+      
+      if (attempts.length > 0) {
+        attempts.forEach((txn) => {
+          generatedTxns.push({
+            ...txn,
+            scheme: schemeName,
+          });
+        });
+      } else {
+        const additionalPaid = paymentEntry.additionalPaid || 0;
+        const paymentTimes = paymentEntry.paymentTimes || [];
+        for (let idx = 0; idx < additionalPaid; idx++) {
+          const timeIndex = additionalPaid - 1 - idx;
+          let formattedDate = '';
+          if (paymentTimes[timeIndex]) {
+            formattedDate = paymentTimes[timeIndex];
+          } else {
+            const d = new Date();
+            d.setDate(d.getDate() - idx);
+            const day = String(d.getDate()).padStart(2, '0');
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const month = months[d.getMonth()];
+            const year = d.getFullYear();
+            formattedDate = `${day} ${month} ${year}, 04:30 PM`;
+          }
+
+          generatedTxns.push({
+            id: `TXN-GEN-${schemeId}-${1000 + idx}`,
+            date: formattedDate,
+            scheme: schemeName,
+            amount: `₹${instalment.toLocaleString('en-IN')}`,
+            weight: `${(instalment / 7200).toFixed(3)} g`,
+            method: 'UPI (GPay)',
+            status: 'Success' as const,
+          });
+        }
+      }
+    });
+
+    const parseTxnDate = (dateStr: string) => {
+      const cleaned = dateStr.replace(/,/g, '');
+      const parsed = Date.parse(cleaned);
+      return isNaN(parsed) ? 0 : parsed;
+    };
+
+    const combined = [...generatedTxns, ...DUMMY_LEDGER];
+    combined.sort((a, b) => parseTxnDate(b.date) - parseTxnDate(a.date));
+
+    return combined;
+  }, [payments]);
+
+  const totalPaidSum = useMemo(() => {
+    return resolvedTransactions
+      .filter((t: TransactionItem) => t.status === 'Success')
+      .reduce((sum: number, t: TransactionItem) => {
+        const val = parseInt(t.amount.replace(/[^0-9]/g, ''), 10) || 0;
+        return sum + val;
+      }, 0);
+  }, [resolvedTransactions]);
+
+  const totalGoldEarned = useMemo(() => {
+    return resolvedTransactions
+      .filter((t: TransactionItem) => t.status === 'Success')
+      .reduce((sum: number, t: TransactionItem) => {
+        const val = parseFloat(t.weight || '0') || 0;
+        return sum + val;
+      }, 0);
+  }, [resolvedTransactions]);
 
   // Helper to get formatted display phone (hides country code if local number is missing)
   const getDisplayPhone = useCallback(() => {
@@ -1158,7 +1239,7 @@ export default function ProfileScreen() {
             <View style={[styles.txnCountChip, { backgroundColor: colors.background.muted }]}>
               <MaterialCommunityIcons name="receipt" size={13} color={colors.brand.primary} style={{ marginRight: 4 }} />
               <Text style={[styles.txnCountText, { color: colors.brand.primary }]}>
-                {DUMMY_LEDGER.length} txns
+                {resolvedTransactions.length} txns
               </Text>
             </View>
           </View>
@@ -1169,7 +1250,7 @@ export default function ProfileScreen() {
             <View style={styles.historySummaryItem}>
               <MaterialCommunityIcons name="cash-multiple" size={20} color={colors.brand.primary} style={{ marginBottom: 4 }} />
               <Text style={[styles.historySummaryLabel, { color: colors.text.muted }]}>Total Paid</Text>
-              <Text style={[styles.historySummaryValue, { color: colors.brand.primary }]}>₹20,000</Text>
+              <Text style={[styles.historySummaryValue, { color: colors.brand.primary }]}>₹{totalPaidSum.toLocaleString('en-IN')}</Text>
             </View>
             {/* Divider */}
             <View style={[styles.historySummaryDivider, { backgroundColor: colors.border.muted }]} />
@@ -1177,7 +1258,7 @@ export default function ProfileScreen() {
             <View style={styles.historySummaryItem}>
               <MaterialCommunityIcons name="gold" size={20} color={Colors.gold.gold} style={{ marginBottom: 4 }} />
               <Text style={[styles.historySummaryLabel, { color: colors.text.muted }]}>Gold Earned</Text>
-              <Text style={[styles.historySummaryValue, { color: Colors.gold.gold }]}>3.237 g</Text>
+              <Text style={[styles.historySummaryValue, { color: Colors.gold.gold }]}>{totalGoldEarned.toFixed(3)} g</Text>
             </View>
             {/* Divider */}
             <View style={[styles.historySummaryDivider, { backgroundColor: colors.border.muted }]} />
@@ -1186,14 +1267,14 @@ export default function ProfileScreen() {
               <MaterialCommunityIcons name="check-circle-outline" size={20} color={Colors.semantic.success} style={{ marginBottom: 4 }} />
               <Text style={[styles.historySummaryLabel, { color: colors.text.muted }]}>Successful</Text>
               <Text style={[styles.historySummaryValue, { color: Colors.semantic.success }]}>
-                {DUMMY_LEDGER.filter(t => t.status === 'Success').length}/{DUMMY_LEDGER.length}
+                {resolvedTransactions.filter((t: TransactionItem) => t.status === 'Success').length}/{resolvedTransactions.length}
               </Text>
             </View>
           </View>
 
           {/* ── Transaction List using TransactionCard ── */}
           <FlatList
-            data={DUMMY_LEDGER}
+            data={resolvedTransactions}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <TransactionCard

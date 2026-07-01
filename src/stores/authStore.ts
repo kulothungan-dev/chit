@@ -5,6 +5,8 @@
  */
 
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { zustandSecureStorage } from '../utils/storage';
 
 export interface UserProfile {
   id: string;
@@ -38,14 +40,22 @@ interface AuthState {
   updateUser: (profile: Partial<UserProfile>) => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  // Default to null to show splash and login screens on startup
-  token: null,
-  user: null,
-  login: (token, user) => set({ token, user }),
-  logout: () => set({ token: null, user: null }),
-  updateUser: (profile) =>
-    set((state) => ({
-      user: state.user ? { ...state.user, ...profile } : null,
-    })),
-}));
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      // Default to null to show splash and login screens on startup
+      token: null,
+      user: null,
+      login: (token, user) => set({ token, user }),
+      logout: () => set({ token: null, user: null }),
+      updateUser: (profile) =>
+        set((state) => ({
+          user: state.user ? { ...state.user, ...profile } : null,
+        })),
+    }),
+    {
+      name: 'ags-auth-storage',
+      storage: createJSONStorage(() => zustandSecureStorage),
+    }
+  )
+);

@@ -857,7 +857,7 @@ export default function EditProfileScreen() {
         title={`Edit Profile (Step ${step}/4)`}
         variant="brand"
         showBack={true}
-        onBackPress={handleBack}
+        onBackPress={() => setIsDiscardModalVisible(true)}
       />
 
       <KeyboardAvoidingView

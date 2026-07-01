@@ -5,14 +5,14 @@
  * Displays enrolled saving schemes categorized by Active and Completed.
  */
 
-import React, { useState, useCallback, useMemo } from 'react';
-import { View, FlatList, StyleSheet, TouchableOpacity, Text, Modal } from 'react-native';
+import React, { useState, useCallback, useMemo, useRef } from 'react';
+import { View, FlatList, StyleSheet, TouchableOpacity, Text, Modal, useWindowDimensions, Platform, Share, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
-import { AppHeader, EmptyState, TransactionCard, TransactionDetailModal, TabSelector } from '@/components/ui';
+import { AppHeader, EmptyState, TabSelector, ConfirmationModal } from '@/components/ui';
 import type { TransactionItem } from '@/components/ui';
 
 // ── Feature Components ────────────────────────────────────────────────────────
@@ -23,7 +23,10 @@ import { mockSchemes } from '@/features/schemes/data/schemes.mock';
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useUIStore } from '@/stores/uiStore';
+import { useAuthStore } from '@/stores/authStore';
+import { useSchemeStore } from '@/stores/schemeStore';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 
 // ── Types & Constants ─────────────────────────────────────────────────────────
 import { SchemeStatus, Scheme } from '@/types';
@@ -32,11 +35,6 @@ import { Colors, Spacing, Radius, FontFamily, FontSize, FontWeight, LetterSpacin
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 type TabKey = 'ACTIVE' | 'COMPLETED';
-
-const TABS = [
-  { key: 'ACTIVE' as TabKey, label: 'Active' },
-  { key: 'COMPLETED' as TabKey, label: 'Completed' },
-];
 
 const DUMMY_LEDGER: TransactionItem[] = [
   {
@@ -92,45 +90,450 @@ const DUMMY_LEDGER: TransactionItem[] = [
 
 export default function MySchemesScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
+  const { width: screenWidth } = useWindowDimensions();
   const styles = getStyles(colors);
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabKey>('ACTIVE');
+  const horizontalFlatListRef = useRef<FlatList>(null);
+
+  const tabs = useMemo(() => [
+    { key: 'ACTIVE' as TabKey, label: t('activeSchemes') },
+    { key: 'COMPLETED' as TabKey, label: t('completed') },
+  ], [t]);
+
+  // User info
+  const { user } = useAuthStore();
 
   // Modals state
-  const [selectedSchemeForHistory, setSelectedSchemeForHistory] = useState<Scheme | null>(null);
-  const [selectedTransaction, setSelectedTransaction] = useState<TransactionItem | null>(null);
+  const [selectedSchemeForReceipts, setSelectedSchemeForReceipts] = useState<Scheme | null>(null);
+  const [selectedReceipt, setSelectedReceipt] = useState<(TransactionItem & { receiptNo?: string }) | null>(null);
+
+  // Toast notifications for Download / Share actions
+  const [isToastVisible, setIsToastVisible] = useState(false);
+  const [toastTitle, setToastTitle] = useState('');
+  const [toastMessage, setToastMessage] = useState('');
+
+  // Close modals when screen loses focus (user navigates away to another tab)
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        setSelectedSchemeForReceipts(null);
+        setSelectedReceipt(null);
+      };
+    }, [])
+  );
 
   // ── Metrics & Filters ────────────────────────────────────────────────────────
 
-  const totalSchemes = mockSchemes.length;
-  const totalInvested = mockSchemes.reduce((sum, s) => sum + s.totalSavedAmount, 0);
-  const totalGoldSaved = mockSchemes.reduce((sum, s) => sum + s.totalWeightSaved, 0);
+  // Scheme payment overrides from the store (incremented on each successful Pay)
+  const payments = useSchemeStore((state) => state.payments);
 
-  const filteredSchemes = useMemo(() => {
-    return mockSchemes.filter((scheme) => scheme.status === activeTab);
-  }, [activeTab]);
+  /**
+   * Derive effective scheme list:
+   * - Apply any in-app additional payments to monthsCompleted
+   * - Promote ACTIVE schemes where all dues are now paid to COMPLETED
+   */
+  const resolvedSchemes = useMemo<Scheme[]>(() => {
+    return mockSchemes.map((scheme) => {
+      const additionalPaid = payments[scheme.schemeId]?.additionalPaid ?? 0;
+      const effectiveMonthsCompleted = scheme.monthsCompleted + additionalPaid;
+      
+      const extraAmount = additionalPaid * scheme.monthlyInstalment;
+      const extraWeight = (additionalPaid * scheme.monthlyInstalment) / 7200;
 
-  const schemeTransactions = useMemo(() => {
-    if (!selectedSchemeForHistory) return [];
-    return DUMMY_LEDGER.map((t, idx) => ({
-      ...t,
-      scheme: selectedSchemeForHistory.name,
-      amount: `₹${selectedSchemeForHistory.monthlyInstalment.toLocaleString('en-IN')}`,
-      weight: `${(selectedSchemeForHistory.monthlyInstalment / 7200).toFixed(3)} g`,
-      id: `${selectedSchemeForHistory.schemeId}-TXN-${idx}`,
-    }));
-  }, [selectedSchemeForHistory]);
+      const updatedScheme: Scheme = { 
+        ...scheme, 
+        monthsCompleted: effectiveMonthsCompleted,
+        totalSavedAmount: scheme.totalSavedAmount + extraAmount,
+        totalWeightSaved: scheme.totalWeightSaved + extraWeight
+      };
+
+      if (updatedScheme.status !== SchemeStatus.ACTIVE) return updatedScheme;
+      // Promote to COMPLETED when all dues are paid
+      const isFullyComplete = effectiveMonthsCompleted >= scheme.totalMonths;
+      if (isFullyComplete) {
+        return { ...updatedScheme, status: SchemeStatus.COMPLETED };
+      }
+      return updatedScheme;
+    });
+  }, [payments]);
+
+  const totalSchemes = resolvedSchemes.length;
+  const totalInvested = resolvedSchemes.reduce((sum, s) => sum + s.totalSavedAmount, 0);
+  const totalGoldSaved = resolvedSchemes.reduce((sum, s) => sum + s.totalWeightSaved, 0);
+
+  const schemeReceipts = useMemo(() => {
+    if (!selectedSchemeForReceipts) return [];
+    
+    // Get additional payments made in-app
+    const schemePaymentEntry = payments[selectedSchemeForReceipts.schemeId];
+    const attempts = schemePaymentEntry?.attempts ?? [];
+    
+    let newTxns = [];
+    
+    if (attempts.length > 0) {
+      // Map attempts to include the scheme name
+      newTxns = [...attempts].reverse().map(txn => ({
+        ...txn,
+        scheme: selectedSchemeForReceipts.name,
+      }));
+    } else {
+      const additionalPaid = schemePaymentEntry?.additionalPaid ?? 0;
+      const paymentTimes = schemePaymentEntry?.paymentTimes ?? [];
+      
+      // Fallback generator for backward compatibility
+      newTxns = Array.from({ length: additionalPaid }).map((_, idx) => {
+        const timeIndex = additionalPaid - 1 - idx;
+        let formattedDate = '';
+        if (paymentTimes[timeIndex]) {
+          formattedDate = paymentTimes[timeIndex];
+        } else {
+          const d = new Date();
+          d.setDate(d.getDate() - idx);
+          const day = String(d.getDate()).padStart(2, '0');
+          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          const month = months[d.getMonth()];
+          const year = d.getFullYear();
+          formattedDate = `${day} ${month} ${year}, 04:30 PM`;
+        }
+        
+        const txnId = `TXN-GEN-${selectedSchemeForReceipts.schemeId}-${1000 + idx}`;
+        const receiptNo = `REC-GEN-${selectedSchemeForReceipts.schemeId}-${1000 + idx}`;
+        
+        return {
+          id: txnId,
+          date: formattedDate,
+          scheme: selectedSchemeForReceipts.name,
+          amount: `₹${selectedSchemeForReceipts.monthlyInstalment.toLocaleString('en-IN')}`,
+          weight: `${(selectedSchemeForReceipts.monthlyInstalment / 7200).toFixed(3)} g`,
+          method: 'UPI (GPay)',
+          status: 'Success' as const,
+          receiptNo,
+        };
+      });
+    }
+
+    const baselineTxns = DUMMY_LEDGER.map((t) => {
+      const receiptNo = `REC-${t.id.replace('TXN-', '')}`;
+      return {
+        ...t,
+        scheme: selectedSchemeForReceipts.name,
+        amount: `₹${selectedSchemeForReceipts.monthlyInstalment.toLocaleString('en-IN')}`,
+        weight: `${(selectedSchemeForReceipts.monthlyInstalment / 7200).toFixed(3)} g`,
+        receiptNo: t.status === 'Success' ? receiptNo : undefined,
+      };
+    });
+
+    const parseTxnDate = (dateStr: string) => {
+      const cleaned = dateStr.replace(/,/g, '');
+      const parsed = Date.parse(cleaned);
+      return isNaN(parsed) ? 0 : parsed;
+    };
+
+    const combined = [...newTxns, ...baselineTxns];
+    combined.sort((a, b) => parseTxnDate(b.date) - parseTxnDate(a.date));
+
+    return combined;
+  }, [payments, selectedSchemeForReceipts]);
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
   const handlePayPress = useCallback((scheme: Scheme) => {
-    console.log('Initiating payment for scheme:', scheme.schemeId);
-    // Future payment flow entry
-  }, []);
+    router.push({
+      pathname: '/(app)/pay',
+      params: {
+        schemeId: scheme.schemeId,
+        schemeName: scheme.name,
+        amount: String(scheme.monthlyInstalment),
+        dueDate: scheme.nextDueDate,
+      },
+    } as any);
+  }, [router]);
 
   const handleHistoryPress = useCallback((scheme: Scheme) => {
-    setSelectedSchemeForHistory(scheme);
+    setSelectedSchemeForReceipts(scheme);
   }, []);
+
+  const triggerToast = useCallback((title: string, message: string) => {
+    setToastTitle(title);
+    setToastMessage(message);
+    setIsToastVisible(true);
+    setTimeout(() => {
+      setIsToastVisible(false);
+    }, 2000);
+  }, []);
+
+  const handleDownloadPDF = useCallback(async (receipt: TransactionItem & { receiptNo?: string }) => {
+    try {
+      const userName = user?.name || 'Valued Member';
+      const isSuccess = receipt.status === 'Success';
+      
+      if (Platform.OS === 'web') {
+        const content = 
+`AGS THANGAMALIGAI
+${isSuccess ? 'OFFICIAL CHIT RECEIPT' : 'TRANSACTION FAILURE REPORT'}
+
+${isSuccess ? 'Receipt No' : 'Transaction ID'}   : ${isSuccess ? receipt.receiptNo : receipt.id}
+Date & Time  : ${receipt.date.includes(',') ? receipt.date : `${receipt.date}, 04:30 PM`}
+Scheme Name  : ${receipt.scheme}
+Customer     : ${userName}
+
+Dues Paid    : ${isSuccess ? '1 Month' : '0 Month (Failed)'}
+Gold Rate    : Rs. 7,200.00 / g
+Gold Saved   : ${isSuccess ? receipt.weight : '--'}
+----------------------------------------
+${isSuccess ? 'Amount Paid' : 'Attempted Amt'}  : ${receipt.amount}
+Payment Mode : ${receipt.method}
+Status       : ${receipt.status.toUpperCase()}
+
+${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contact support.'}`;
+
+        // Generate minimal valid PDF bytes
+        const pdfHeader = "%PDF-1.4\n";
+        const pdfCatalog = "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
+        const pdfPages = "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n";
+        const pdfPage = "3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595.28 841.89] /Contents 5 0 R >>\nendobj\n";
+        const pdfFont = "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>\nendobj\n";
+        
+        // Escape brackets in text for PDF string safety
+        const escapedText = content.replace(/[()]/g, '\\$&');
+        const lines = escapedText.split('\n');
+        
+        // Construct the PDF stream content
+        let streamContent = "BT\n/F1 12 Tf\n18 TL\n50 780 Td\n";
+        for (const line of lines) {
+          streamContent += `(${line}) Tj T*\n`;
+        }
+        streamContent += "ET";
+        
+        const streamLength = streamContent.length;
+        const pdfStreamObj = `5 0 obj\n<< /Length ${streamLength} >>\nstream\n${streamContent}\nendstream\nendobj\n`;
+        
+        const pdfTrailer = 
+`xref\n0 6\n0000000000 65535 f \n` +
+`trailer\n<< /Size 6 /Root 1 0 R >>\n` +
+`startxref\n300\n%%EOF`;
+
+        const pdfData = pdfHeader + pdfCatalog + pdfPages + pdfPage + pdfFont + pdfStreamObj + pdfTrailer;
+        
+        const blob = new Blob([pdfData], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${receipt.receiptNo}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        
+        triggerToast('PDF Downloaded', 'Receipt PDF has been saved to your device.');
+      } else {
+        // Dynamically load native modules at runtime to avoid crash on startup
+        let PrintModule: any;
+        let FileSystemModule: any;
+        let SharingModule: any;
+        try {
+          PrintModule = require('expo-print');
+          FileSystemModule = require('expo-file-system/legacy');
+          SharingModule = require('expo-sharing');
+        } catch (e) {
+          console.warn('Native modules missing.', e);
+          triggerToast('Download Failed', 'PDF download module is missing in this build.');
+          return;
+        }
+
+        const isSuccess = receipt.status === 'Success';
+        const htmlContent = `
+          <html>
+            <head>
+              <style>
+                body {
+                  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+                  padding: 24px;
+                  color: #333;
+                  background-color: #fff;
+                }
+                .header {
+                  text-align: center;
+                  margin-bottom: 20px;
+                }
+                .title {
+                  font-size: 24px;
+                  font-weight: bold;
+                  letter-spacing: 1px;
+                  color: #1a1a1a;
+                }
+                .subtitle {
+                  font-size: 14px;
+                  color: #666;
+                  margin-top: 4px;
+                  text-transform: uppercase;
+                  letter-spacing: 0.5px;
+                }
+                .dashed {
+                  border-top: 2px dashed #ccc;
+                  margin: 16px 0;
+                }
+                .details-grid {
+                  margin: 12px 0;
+                }
+                .row {
+                  display: flex;
+                  justify-content: space-between;
+                  margin: 8px 0;
+                  font-size: 14px;
+                }
+                .label {
+                  font-weight: bold;
+                }
+                .footer {
+                  text-align: center;
+                  font-size: 12px;
+                  color: #888;
+                  margin-top: 30px;
+                }
+              </style>
+            </head>
+            <body>
+              <div class="header">
+                <div class="title">AGS THANGAMALIGAI</div>
+                <div class="subtitle">${isSuccess ? 'Official Gold Saving Chit Receipt' : 'Transaction Failure Report'}</div>
+              </div>
+              <div class="dashed"></div>
+              <div class="details-grid">
+                <div class="row">
+                  <span>${isSuccess ? 'Receipt No:' : 'Transaction ID:'}</span>
+                  <span class="label">${isSuccess ? receipt.receiptNo : receipt.id}</span>
+                </div>
+                <div class="row">
+                  <span>Date &amp; Time:</span>
+                  <span>${receipt.date.includes(',') ? receipt.date : `${receipt.date}, 04:30 PM`}</span>
+                </div>
+                <div class="row">
+                  <span>Scheme Name:</span>
+                  <span>${receipt.scheme}</span>
+                </div>
+                <div class="row">
+                  <span>Customer:</span>
+                  <span>${userName}</span>
+                </div>
+              </div>
+              <div class="dashed"></div>
+              <div class="details-grid">
+                <div class="row">
+                  <span>Dues Paid:</span>
+                  <span>${isSuccess ? '1 Month' : '0 Month (Failed)'}</span>
+                </div>
+                <div class="row">
+                  <span>Gold Rate:</span>
+                  <span>Rs. 7,200.00 / g</span>
+                </div>
+                <div class="row">
+                  <span>Gold Saved:</span>
+                  <span class="label">${isSuccess ? receipt.weight : '--'}</span>
+                </div>
+              </div>
+              <div class="dashed"></div>
+              <div class="details-grid">
+                <div class="row" style="font-size: 18px; font-weight: bold;">
+                  <span>${isSuccess ? 'Amount Paid:' : 'Attempted Amt:'}</span>
+                  <span>${receipt.amount}</span>
+                </div>
+                <div class="row">
+                  <span>Payment Mode:</span>
+                  <span>${receipt.method}</span>
+                </div>
+                <div class="row">
+                  <span>Status:</span>
+                  <span style="color: ${isSuccess ? '#1b8a3c' : '#c92a2a'}; font-weight: bold;">${receipt.status.toUpperCase()}</span>
+                </div>
+              </div>
+              <div class="dashed"></div>
+              <div class="footer">
+                ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contact customer support.'}
+              </div>
+            </body>
+          </html>
+        `;
+
+        // Step 1: Generate PDF to a temp cache file via expo-print
+        const { uri: tempUri } = await PrintModule.printToFileAsync({ html: htmlContent });
+        const fileName = `${receipt.receiptNo || receipt.id}.pdf`;
+
+        // Step 2: Copy temp file to documentDirectory with the proper filename
+        const destUri = `${FileSystemModule.documentDirectory}${fileName}`;
+        await FileSystemModule.copyAsync({ from: tempUri, to: destUri });
+
+        // Step 3: Use expo-sharing if available, or fall back to StorageAccessFramework on Android
+        const isSharingAvailable = SharingModule && (await SharingModule.isAvailableAsync());
+        if (isSharingAvailable) {
+          await SharingModule.shareAsync(destUri, {
+            mimeType: 'application/pdf',
+            dialogTitle: 'Save or Share PDF Receipt',
+          });
+          triggerToast('PDF Shared', 'Receipt PDF is ready to share.');
+        } else if (Platform.OS === 'android') {
+          const permissions = await FileSystemModule.StorageAccessFramework.requestDirectoryPermissionsAsync();
+          if (permissions.granted) {
+            const pdfBase64 = await FileSystemModule.readAsStringAsync(destUri, {
+              encoding: FileSystemModule.EncodingType.Base64,
+            });
+            const newFileUri = await FileSystemModule.StorageAccessFramework.createFileAsync(
+              permissions.directoryUri,
+              fileName,
+              'application/pdf'
+            );
+            await FileSystemModule.writeAsStringAsync(newFileUri, pdfBase64, {
+              encoding: FileSystemModule.EncodingType.Base64,
+            });
+            triggerToast('PDF Saved', 'Receipt saved successfully.');
+          } else {
+            Alert.alert(
+              'Permission Required',
+              'Permission to access the storage directory was denied. The PDF could not be saved.'
+            );
+          }
+        } else {
+          triggerToast('PDF Saved', 'Receipt saved to device storage.');
+        }
+      }
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      Alert.alert(
+        'Download Failed',
+        'An error occurred while generating or saving the receipt PDF. Please try again.'
+      );
+      triggerToast('Download Failed', 'Could not generate PDF receipt.');
+    }
+  }, [user, triggerToast]);
+
+  const handleShareReceipt = useCallback(async (receipt: TransactionItem & { receiptNo?: string }) => {
+    try {
+      const userName = user?.name || 'Valued Member';
+      const isSuccess = receipt.status === 'Success';
+      const message = 
+`AGS THANGAMALIGAI — ${isSuccess ? 'Gold Chit Scheme Receipt' : 'Transaction Failure Report'}
+----------------------------------------
+${isSuccess ? 'Receipt No' : 'Transaction ID'}: ${isSuccess ? receipt.receiptNo : receipt.id}
+Customer  : ${userName}
+Scheme    : ${receipt.scheme}
+Date      : ${receipt.date}
+Amount    : ${receipt.amount}
+Gold Saved: ${isSuccess ? receipt.weight : '--'}
+Status    : ${receipt.status.toUpperCase()}
+----------------------------------------
+${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contact support.'}`;
+
+      await Share.share({
+        message,
+        title: isSuccess ? `AGS Receipt - ${receipt.receiptNo}` : `AGS Transaction Failed - ${receipt.id}`,
+      });
+    } catch (error) {
+      console.error('Error sharing receipt:', error);
+      triggerToast('Share Failed', 'Could not open share provision.');
+    }
+  }, [user, triggerToast]);
 
   const handleMenuPress = useCallback(() => {
     useUIStore.getState().openDrawer();
@@ -138,7 +541,58 @@ export default function MySchemesScreen() {
 
   const handleTabChange = useCallback((key: TabKey) => {
     setActiveTab(key);
-  }, []);
+    const index = tabs.findIndex((t) => t.key === key);
+    if (index !== -1) {
+      horizontalFlatListRef.current?.scrollToIndex({ index, animated: true });
+    }
+  }, [tabs]);
+
+  const handleMomentumScrollEnd = useCallback((event: any) => {
+    const contentOffset = event.nativeEvent.contentOffset.x;
+    const index = Math.round(contentOffset / screenWidth);
+    if (index >= 0 && index < tabs.length) {
+      setActiveTab(tabs[index].key as TabKey);
+    }
+  }, [screenWidth, tabs]);
+
+  const getItemLayout = useCallback((data: any, index: number) => ({
+    length: screenWidth,
+    offset: screenWidth * index,
+    index,
+  }), [screenWidth]);
+
+  const renderTabPage = useCallback(({ item: tab }: { item: typeof tabs[0] }) => {
+    const listData = resolvedSchemes.filter((scheme) => scheme.status === tab.key);
+
+    return (
+      <View style={{ width: screenWidth }}>
+        <FlatList
+          data={listData}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <SchemeCard
+              scheme={item}
+              onPayPress={handlePayPress}
+              onHistoryPress={handleHistoryPress}
+            />
+          )}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <EmptyState
+              title="No record found"
+              description={
+                tab.key === 'ACTIVE'
+                  ? 'You are not enrolled in any gold savings scheme currently.'
+                  : 'Your completed schemes will appear here once your tenure is closed.'
+              }
+              icon="folder-open-outline"
+            />
+          }
+        />
+      </View>
+    );
+  }, [screenWidth, handlePayPress, handleHistoryPress, styles.listContent, resolvedSchemes]);
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -146,8 +600,8 @@ export default function MySchemesScreen() {
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       {/* ── AppHeader ── */}
       <AppHeader
-        title=""
-        variant="transparent"
+        title={t('mySchemes')}
+        variant="brand"
         showMenu
         showNotification
         notificationCount={2}
@@ -156,12 +610,6 @@ export default function MySchemesScreen() {
       />
 
       <View style={styles.container}>
-        {/* ── Screen Header ── */}
-        <View style={styles.screenHeaderContainer}>
-          <Text style={styles.subHeaderTitle}>SAVINGS, SIMPLIFIED</Text>
-          <Text style={styles.headerTitle}>My Schemes</Text>
-          <Text style={styles.headerSubtitle}>Track every chit and gold plan in one place</Text>
-        </View>
 
         {/* ── Metrics Row ── */}
         <View style={styles.metricsContainer}>
@@ -181,131 +629,335 @@ export default function MySchemesScreen() {
 
         {/* ── Tab Selector ── */}
         <TabSelector
-          tabs={TABS}
+          tabs={tabs}
           activeTab={activeTab}
           onTabChange={handleTabChange}
           style={styles.tabSelector}
         />
 
-        {/* ── Schemes List ── */}
+        {/* ── Horizontal Scrollable Content Pager ── */}
         <FlatList
-          data={filteredSchemes}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <SchemeCard
-              scheme={item}
-              onPayPress={handlePayPress}
-              onHistoryPress={handleHistoryPress}
-            />
-          )}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <EmptyState
-              title="No record found"
-              description={
-                activeTab === 'ACTIVE'
-                  ? 'You are not enrolled in any gold savings scheme currently.'
-                  : 'Your completed schemes will appear here once your tenure is closed.'
-              }
-              icon="folder-open-outline"
-            />
-          }
+          ref={horizontalFlatListRef}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          data={tabs}
+          keyExtractor={(item) => item.key}
+          renderItem={renderTabPage}
+          onMomentumScrollEnd={handleMomentumScrollEnd}
+          getItemLayout={getItemLayout}
+          style={styles.horizontalPager}
         />
       </View>
 
-      {/* ── Payment History Modal ── */}
+      {/* ── Receipt List Modal ── */}
       <Modal
-        visible={selectedSchemeForHistory !== null}
+        visible={selectedSchemeForReceipts !== null}
         transparent={false}
         animationType="slide"
-        onRequestClose={() => setSelectedSchemeForHistory(null)}
+        onRequestClose={() => setSelectedSchemeForReceipts(null)}
       >
-        {selectedSchemeForHistory && (
+        {selectedSchemeForReceipts && (
           <SafeAreaView style={[styles.ledgerFullScreenContainer, { backgroundColor: colors.background.app }]}>
             {/* Header */}
             <View style={[styles.ledgerFullHeader, { borderBottomColor: colors.border.muted }]}>
               <TouchableOpacity
-                onPress={() => setSelectedSchemeForHistory(null)}
+                onPress={() => setSelectedSchemeForReceipts(null)}
                 style={styles.ledgerHeaderBackButton}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 accessibilityRole="button"
-                accessibilityLabel="Close Payment History"
+                accessibilityLabel="Close Receipt List"
               >
                 <MaterialCommunityIcons name="arrow-left" size={24} color={colors.text.primary} />
               </TouchableOpacity>
               <View style={{ flex: 1 }}>
-                <Text style={styles.ledgerFullTitle}>Payment History</Text>
+                <Text style={styles.ledgerFullTitle}>Scheme Receipts</Text>
                 <Text style={[styles.ledgerFullSubtitle, { color: colors.text.secondary }]}>
-                  {selectedSchemeForHistory.schemeId} — {selectedSchemeForHistory.name}
+                  {selectedSchemeForReceipts.schemeId} — {selectedSchemeForReceipts.name}
                 </Text>
               </View>
-              {/* Transaction Count Chip */}
+              {/* Receipt Count Chip */}
               <View style={[styles.txnCountChip, { backgroundColor: colors.background.muted }]}>
-                <MaterialCommunityIcons name="receipt" size={13} color={colors.brand.primary} style={{ marginRight: 4 }} />
+                <MaterialCommunityIcons name="file-document" size={13} color={colors.brand.primary} style={{ marginRight: 4 }} />
                 <Text style={[styles.txnCountText, { color: colors.brand.primary }]}>
-                  {schemeTransactions.length} txns
+                  {schemeReceipts.length} receipts
                 </Text>
               </View>
             </View>
 
-            {/* Summary Banner */}
-            <View style={[styles.historySummaryBanner, { backgroundColor: colors.background.elevated, borderColor: colors.border.muted }]}>
-              {/* Total Paid */}
-              <View style={styles.historySummaryItem}>
-                <MaterialCommunityIcons name="cash-multiple" size={20} color={colors.brand.primary} style={{ marginBottom: 4 }} />
-                <Text style={[styles.historySummaryLabel, { color: colors.text.muted }]}>Total Paid</Text>
-                <Text style={[styles.historySummaryValue, { color: colors.brand.primary }]}>
-                  ₹{selectedSchemeForHistory.totalSavedAmount.toLocaleString('en-IN')}
-                </Text>
-              </View>
-              {/* Divider */}
-              <View style={[styles.historySummaryDivider, { backgroundColor: colors.border.muted }]} />
-              {/* Gold Earned */}
-              <View style={styles.historySummaryItem}>
-                <MaterialCommunityIcons name="gold" size={20} color={Colors.gold.gold} style={{ marginBottom: 4 }} />
-                <Text style={[styles.historySummaryLabel, { color: colors.text.muted }]}>Gold Earned</Text>
-                <Text style={[styles.historySummaryValue, { color: Colors.gold.gold }]}>
-                  {selectedSchemeForHistory.totalWeightSaved.toFixed(3)} g
-                </Text>
-              </View>
-              {/* Divider */}
-              <View style={[styles.historySummaryDivider, { backgroundColor: colors.border.muted }]} />
-              {/* Successful */}
-              <View style={styles.historySummaryItem}>
-                <MaterialCommunityIcons name="check-circle-outline" size={20} color={Colors.semantic.success} style={{ marginBottom: 4 }} />
-                <Text style={[styles.historySummaryLabel, { color: colors.text.muted }]}>Successful</Text>
-                <Text style={[styles.historySummaryValue, { color: Colors.semantic.success }]}>
-                  {schemeTransactions.filter(t => t.status === 'Success').length}/{schemeTransactions.length}
-                </Text>
-              </View>
-            </View>
-
-            {/* Transaction List */}
+             {/* Receipts FlatList */}
             <FlatList
-              data={schemeTransactions}
+              data={schemeReceipts}
               keyExtractor={(item) => item.id}
-              renderItem={({ item }) => (
-                <TransactionCard
-                  item={item}
-                  onPress={(txn) => setSelectedTransaction(txn)}
-                />
-              )}
+              renderItem={({ item }) => {
+                const isSuccess = item.status === 'Success';
+                return (
+                  <TouchableOpacity
+                    style={[
+                      styles.receiptCard,
+                      {
+                        backgroundColor: colors.background.elevated,
+                        borderColor: isSuccess ? colors.border.default : 'rgba(201, 42, 42, 0.2)',
+                        borderLeftWidth: 4,
+                        borderLeftColor: isSuccess ? colors.brand.primary : Colors.semantic.error,
+                      }
+                    ]}
+                    onPress={() => setSelectedReceipt(item)}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View details of receipt ${isSuccess ? item.receiptNo : item.id}`}
+                  >
+                    <View style={styles.receiptCardLeft}>
+                      <View style={[styles.receiptIconContainer, { backgroundColor: isSuccess ? 'rgba(212, 175, 55, 0.1)' : 'rgba(201, 42, 42, 0.1)' }]}>
+                        <MaterialCommunityIcons
+                          name={isSuccess ? "file-document-outline" : "alert-circle-outline"}
+                          size={24}
+                          color={isSuccess ? Colors.gold.gold : Colors.semantic.error}
+                        />
+                      </View>
+                      <View style={styles.receiptTextContainer}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <Text style={[styles.receiptNumberText, { color: colors.text.primary }]}>
+                            {isSuccess ? item.receiptNo : item.id}
+                          </Text>
+                          {!isSuccess && (
+                            <View style={{ backgroundColor: 'rgba(201, 42, 42, 0.1)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                              <Text style={{ fontSize: 9, fontFamily: FontFamily.bold, color: Colors.semantic.error }}>FAILED</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={[styles.receiptDateText, { color: colors.text.secondary }]}>{item.date}</Text>
+                      </View>
+                    </View>
+                    <View style={styles.receiptCardRight}>
+                      <Text style={[styles.receiptAmountText, { color: isSuccess ? colors.text.primary : Colors.semantic.error }]}>{item.amount}</Text>
+                      <Text style={[styles.receiptWeightText, { color: isSuccess ? Colors.gold.gold : colors.text.muted }]}>
+                        {isSuccess ? item.weight : '--'}
+                      </Text>
+                    </View>
+                    <MaterialCommunityIcons name="chevron-right" size={20} color={colors.text.secondary} style={{ marginLeft: Spacing[2] }} />
+                  </TouchableOpacity>
+                );
+              }}
               style={{ flex: 1 }}
-              contentContainerStyle={styles.historyListContent}
+              contentContainerStyle={styles.receiptListContent}
               showsVerticalScrollIndicator={false}
+              ListEmptyComponent={
+                <EmptyState
+                  title="No Receipts Found"
+                  description="There are no successful payments/receipts available for this scheme."
+                  icon="receipt"
+                />
+              }
             />
           </SafeAreaView>
         )}
       </Modal>
 
-      {/* ── Transaction Detail Modal ── */}
-      <TransactionDetailModal
-        visible={selectedTransaction !== null}
-        item={selectedTransaction}
-        onClose={() => setSelectedTransaction(null)}
-        onSupport={() => setSelectedTransaction(null)}
-        onRetry={() => setSelectedTransaction(null)}
+      {/* ── Receipt Detail Modal (Ticket style card overlay) ── */}
+      <Modal
+        visible={selectedReceipt !== null}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setSelectedReceipt(null)}
+      >
+        {selectedReceipt && (
+          <View style={styles.receiptDetailBackdrop}>
+            <View style={[styles.receiptDetailContainer, { backgroundColor: colors.background.card }]}>
+              {/* Ticket silhouette side cutouts */}
+              <View style={[styles.cutoutLeft, { backgroundColor: 'rgba(0, 0, 0, 0.6)' }]} />
+              <View style={[styles.cutoutRight, { backgroundColor: 'rgba(0, 0, 0, 0.6)' }]} />
+
+              <FlatList
+                data={[{ key: 'receipt' }]}
+                keyExtractor={(item) => item.key}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                style={styles.receiptScrollArea}
+                renderItem={() => (
+                  <View style={styles.receiptPaper}>
+                    {/* Header branding */}
+                    <View style={styles.receiptHeader}>
+                      <MaterialCommunityIcons name="crown-outline" size={28} color={Colors.gold.gold} style={{ marginBottom: 4 }} />
+                      <Text style={[styles.receiptStoreName, { color: colors.text.primary }]}>AGS THANGAMALIGAI</Text>
+                      <Text style={[styles.receiptStoreSub, { color: colors.text.secondary }]}>OFFICIAL CHIT RECEIPT</Text>
+                    </View>
+
+                    {/* Dashed Line */}
+                    <View style={[styles.dashedLine, { borderColor: colors.border.default }]} />
+
+                    {/* Meta details */}
+                    <View style={styles.receiptMetaGrid}>
+                      <View style={styles.receiptMetaCol}>
+                        <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>
+                          {selectedReceipt.status === 'Success' ? 'Receipt No' : 'Transaction ID'}
+                        </Text>
+                        <Text style={[styles.receiptMetaValue, { color: colors.text.primary }]}>
+                          {selectedReceipt.status === 'Success' ? selectedReceipt.receiptNo : selectedReceipt.id}
+                        </Text>
+                      </View>
+                      <View style={styles.receiptMetaCol}>
+                        <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>Date & Time</Text>
+                        <Text style={[styles.receiptMetaValue, { color: colors.text.primary }]}>
+                          {selectedReceipt.date.includes(',') ? selectedReceipt.date : `${selectedReceipt.date}, 04:30 PM`}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={[styles.receiptMetaGrid, { marginTop: Spacing[3.5] }]}>
+                      <View style={styles.receiptMetaCol}>
+                        <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>Scheme Name</Text>
+                        <Text style={[styles.receiptMetaValue, { color: colors.text.primary }]} numberOfLines={1}>{selectedReceipt.scheme}</Text>
+                      </View>
+                      <View style={styles.receiptMetaCol}>
+                        <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>Customer Name</Text>
+                        <Text style={[styles.receiptMetaValue, { color: colors.text.primary }]}>{user?.name || 'Valued Member'}</Text>
+                      </View>
+                    </View>
+
+                    {/* Dashed Line */}
+                    <View style={[styles.dashedLine, { borderColor: colors.border.default }]} />
+
+                    {/* Items/Dues Details */}
+                    <View style={styles.receiptItemsTable}>
+                      <View style={styles.receiptItemRow}>
+                        <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>Dues / Installments</Text>
+                        <Text style={[styles.receiptItemValue, { color: colors.text.primary }]}>
+                          {selectedReceipt.status === 'Success' ? '1 Month' : '0 Month (Failed)'}
+                        </Text>
+                      </View>
+                      <View style={[styles.receiptItemRow, { marginTop: Spacing[2] }]}>
+                        <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>Gold Rate (per gram)</Text>
+                        <Text style={[styles.receiptItemValue, { color: colors.text.primary }]}>₹7,200.00</Text>
+                      </View>
+                      <View style={[styles.receiptItemRow, { marginTop: Spacing[2] }]}>
+                        <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>Gold Weight Saved</Text>
+                        <Text style={[styles.receiptItemValue, { color: selectedReceipt.status === 'Success' ? Colors.gold.gold : colors.text.muted, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold }]}>
+                          {selectedReceipt.status === 'Success' ? selectedReceipt.weight : '--'}
+                        </Text>
+                      </View>
+
+                      <View style={[styles.dashedLine, { borderColor: colors.border.default, marginVertical: Spacing[3] }]} />
+
+                      <View style={styles.receiptTotalRow}>
+                        <Text style={[styles.receiptTotalLabel, { color: colors.text.primary }]}>
+                          {selectedReceipt.status === 'Success' ? 'Amount Paid' : 'Attempted Amount'}
+                        </Text>
+                        <Text style={[styles.receiptTotalValue, { color: selectedReceipt.status === 'Success' ? colors.brand.primary : Colors.semantic.error }]}>
+                          {selectedReceipt.amount}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {/* Dashed Line */}
+                    <View style={[styles.dashedLine, { borderColor: colors.border.default }]} />
+
+                    {/* Payment info */}
+                    <View style={styles.receiptItemRow}>
+                      <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>Payment Mode</Text>
+                      <Text style={[styles.receiptItemValue, { color: colors.text.primary }]}>{selectedReceipt.method}</Text>
+                    </View>
+                    <View style={[styles.receiptItemRow, { marginTop: Spacing[2] }]}>
+                      <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>Transaction Status</Text>
+                      <View style={[
+                        styles.receiptStatusBadge,
+                        { backgroundColor: selectedReceipt.status === 'Success' ? 'rgba(27, 138, 60, 0.1)' : 'rgba(201, 42, 42, 0.1)' }
+                      ]}>
+                        <MaterialCommunityIcons
+                          name={selectedReceipt.status === 'Success' ? "check-circle" : "close-circle"}
+                          size={13}
+                          color={selectedReceipt.status === 'Success' ? Colors.semantic.success : Colors.semantic.error}
+                          style={{ marginRight: 4 }}
+                        />
+                        <Text style={[
+                          styles.receiptStatusText,
+                          { color: selectedReceipt.status === 'Success' ? Colors.semantic.success : Colors.semantic.error }
+                        ]}>
+                          {selectedReceipt.status.toUpperCase()}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {/* Dashed Line */}
+                    <View style={[styles.dashedLine, { borderColor: colors.border.default }]} />
+
+                    {/* Visual Barcode */}
+                    <View style={styles.barcodeContainer}>
+                      <View style={styles.barcodeLines}>
+                        {[1, 3, 1, 2, 4, 1, 2, 3, 1, 4, 2, 1, 3, 2, 1, 4, 1, 2, 3, 1, 2, 4, 1, 2].map((w, idx) => (
+                          <View
+                            key={idx}
+                            style={{
+                              width: w,
+                              height: 36,
+                              backgroundColor: colors.text.primary,
+                              marginHorizontal: 1,
+                            }}
+                          />
+                        ))}
+                      </View>
+                      <Text style={[styles.barcodeText, { color: colors.text.secondary }]}>
+                        * {selectedReceipt.status === 'Success' ? selectedReceipt.receiptNo : selectedReceipt.id} *
+                      </Text>
+                    </View>
+
+                    <Text style={[styles.receiptFooterText, { color: colors.text.secondary }]}>
+                      {selectedReceipt.status === 'Success' ? 'Thank you for saving gold with us!' : 'Please check your account details or retry the transaction.'}
+                    </Text>
+                  </View>
+                )}
+              />
+
+              {/* Action buttons row */}
+              <View style={styles.receiptActionsRow}>
+                <TouchableOpacity
+                  style={[styles.receiptActionButton, { backgroundColor: colors.background.elevated, borderColor: colors.border.default, borderWidth: 1 }]}
+                  onPress={() => handleDownloadPDF(selectedReceipt)}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="Download Receipt PDF"
+                >
+                  <MaterialCommunityIcons name="download" size={18} color={colors.text.primary} style={{ marginRight: 6 }} />
+                  <Text style={[styles.receiptActionButtonText, { color: colors.text.primary }]}>Download</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.receiptActionButton, { backgroundColor: colors.brand.primary }]}
+                  onPress={() => handleShareReceipt(selectedReceipt)}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="Share Receipt"
+                >
+                  <MaterialCommunityIcons name="share-variant" size={18} color={Colors.neutral.white} style={{ marginRight: 6 }} />
+                  <Text style={[styles.receiptActionButtonText, { color: Colors.neutral.white }]}>Share</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Close Button */}
+              <TouchableOpacity
+                style={[styles.receiptCloseButton, { borderTopColor: colors.border.muted }]}
+                onPress={() => setSelectedReceipt(null)}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Close Receipt Details"
+              >
+                <Text style={[styles.receiptCloseButtonText, { color: colors.brand.primary }]}>Close</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </Modal>
+
+      {/* ── Toast Confirmation Banner ── */}
+      <ConfirmationModal
+        visible={isToastVisible}
+        title={toastTitle}
+        message={toastMessage}
+        confirmVariant="success"
+        iconName="check"
+        isToast
+        showConfirmButton={false}
+        onCancel={() => setIsToastVisible(false)}
       />
     </SafeAreaView>
   );
@@ -322,31 +974,10 @@ const getStyles = (colors: any) => StyleSheet.create({
   },
   container: {
     flex: 1,
+    paddingTop: Spacing[4],
   },
-  screenHeaderContainer: {
-    paddingHorizontal: Spacing[4],
-    paddingTop: Spacing[2],
-    paddingBottom: Spacing[4],
-  },
-  subHeaderTitle: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: FontSize.xs,
-    fontWeight: FontWeight.semiBold,
-    color: Colors.gold.gold,
-    textTransform: 'uppercase',
-    letterSpacing: LetterSpacing.widest,
-    marginBottom: Spacing[1.5],
-  },
-  headerTitle: {
-    fontFamily: FontFamily.displayBold,
-    fontSize: 28,
-    color: colors.text.primary,
-    marginBottom: Spacing[1.5],
-  },
-  headerSubtitle: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.sm,
-    color: colors.text.muted,
+  horizontalPager: {
+    flex: 1,
   },
   metricsContainer: {
     flexDirection: 'row',
@@ -423,38 +1054,252 @@ const getStyles = (colors: any) => StyleSheet.create({
     fontSize: FontSize.xs,
     fontWeight: FontWeight.bold,
   },
-  historySummaryBanner: {
+  receiptListContent: {
+    paddingHorizontal: Spacing[4],
+    paddingTop: Spacing[4],
+    paddingBottom: Spacing[6],
+  },
+  receiptCard: {
     flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
     borderRadius: Radius.md,
-    marginHorizontal: Spacing[4],
-    marginVertical: Spacing[4],
-    paddingVertical: Spacing[3.5],
+    padding: Spacing[4],
+    marginBottom: Spacing[3],
   },
-  historySummaryItem: {
+  receiptCardLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
     flex: 1,
+  },
+  receiptIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'rgba(201, 146, 10, 0.08)',
+    marginRight: Spacing[3.5],
   },
-  historySummaryDivider: {
-    width: 1,
-    height: '60%',
-    alignSelf: 'center',
+  receiptTextContainer: {
+    justifyContent: 'center',
   },
-  historySummaryLabel: {
+  receiptNumberText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
+    marginBottom: 2,
+  },
+  receiptDateText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.xs,
+  },
+  receiptCardRight: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    marginRight: Spacing[1.5],
+  },
+  receiptAmountText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
+    marginBottom: 2,
+  },
+  receiptWeightText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.medium,
+  },
+  receiptDetailBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: Spacing[5],
+  },
+  receiptDetailContainer: {
+    borderRadius: Radius.lg,
+    width: '100%',
+    maxWidth: 380,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 10,
+    position: 'relative',
+  },
+  cutoutLeft: {
+    position: 'absolute',
+    left: -10,
+    top: '45%',
+    marginTop: -10,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    zIndex: 10,
+  },
+  cutoutRight: {
+    position: 'absolute',
+    right: -10,
+    top: '45%',
+    marginTop: -10,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    zIndex: 10,
+  },
+  receiptScrollArea: {
+    maxHeight: '75%',
+  },
+  receiptPaper: {
+    paddingHorizontal: Spacing[5],
+    paddingTop: Spacing[6],
+    paddingBottom: Spacing[4],
+  },
+  receiptHeader: {
+    alignItems: 'center',
+    marginBottom: Spacing[1],
+  },
+  receiptStoreName: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.lg,
+    fontWeight: FontWeight.bold,
+    letterSpacing: 0.5,
+    marginBottom: 2,
+  },
+  receiptStoreSub: {
+    fontFamily: FontFamily.medium,
+    fontSize: 10,
+    fontWeight: FontWeight.medium,
+    letterSpacing: 1.2,
+  },
+  dashedLine: {
+    borderStyle: 'dashed',
+    borderWidth: 1,
+    borderRadius: 1,
+    height: 0.5,
+    width: '100%',
+    marginVertical: Spacing[4],
+  },
+  receiptMetaGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  receiptMetaCol: {
+    flex: 1,
+  },
+  receiptMetaLabel: {
     fontFamily: FontFamily.regular,
     fontSize: 10,
     textTransform: 'uppercase',
     letterSpacing: 0.3,
-    marginBottom: 2,
+    marginBottom: 4,
   },
-  historySummaryValue: {
+  receiptMetaValue: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.sm,
     fontWeight: FontWeight.bold,
   },
-  historyListContent: {
-    paddingHorizontal: Spacing[4],
-    paddingBottom: Spacing[6],
+  receiptItemsTable: {
+    width: '100%',
+  },
+  receiptItemRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  receiptItemLabel: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.sm,
+  },
+  receiptItemValue: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.medium,
+  },
+  receiptTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  receiptTotalLabel: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
+  },
+  receiptTotalValue: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.lg,
+    fontWeight: FontWeight.bold,
+  },
+  receiptStatusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(27, 138, 60, 0.1)',
+    paddingHorizontal: Spacing[2.5],
+    paddingVertical: Spacing[0.5],
+    borderRadius: Radius.full,
+  },
+  receiptStatusText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+    color: Colors.semantic.success,
+  },
+  barcodeContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: Spacing[2],
+  },
+  barcodeLines: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 36,
+  },
+  barcodeText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.xs,
+    letterSpacing: 4,
+    marginTop: 6,
+    textAlign: 'center',
+  },
+  receiptFooterText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.medium,
+    textAlign: 'center',
+    marginTop: Spacing[4],
+    fontStyle: 'italic',
+  },
+  receiptActionsRow: {
+    flexDirection: 'row',
+    gap: Spacing[3],
+    paddingHorizontal: Spacing[5],
+    marginBottom: Spacing[4],
+  },
+  receiptActionButton: {
+    flex: 1,
+    height: 44,
+    borderRadius: Radius.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  receiptActionButtonText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+  },
+  receiptCloseButton: {
+    height: 48,
+    borderTopWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  receiptCloseButtonText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
   },
 });
