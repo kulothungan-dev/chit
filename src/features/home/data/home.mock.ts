@@ -32,7 +32,7 @@ export const mockCurrentRates: CurrentRates = {
 export const mockBanners: HomeBanner[] = [
   {
     id: 'banner-1',
-    title: 'KAMATCHI GOLD & DIAMONDS',
+    title: 'GOLD & DIAMONDS',
     subtitle: 'Elegance and purity in every detail',
     backgroundColor: '#0A4C4C',
     overlayColor: 'rgba(10, 76, 76, 0.40)',

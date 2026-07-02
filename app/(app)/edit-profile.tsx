@@ -548,20 +548,17 @@ export default function EditProfileScreen() {
                   style={[
                     styles.textInput,
                     {
-                      backgroundColor: colors.background.elevated,
-                      borderColor: errors.phone ? colors.text.negative : colors.border.default,
-                      color: colors.text.primary,
+                      backgroundColor: colors.background.muted,
+                      borderColor: colors.border.default,
+                      color: colors.text.secondary,
                       flex: 1,
+                      opacity: 0.8,
                     },
                   ]}
                   placeholder="e.g. 98765 43210"
                   placeholderTextColor={colors.text.muted}
                   value={phoneLocal}
-                  onChangeText={(val) => {
-                    const clean = val.replace(/[^0-9]/g, '');
-                    const max = phoneCountryCode === '+91' ? 10 : 14;
-                    setPhoneLocal(clean.slice(0, max));
-                  }}
+                  editable={false}
                   keyboardType="phone-pad"
                   autoCorrect={false}
                   maxLength={phoneCountryCode === '+91' ? 10 : 14}
@@ -902,7 +899,7 @@ export default function EditProfileScreen() {
         onClose={() => setIsDobPickerVisible(false)}
         onChange={setDob}
         title="Select Date of Birth"
-        maxYear={new Date().getFullYear()}
+        disableFutureDates={true}
       />
 
       <CalendarPicker
@@ -911,6 +908,7 @@ export default function EditProfileScreen() {
         onClose={() => setIsAnniversaryPickerVisible(false)}
         onChange={setAnniversaryDate}
         title="Select Anniversary Date"
+        disableFutureDates={true}
       />
       <ConfirmationModal
         visible={isDiscardModalVisible}

@@ -19,7 +19,6 @@ import type { TransactionItem } from '@/components/ui';
 import { SchemeCard } from '@/features/schemes/components/SchemeCard';
 
 // ── Mock Data ─────────────────────────────────────────────────────────────────
-import { mockSchemes } from '@/features/schemes/data/schemes.mock';
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useUIStore } from '@/stores/uiStore';
@@ -97,11 +96,6 @@ export default function MySchemesScreen() {
   const [activeTab, setActiveTab] = useState<TabKey>('ACTIVE');
   const horizontalFlatListRef = useRef<FlatList>(null);
 
-  const tabs = useMemo(() => [
-    { key: 'ACTIVE' as TabKey, label: t('activeSchemes') },
-    { key: 'COMPLETED' as TabKey, label: t('completed') },
-  ], [t]);
-
   // User info
   const { user } = useAuthStore();
 
@@ -128,6 +122,7 @@ export default function MySchemesScreen() {
 
   // Scheme payment overrides from the store (incremented on each successful Pay)
   const payments = useSchemeStore((state) => state.payments);
+  const schemes = useSchemeStore((state) => state.schemes);
 
   /**
    * Derive effective scheme list:
@@ -135,7 +130,7 @@ export default function MySchemesScreen() {
    * - Promote ACTIVE schemes where all dues are now paid to COMPLETED
    */
   const resolvedSchemes = useMemo<Scheme[]>(() => {
-    return mockSchemes.map((scheme) => {
+    return schemes.map((scheme) => {
       const additionalPaid = payments[scheme.schemeId]?.additionalPaid ?? 0;
       const effectiveMonthsCompleted = scheme.monthsCompleted + additionalPaid;
       
@@ -157,7 +152,15 @@ export default function MySchemesScreen() {
       }
       return updatedScheme;
     });
-  }, [payments]);
+  }, [payments, schemes]);
+
+  const activeCount = useMemo(() => resolvedSchemes.filter(s => s.status === SchemeStatus.ACTIVE).length, [resolvedSchemes]);
+  const completedCount = useMemo(() => resolvedSchemes.filter(s => s.status === SchemeStatus.COMPLETED).length, [resolvedSchemes]);
+
+  const tabs = useMemo(() => [
+    { key: 'ACTIVE' as TabKey, label: `${t('activeSchemes')} (${activeCount})` },
+    { key: 'COMPLETED' as TabKey, label: `${t('completed')} (${completedCount})` },
+  ], [t, activeCount, completedCount]);
 
   const totalSchemes = resolvedSchemes.length;
   const totalInvested = resolvedSchemes.reduce((sum, s) => sum + s.totalSavedAmount, 0);
@@ -214,27 +217,17 @@ export default function MySchemesScreen() {
       });
     }
 
-    const baselineTxns = DUMMY_LEDGER.map((t) => {
-      const receiptNo = `REC-${t.id.replace('TXN-', '')}`;
-      return {
-        ...t,
-        scheme: selectedSchemeForReceipts.name,
-        amount: `₹${selectedSchemeForReceipts.monthlyInstalment.toLocaleString('en-IN')}`,
-        weight: `${(selectedSchemeForReceipts.monthlyInstalment / 7200).toFixed(3)} g`,
-        receiptNo: t.status === 'Success' ? receiptNo : undefined,
-      };
-    });
-
     const parseTxnDate = (dateStr: string) => {
       const cleaned = dateStr.replace(/,/g, '');
       const parsed = Date.parse(cleaned);
       return isNaN(parsed) ? 0 : parsed;
     };
 
-    const combined = [...newTxns, ...baselineTxns];
+    const combined = [...newTxns];
     combined.sort((a, b) => parseTxnDate(b.date) - parseTxnDate(a.date));
 
-    return combined;
+    // Only return successful payments/receipts that have actually been made
+    return combined.filter((t) => t.status === 'Success');
   }, [payments, selectedSchemeForReceipts]);
 
   // ── Handlers ──────────────────────────────────────────────────────────────
@@ -744,7 +737,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
               showsVerticalScrollIndicator={false}
               ListEmptyComponent={
                 <EmptyState
-                  title="No Receipts Found"
+                  title="No records found"
                   description="There are no successful payments/receipts available for this scheme."
                   icon="receipt"
                 />

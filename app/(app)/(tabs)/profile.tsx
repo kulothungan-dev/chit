@@ -48,7 +48,6 @@ import { useUIStore } from '@/stores/uiStore';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/utils/i18n';
 import { useSchemeStore } from '@/stores/schemeStore';
-import { mockSchemes } from '@/features/schemes/data/schemes.mock';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius, Layout } from '@/constants';
@@ -126,13 +125,14 @@ export default function ProfileScreen() {
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionItem | null>(null);
 
   const payments = useSchemeStore((state) => state.payments);
+  const schemes = useSchemeStore((state) => state.schemes);
 
   const resolvedTransactions = useMemo<TransactionItem[]>(() => {
     const generatedTxns: TransactionItem[] = [];
     
     Object.entries(payments).forEach(([schemeId, paymentEntry]) => {
       const attempts = paymentEntry.attempts ?? [];
-      const matchingScheme = mockSchemes.find(s => s.schemeId === schemeId);
+      const matchingScheme = schemes.find(s => s.schemeId === schemeId);
       const schemeName = matchingScheme ? matchingScheme.name : 'Gold Scheme';
       const instalment = matchingScheme ? matchingScheme.monthlyInstalment : 5000;
       
@@ -184,7 +184,7 @@ export default function ProfileScreen() {
     combined.sort((a, b) => parseTxnDate(b.date) - parseTxnDate(a.date));
 
     return combined;
-  }, [payments]);
+  }, [payments, schemes]);
 
   const totalPaidSum = useMemo(() => {
     return resolvedTransactions

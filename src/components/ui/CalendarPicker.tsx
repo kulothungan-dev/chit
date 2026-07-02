@@ -37,6 +37,7 @@ interface CalendarPickerProps {
   title?: string;
   minYear?: number;
   maxYear?: number;
+  disableFutureDates?: boolean;
 }
 
 export const CalendarPicker: React.FC<CalendarPickerProps> = ({
@@ -47,6 +48,7 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({
   title = 'Select Date',
   minYear = 1930,
   maxYear = new Date().getFullYear() + 10,
+  disableFutureDates = false,
 }) => {
   const { colors, isDark } = useTheme();
   const styles = getStyles(colors, isDark);
@@ -79,8 +81,13 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({
   // Reset internal states on open
   useEffect(() => {
     if (visible) {
+      const todayYear = new Date().getFullYear();
+      let yearToSet = initialDate.year;
+      if (disableFutureDates && yearToSet > todayYear) {
+        yearToSet = todayYear;
+      }
       setCurrentMonth(initialDate.month);
-      setCurrentYear(initialDate.year);
+      setCurrentYear(yearToSet);
       if (value) {
         setSelectedDate(initialDate);
       } else {
@@ -88,7 +95,7 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({
       }
       setViewMode('calendar');
     }
-  }, [visible, value, initialDate]);
+  }, [visible, value, initialDate, disableFutureDates]);
 
   // Compute days grid
   const daysGrid = useMemo(() => {
@@ -110,11 +117,12 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({
   // Year list options
   const yearsList = useMemo(() => {
     const list = [];
-    for (let y = maxYear; y >= minYear; y--) {
+    const absoluteMaxYear = disableFutureDates ? new Date().getFullYear() : maxYear;
+    for (let y = absoluteMaxYear; y >= minYear; y--) {
       list.push(y);
     }
     return list;
-  }, [minYear, maxYear]);
+  }, [minYear, maxYear, disableFutureDates]);
 
   const handlePrevMonth = () => {
     if (currentMonth === 0) {
@@ -133,6 +141,14 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({
       setCurrentMonth((prev) => prev + 1);
     }
   };
+
+  const isNextMonthFuture = useMemo(() => {
+    if (!disableFutureDates) return false;
+    const today = new Date();
+    if (currentYear > today.getFullYear()) return true;
+    if (currentYear === today.getFullYear() && currentMonth >= today.getMonth()) return true;
+    return false;
+  }, [currentYear, currentMonth, disableFutureDates]);
 
   const handleDaySelect = (day: number) => {
     setSelectedDate({ year: currentYear, month: currentMonth, day });
@@ -187,8 +203,8 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({
 
                 <TouchableOpacity
                   onPress={handleNextMonth}
-                  disabled={viewMode !== 'calendar'}
-                  style={viewMode !== 'calendar' && styles.disabledNavBtn}
+                  disabled={viewMode !== 'calendar' || isNextMonthFuture}
+                  style={(viewMode !== 'calendar' || isNextMonthFuture) && styles.disabledNavBtn}
                 >
                   <MaterialCommunityIcons name="chevron-right" size={24} color={colors.text.primary} />
                 </TouchableOpacity>
@@ -228,13 +244,23 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({
                           new Date().getMonth() === currentMonth &&
                           new Date().getDate() === item;
 
+                        const isFuture = (() => {
+                          if (!disableFutureDates) return false;
+                          const cellDate = new Date(currentYear, currentMonth, item);
+                          const today = new Date();
+                          today.setHours(23, 59, 59, 999);
+                          return cellDate > today;
+                        })();
+
                         return (
                           <TouchableOpacity
                             onPress={() => handleDaySelect(item)}
+                            disabled={isFuture}
                             style={[
                               styles.dayCell,
                               isSelected && styles.dayCellSelected,
                               !isSelected && isToday && styles.dayCellToday,
+                              isFuture && styles.dayCellDisabled,
                             ]}
                           >
                             <Text
@@ -242,6 +268,7 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({
                                 styles.dayText,
                                 isSelected && styles.dayTextSelected,
                                 !isSelected && isToday && styles.dayTextToday,
+                                isFuture && styles.dayTextDisabled,
                               ]}
                             >
                               {item}
@@ -260,15 +287,25 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({
                     numColumns={3}
                     renderItem={({ item, index }) => {
                       const isCurrent = currentMonth === index;
+                      const isFutureMonth = disableFutureDates && currentYear === new Date().getFullYear() && index > new Date().getMonth();
                       return (
                         <TouchableOpacity
-                          style={[styles.monthSelectorBtn, isCurrent && styles.activeSelectorBtn]}
+                          style={[
+                            styles.monthSelectorBtn, 
+                            isCurrent && styles.activeSelectorBtn,
+                            isFutureMonth && styles.disabledSelectorBtn
+                          ]}
+                          disabled={isFutureMonth}
                           onPress={() => {
                             setCurrentMonth(index);
                             setViewMode('calendar');
                           }}
                         >
-                          <Text style={[styles.selectorBtnText, isCurrent && styles.activeSelectorBtnText]}>
+                          <Text style={[
+                            styles.selectorBtnText, 
+                            isCurrent && styles.activeSelectorBtnText,
+                            isFutureMonth && styles.disabledSelectorBtnText
+                          ]}>
                             {item.slice(0, 3)}
                           </Text>
                         </TouchableOpacity>
@@ -501,6 +538,20 @@ const getStyles = (colors: any, isDark: boolean) =>
       fontSize: FontSize.sm,
       fontWeight: FontWeight.bold,
       color: colors.text.onBrand,
+    },
+    dayCellDisabled: {
+      opacity: 0.25,
+    },
+    dayTextDisabled: {
+      color: colors.text.muted,
+      textDecorationLine: 'line-through',
+    },
+    disabledSelectorBtn: {
+      opacity: 0.25,
+    },
+    disabledSelectorBtnText: {
+      color: colors.text.muted,
+      textDecorationLine: 'line-through',
     },
   });
 

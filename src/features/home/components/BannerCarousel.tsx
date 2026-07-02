@@ -54,20 +54,26 @@ const BannerSlide = memo<BannerSlideProps>(({ item, width }) => (
     <View style={styles.decorCircleSm} />
 
     {/* Content */}
-    <View style={styles.slideContent}>
-      <View style={styles.goldAccentLine} />
-      <Text style={styles.slideTitle} numberOfLines={1}>
-        {item.title}
-      </Text>
-      <Text style={styles.slideSubtitle} numberOfLines={2}>
-        {item.subtitle}
-      </Text>
+    {!!(item.title || item.subtitle) && (
+      <View style={styles.slideContent}>
+        {!!item.title && <View style={styles.goldAccentLine} />}
+        {!!item.title && (
+          <Text style={styles.slideTitle} numberOfLines={1}>
+            {item.title}
+          </Text>
+        )}
+        {!!item.subtitle && (
+          <Text style={styles.slideSubtitle} numberOfLines={2}>
+            {item.subtitle}
+          </Text>
+        )}
 
-      {/* Premium Shop Now Button */}
-      <View style={styles.shopNowButton}>
-        <Text style={styles.shopNowText}>Shop Now</Text>
+        {/* Premium Shop Now Button */}
+        <View style={styles.shopNowButton}>
+          <Text style={styles.shopNowText}>Shop Now</Text>
+        </View>
       </View>
-    </View>
+    )}
   </View>
 ));
 BannerSlide.displayName = 'BannerSlide';

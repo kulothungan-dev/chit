@@ -14,6 +14,8 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { zustandAsyncStorage } from '../utils/storage';
+import { Scheme } from '@/types';
+import { mockSchemes } from '@/features/schemes/data/schemes.mock';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -41,6 +43,10 @@ export interface SchemePaymentEntry {
 }
 
 export interface SchemeStoreState {
+  /** List of enrolled schemes */
+  schemes: Scheme[];
+  /** Action to add a newly joined scheme */
+  addScheme: (scheme: Scheme) => void;
   /** Map from schemeId → payment entry */
   payments: Record<string, SchemePaymentEntry>;
   /**
@@ -63,6 +69,11 @@ export interface SchemeStoreState {
 export const useSchemeStore = create<SchemeStoreState>()(
   persist(
     (set, get) => ({
+      schemes: mockSchemes,
+      addScheme: (scheme: Scheme) =>
+        set((state) => ({
+          schemes: [...state.schemes, scheme],
+        })),
       payments: {},
 
       recordPayment: (schemeId: string) => {
@@ -124,7 +135,7 @@ export const useSchemeStore = create<SchemeStoreState>()(
         return get().payments[schemeId]?.additionalPaid ?? 0;
       },
 
-      resetPayments: () => set({ payments: {} }),
+      resetPayments: () => set({ payments: {}, schemes: mockSchemes }),
     }),
     {
       name: 'ags-scheme-payments',
