@@ -21,13 +21,14 @@ interface RateHistoryRowProps {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatDate(isoString: string): string {
+  if (!isoString) return '—';
   try {
-    const d = new Date(isoString);
-    return d.toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
+    const datePart = isoString.split('T')[0];
+    const [year, monthStr, dayStr] = datePart.split('-');
+    const day = dayStr.padStart(2, '0');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = months[parseInt(monthStr, 10) - 1] ?? '';
+    return `${day} ${month} ${year}`;
   } catch {
     return '—';
   }

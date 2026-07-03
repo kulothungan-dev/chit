@@ -86,7 +86,7 @@ export const mockSchemeCategories: SchemeCategory[] = [
 export const mockCertification: CertificationInfo = {
   title: '100% Certified Jewellery',
   description:
-    'Every piece you get is checked for quality and authenticity by the Bureau.',
+    'Every piece you get is fully checked for quality and authenticity by the Bureau of Indian Standards (BIS).',
   badgeText: 'BIS Hallmarked',
 };
 

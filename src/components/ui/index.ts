@@ -56,3 +56,10 @@ export type { TransactionCardProps, TransactionItem } from './TransactionCard';
 
 export { TransactionDetailModal } from './TransactionDetailModal';
 export type { TransactionDetailModalProps } from './TransactionDetailModal';
+
+export { BISBadge } from './BISBadge';
+export type { BISBadgeProps } from './BISBadge';
+
+export { ConfirmPaymentWidget } from './ConfirmPaymentWidget';
+export type { ConfirmPaymentWidgetProps } from './ConfirmPaymentWidget';
+

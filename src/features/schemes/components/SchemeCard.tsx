@@ -76,7 +76,6 @@ export const SchemeCard = memo<SchemeCardProps>(({
 
   const fields = [
     { label: 'Amount', value: formatCurrency(scheme.monthlyInstalment) },
-    { label: 'Last Paid Date', value: formatDate(scheme.lastPaidAt) },
     { label: 'Chit Type', value: scheme.type === SchemeType.FLEXI_GOLD ? 'DAILY' : 'MONTHLY' },
     { label: 'Chit Name', value: scheme.name.toUpperCase() },
     {
@@ -99,8 +98,6 @@ export const SchemeCard = memo<SchemeCardProps>(({
     const benefitOnMaturity = scheme.totalWeightSaved * 0.027;
 
     fields.push(
-      { label: 'Next Due On', value: formatDate(scheme.nextDueDate) },
-      { label: 'Maturity Date', value: formatDate(scheme.maturityDate) },
       { label: 'Saved Weight', value: scheme.totalWeightSaved.toFixed(3) },
       { label: 'Benefit On Maturity', value: benefitOnMaturity.toFixed(3) },
       { label: 'Average Rate', value: formatCurrency(averageRate) }

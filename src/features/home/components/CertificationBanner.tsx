@@ -2,22 +2,20 @@
  * AGS Thangamaligai — Home Component: CertificationBanner
  *
  * "100% Certified Jewellery" promotional strip at the bottom
- * of the Home screen with a BIS/Bureau verification badge and
- * a floating '+' action button.
+ * of the Home screen with a custom BIS Hallmarked badge and
+ * optional action button.
  */
 
 import React, { memo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Card, BISBadge } from '@/components/ui';
 import {
   Colors,
   FontFamily,
-  FontSize,
-  FontWeight,
   Radius,
   Spacing,
-} from '../../../constants';
+} from '@/constants';
 import { useTheme } from '@/hooks/useTheme';
 import type { CertificationInfo } from '../types/home.types';
 
@@ -34,89 +32,72 @@ export const CertificationBanner = memo<CertificationBannerProps>(({
   data,
   onAddPress,
 }) => {
-  const { colors } = useTheme();
-  const styles = getStyles(colors);
+  const { colors, isDark } = useTheme();
+  const styles = getStyles(colors, isDark);
+
   return (
-    <View style={styles.container}>
-      {/* Left: Verification icon box */}
-      <View style={styles.iconBox}>
-        <MaterialCommunityIcons
-          name="certificate"
-          size={28}
-          color={colors.gold?.gold || Colors.gold.gold}
-        />
+    <Card
+      variant="flat"
+      bordered
+      padded={false}
+      elevated={false}
+      style={styles.container}
+    >
+      {/* Left: Reusable BIS Hallmarked badge */}
+      <BISBadge logoSize={38} />
+
+      {/* Center: Text Block */}
+      <View style={styles.textBlock}>
+        <Text style={styles.title} numberOfLines={1}>
+          {data.title}
+        </Text>
+        <Text style={styles.description}>
+          {data.description}
+        </Text>
       </View>
 
-    {/* Center: Text */}
-    <View style={styles.textBlock}>
-      <Text style={styles.title} numberOfLines={1}>
-        {data.title}
-      </Text>
-      <Text style={styles.description} numberOfLines={2}>
-        {data.description}
-      </Text>
-    </View>
-
-    {/* Right: Add (+) FAB */}
-    {onAddPress && (
-      <TouchableOpacity
-        onPress={onAddPress}
-        style={styles.fab}
-        accessibilityLabel="Add jewellery"
-        accessibilityRole="button"
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      >
-        <MaterialIcons name="add" size={22} color={Colors.neutral.white} />
-      </TouchableOpacity>
-    )}
-  </View>
-);
+      {/* Right: Add (+) FAB */}
+      {onAddPress && (
+        <TouchableOpacity
+          onPress={onAddPress}
+          style={styles.fab}
+          accessibilityLabel="Add jewellery"
+          accessibilityRole="button"
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <MaterialIcons name="add" size={22} color={Colors.neutral.white} />
+        </TouchableOpacity>
+      )}
+    </Card>
+  );
 });
 
 CertificationBanner.displayName = 'CertificationBanner';
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const getStyles = (colors: any) => StyleSheet.create({
+const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.background.card,
-    borderRadius: Radius.lg,
-    padding: Spacing[3],
-    gap: Spacing[3],
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
-    borderWidth: 1,
-    borderColor: colors.gold?.goldBorder || Colors.gold.goldBorder,
-  },
-  iconBox: {
-    width: 52,
-    height: 52,
-    borderRadius: Radius.md,
-    backgroundColor: colors.gold?.goldSurface || Colors.gold.goldSurface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
+    backgroundColor: isDark ? '#2D2D2D' : '#E5E5E5',
+    padding: Spacing[4],
+    gap: Spacing[4],
   },
   textBlock: {
     flex: 1,
+    gap: 4,
   },
   title: {
     fontFamily: FontFamily.bold,
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.bold,
+    fontSize: 16,
     color: colors.text.primary,
-    marginBottom: 3,
   },
   description: {
     fontFamily: FontFamily.regular,
-    fontSize: FontSize.xs,
+    fontSize: 12,
     color: colors.text.secondary,
-    lineHeight: 16,
+    lineHeight: 17,
   },
   fab: {
     width: 36,

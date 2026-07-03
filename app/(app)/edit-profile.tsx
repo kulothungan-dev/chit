@@ -224,15 +224,15 @@ export default function EditProfileScreen() {
   const { colors, isDark } = useTheme();
   const { step: stepParam } = useLocalSearchParams<{ step?: string }>();
 
-  // Wizard state: 1 (Basic), 2 (KYC), 3 (Nominee), 4 (Bank)
-  const initialStep = Math.min(4, Math.max(1, parseInt(stepParam ?? '1', 10) || 1));
+  // Wizard state: 1 (Basic), 2 (KYC), 3 (Nominee)
+  const initialStep = Math.min(3, Math.max(1, parseInt(stepParam ?? '1', 10) || 1));
   const [step, setStep] = useState(initialStep);
   const [isDiscardModalVisible, setIsDiscardModalVisible] = useState(false);
 
   // Jump to step when deep-linked with ?step=N
   useEffect(() => {
     if (stepParam) {
-      const parsed = Math.min(4, Math.max(1, parseInt(stepParam, 10) || 1));
+      const parsed = Math.min(3, Math.max(1, parseInt(stepParam, 10) || 1));
       setStep(parsed);
     }
   }, [stepParam]);
@@ -358,22 +358,6 @@ export default function EditProfileScreen() {
           }
         }
       }
-    } else if (currentStep === 4) {
-      if (!bankHolderName.trim()) newErrors.bankHolderName = 'Account Holder Name is required';
-      if (!bankAccountNumber.trim()) {
-        newErrors.bankAccountNumber = 'Account Number is required';
-      }
-      if (!confirmBankAccountNumber.trim()) {
-        newErrors.confirmBankAccountNumber = 'Confirm Account Number is required';
-      } else if (bankAccountNumber.trim() !== confirmBankAccountNumber.trim()) {
-        newErrors.confirmBankAccountNumber = 'Bank Account Numbers do not match';
-      }
-      if (!bankIfscCode.trim()) {
-        newErrors.bankIfscCode = 'IFSC Code is required';
-      } else if (bankIfscCode.trim().length !== 11) {
-        newErrors.bankIfscCode = 'IFSC Code must be exactly 11 characters';
-      }
-      if (!bankName.trim()) newErrors.bankName = 'Bank Name is required';
     }
 
     setErrors(newErrors);
@@ -382,7 +366,7 @@ export default function EditProfileScreen() {
 
   const handleNext = () => {
     if (validateStep(step)) {
-      if (step < 4) {
+      if (step < 3) {
         setStep(step + 1);
       } else {
         // Complete wizard: Save to Zustand store
@@ -401,11 +385,6 @@ export default function EditProfileScreen() {
           nomineeName,
           nomineeRelationship,
           nomineePhone: `${nomineePhoneCountryCode} ${nomineePhoneLocal.trim()}`,
-          bankHolderName,
-          bankAccountNumber,
-          bankIfscCode: bankIfscCode.trim().toUpperCase(),
-          bankName,
-          bankBranch,
         });
         // Navigate immediately — toast will show on the profile screen
         router.replace('/profile?updated=1' as any);
@@ -438,7 +417,6 @@ export default function EditProfileScreen() {
       { id: 1, label: 'Basic' },
       { id: 2, label: 'KYC' },
       { id: 3, label: 'Nominee' },
-      { id: 4, label: 'Bank' },
     ];
 
     return (
@@ -774,76 +752,6 @@ export default function EditProfileScreen() {
           </Card>
         );
 
-      case 4:
-        return (
-          <Card variant="default" style={StyleSheet.flatten([styles.card, { borderColor: colors.border.muted }])}>
-            <Text style={[styles.sectionHeading, { color: colors.text.primary }]}>Bank Details</Text>
-            <Text style={[styles.sectionSubheading, { color: colors.text.secondary }]}>
-              Fill in your bank credentials for payout procedures.
-            </Text>
-
-            <FormInput
-              label="Account Holder Name"
-              placeholder="Name as in Bank Account"
-              value={bankHolderName}
-              onChangeText={setBankHolderName}
-              error={errors.bankHolderName}
-              autoCapitalize="words"
-              required
-            />
-
-            <FormInput
-              label="Bank Name"
-              placeholder="e.g. State Bank of India"
-              value={bankName}
-              onChangeText={setBankName}
-              error={errors.bankName}
-              autoCapitalize="words"
-              required
-            />
-
-            <FormInput
-              label="Bank Branch Name"
-              placeholder="e.g. T. Nagar Branch"
-              value={bankBranch}
-              onChangeText={setBankBranch}
-              error={errors.bankBranch}
-              autoCapitalize="words"
-            />
-
-            <FormInput
-              label="Bank Account Number"
-              placeholder="Account Number"
-              value={bankAccountNumber}
-              onChangeText={(txt) => setBankAccountNumber(txt.replace(/[^0-9]/g, ''))}
-              error={errors.bankAccountNumber}
-              keyboardType="number-pad"
-              required
-            />
-
-            <FormInput
-              label="Confirm Bank Account Number"
-              placeholder="Confirm Account Number"
-              value={confirmBankAccountNumber}
-              onChangeText={(txt) => setConfirmBankAccountNumber(txt.replace(/[^0-9]/g, ''))}
-              error={errors.confirmBankAccountNumber}
-              keyboardType="number-pad"
-              required
-            />
-
-            <FormInput
-              label="IFSC Code"
-              placeholder="e.g. SBIN0001234"
-              value={bankIfscCode}
-              onChangeText={setBankIfscCode}
-              error={errors.bankIfscCode}
-              autoCapitalize="characters"
-              maxLength={11}
-              required
-            />
-          </Card>
-        );
-
     }
   };
 
@@ -851,7 +759,7 @@ export default function EditProfileScreen() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background.app }]} edges={['left', 'right']}>
       {/* Header */}
       <AppHeader
-        title={`Edit Profile (Step ${step}/4)`}
+        title={`Edit Profile (Step ${step}/3)`}
         variant="brand"
         showBack={true}
         onBackPress={() => setIsDiscardModalVisible(true)}
@@ -885,7 +793,7 @@ export default function EditProfileScreen() {
           </TouchableOpacity>
 
           <PrimaryButton
-            label={step === 4 ? 'Finish' : 'Next'}
+            label={step === 3 ? 'Finish' : 'Next'}
             variant="primary"
             onPress={handleNext}
             style={styles.nextBtn}

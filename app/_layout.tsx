@@ -37,21 +37,41 @@ const queryClient = new QueryClient({
 
 function AuthProtectedRoot() {
   const token = useAuthStore((state) => state.token);
+  const isOnboardingCompleted = useAuthStore((state) => state.isOnboardingCompleted);
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
     const inAuthGroup = segments[0] === '(auth)';
     const isPublicStatic = segments[0] === 'static';
+    const isOnboarding = segments[0] === 'onboarding';
 
-    if (!token && !inAuthGroup && !isPublicStatic) {
-      // User is not authenticated and trying to access app screens -> redirect to login
-      router.replace('/(auth)/login');
-    } else if (token && inAuthGroup) {
-      // User is authenticated and trying to access login -> redirect to app dashboard
-      router.replace('/(app)/(tabs)');
-    }
-  }, [token, segments]);
+    // Delay redirection to next tick to ensure navigation context is fully mounted/ready
+    const timer = setTimeout(() => {
+      if (!isOnboardingCompleted) {
+        if (!isOnboarding) {
+          router.replace('/onboarding');
+        }
+      } else {
+        // Onboarding is completed
+        if (isOnboarding) {
+          if (token) {
+            router.replace('/(app)/(tabs)');
+          } else {
+            router.replace('/(auth)/login');
+          }
+        } else if (!token && !inAuthGroup && !isPublicStatic) {
+          // User is not authenticated and trying to access app screens -> redirect to login
+          router.replace('/(auth)/login');
+        } else if (token && inAuthGroup) {
+          // User is authenticated and trying to access login -> redirect to app dashboard
+          router.replace('/(app)/(tabs)');
+        }
+      }
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, [token, isOnboardingCompleted, segments]);
 
   return <Stack screenOptions={{ headerShown: false }} />;
 }

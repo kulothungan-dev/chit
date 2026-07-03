@@ -1,14 +1,28 @@
 /**
  * AGS Thangamaligai — Store: Scheme Payment State (Zustand)
  *
- * Tracks in-app payment records for enrolled schemes.
- * When a payment is confirmed on the Pay screen, `recordPayment` is called
- * with the scheme's display ID (e.g. "DIGI-50"), incrementing its
- * `monthsCompleted` count by 1.
+ * ─── Single source of truth for: ────────────────────────────────────────────
+ *  • schemes[]             — enrolled scheme list
+ *  • payments{}            — per-scheme payment ledger
+ *    ├ additionalPaid      — successful payment count (paidCount)
+ *    ├ attempts[]          — full transaction history (receipts)
+ *    └ paymentTimes[]      — IST timestamps of successful payments
  *
- * The schemes screen reads this store inside `resolvedSchemes` to derive
- * the live payment progress and automatically promote fully-paid ACTIVE
- * schemes to COMPLETED status.
+ * ─── Global update flow: ────────────────────────────────────────────────────
+ *  Any screen that processes a payment calls:
+ *    recordPaymentAttempt(schemeId, status, amount, method, goldRatePerGram?, idempotencyKey?)
+ *
+ *  Zustand notifies all subscribers immediately → all screens re-render
+ *  without any manual refresh.
+ *
+ * ─── Idempotency: ───────────────────────────────────────────────────────────
+ *  Pass a unique `idempotencyKey` (e.g. a transactionId from the gateway).
+ *  Duplicate keys are silently ignored, preventing double-counting.
+ *
+ * ─── Accuracy: ──────────────────────────────────────────────────────────────
+ *  Each transaction stores the goldRatePerGram at time of payment so that
+ *  weight calculations (totalWeightSaved) are exact for that instalment.
+ *  resolvedSchemes in schemes.tsx sums per-payment weight for accuracy.
  */
 
 import { create } from 'zustand';
@@ -21,47 +35,100 @@ import { mockSchemes } from '@/features/schemes/data/schemes.mock';
 
 export interface SchemeTransaction {
   id: string;
+  /** Idempotency key — duplicate keys are rejected */
+  idempotencyKey?: string;
   status: 'Success' | 'Failed';
   date: string;
+  /** Formatted amount string e.g. "₹5,000" */
   amount: string;
+  /** Raw amount in ₹ for calculations */
+  amountRaw: number;
+  /** Gold weight credited, formatted e.g. "0.361 g" */
   weight: string;
+  /** Raw weight in grams for calculations */
+  weightRaw: number;
+  /** Board rate (₹/gram) applied at this payment */
+  goldRatePerGram: number;
   method: string;
   receiptNo?: string;
 }
 
 /**
- * Per-scheme override: how many additional months/dues have been paid
- * in-app since the mock data baseline, and detailed history of payment attempts.
+ * Per-scheme override: payment ledger tracked in-app.
+ * additionalPaid = paidCount since mock baseline.
+ * dueCount is derived: scheme.totalMonths - scheme.monthsCompleted - additionalPaid.
  */
 export interface SchemePaymentEntry {
-  /** Total additional dues paid via the in-app Pay screen */
+  /** Number of successful payments recorded in-app (paidCount) */
   additionalPaid: number;
-  /** Timestamps for when each payment was made */
+  /** IST-formatted timestamps of each successful payment */
   paymentTimes?: string[];
-  /** Detailed payment attempt history (both success and failed) */
+  /** Full transaction history (success + failed) */
   attempts?: SchemeTransaction[];
+  /** Set of idempotency keys already processed — prevents duplicates */
+  processedKeys?: string[];
 }
 
 export interface SchemeStoreState {
-  /** List of enrolled schemes */
+  /** Enrolled schemes — source of truth */
   schemes: Scheme[];
-  /** Action to add a newly joined scheme */
+  /** Add a newly joined scheme (called from investment.tsx) */
   addScheme: (scheme: Scheme) => void;
-  /** Map from schemeId → payment entry */
+
+  /** Map from schemeId → payment ledger */
   payments: Record<string, SchemePaymentEntry>;
+
   /**
-   * Call this after a successful payment on the Pay screen.
-   * Increments the in-app paid count for the given schemeId by 1.
+   * Record a payment attempt with full details.
+   *
+   * @param schemeId        Global scheme ID (e.g. "AGS-2026-1234")
+   * @param status          'Success' | 'Failed'
+   * @param amount          Instalment amount in ₹
+   * @param method          Payment method label e.g. "UPI"
+   * @param goldRatePerGram Live board rate at time of payment (₹/gram).
+   *                        Falls back to 7200 if omitted (legacy compat).
+   * @param idempotencyKey  Optional unique key to prevent double-processing.
    */
-  recordPayment: (schemeId: string) => void;
+  recordPaymentAttempt: (
+    schemeId: string,
+    status: 'Success' | 'Failed',
+    amount: number,
+    method: string,
+    goldRatePerGram?: number,
+    idempotencyKey?: string,
+  ) => void;
+
   /**
-   * Record a payment attempt (either Success or Failed) with precise details.
+   * Simple success-only wrapper (used by legacy/simple callers).
+   * Internally calls recordPaymentAttempt with 'Success'.
    */
-  recordPaymentAttempt: (schemeId: string, status: 'Success' | 'Failed', amount: number, method: string) => void;
-  /** Returns how many additional dues have been paid for a scheme */
+  recordPayment: (schemeId: string, amount?: number, goldRatePerGram?: number) => void;
+
+  /** How many additional in-app payments have been made for this scheme */
   getAdditionalPaid: (schemeId: string) => number;
-  /** Resets all in-app payment records (e.g. on logout) */
+
+  /** Reset all payment records (e.g. on logout) */
   resetPayments: () => void;
+}
+
+// ─── IST timestamp helper ─────────────────────────────────────────────────────
+
+function formatISTDateTime(): string {
+  const now = new Date();
+  const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+  const ist = new Date(utc + 3600000 * 5.5);
+
+  const dd = String(ist.getDate()).padStart(2, '0');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const mm = months[ist.getMonth()];
+  const yyyy = ist.getFullYear();
+
+  let hh = ist.getHours();
+  const ampm = hh >= 12 ? 'PM' : 'AM';
+  hh = hh % 12 || 12;
+  const min = String(ist.getMinutes()).padStart(2, '0');
+
+  return `${dd} ${mm} ${yyyy}, ${String(hh).padStart(2, '0')}:${min} ${ampm}`;
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -69,55 +136,69 @@ export interface SchemeStoreState {
 export const useSchemeStore = create<SchemeStoreState>()(
   persist(
     (set, get) => ({
-      schemes: mockSchemes,
+      schemes: [],
+
       addScheme: (scheme: Scheme) =>
-        set((state) => ({
-          schemes: [...state.schemes, scheme],
-        })),
+        set((state) => ({ schemes: [...state.schemes, scheme] })),
+
       payments: {},
 
-      recordPayment: (schemeId: string) => {
-        get().recordPaymentAttempt(schemeId, 'Success', 5000, 'UPI (GPay)');
-      },
-
-      recordPaymentAttempt: (schemeId: string, status: 'Success' | 'Failed', amount: number, method: string) =>
+      recordPaymentAttempt: (
+        schemeId,
+        status,
+        amount,
+        method,
+        goldRatePerGram = 7200,
+        idempotencyKey,
+      ) =>
         set((state) => {
-          const existing = state.payments[schemeId] ?? { additionalPaid: 0, paymentTimes: [], attempts: [] };
-          
-          const now = new Date();
-          const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-          const istTime = new Date(utc + (3600000 * 5.5));
-          
-          const day = String(istTime.getDate()).padStart(2, '0');
-          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-          const month = months[istTime.getMonth()];
-          const year = istTime.getFullYear();
-          
-          let hours = istTime.getHours();
-          const ampm = hours >= 12 ? 'PM' : 'AM';
-          hours = hours % 12;
-          hours = hours ? hours : 12;
-          const minutes = String(istTime.getMinutes()).padStart(2, '0');
-          
-          const formattedDateTime = `${day} ${month} ${year}, ${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
-          
-          const nextAttemptIdx = (existing.attempts?.length ?? 0) + 1;
-          const txnId = `TXN-GEN-${schemeId}-${1000 + nextAttemptIdx}`;
-          const receiptNo = `REC-GEN-${schemeId}-${1000 + nextAttemptIdx}`;
-          
-          const newAttempt: SchemeTransaction = {
-            id: txnId,
-            status,
-            date: formattedDateTime,
-            amount: `₹${amount.toLocaleString('en-IN')}`,
-            weight: `${(amount / 7200).toFixed(3)} g`,
-            method,
-            receiptNo: status === 'Success' ? receiptNo : undefined,
+          const existing: SchemePaymentEntry = state.payments[schemeId] ?? {
+            additionalPaid: 0,
+            paymentTimes: [],
+            attempts: [],
+            processedKeys: [],
           };
-          
-          const updatedAttempts = [...(existing.attempts ?? []), newAttempt];
-          const updatedPaid = status === 'Success' ? existing.additionalPaid + 1 : existing.additionalPaid;
-          const updatedTimes = status === 'Success' ? [...(existing.paymentTimes ?? []), formattedDateTime] : (existing.paymentTimes ?? []);
+
+          // ── Idempotency check ──────────────────────────────────────────────
+          if (idempotencyKey && existing.processedKeys?.includes(idempotencyKey)) {
+            // Already processed — silently skip, return unchanged state
+            return state;
+          }
+
+          const formattedDate = formatISTDateTime();
+          const nextIdx = (existing.attempts?.length ?? 0) + 1;
+          const txnId = `TXN-${schemeId}-${Date.now()}-${nextIdx}`;
+          const receiptNo = status === 'Success'
+            ? `REC-${schemeId}-${Date.now()}-${nextIdx}`
+            : undefined;
+
+          // ── Accurate weight using live board rate ──────────────────────────
+          const weightRaw = status === 'Success' ? amount / goldRatePerGram : 0;
+
+          const newTxn: SchemeTransaction = {
+            id: txnId,
+            idempotencyKey,
+            status,
+            date: formattedDate,
+            amount: `₹${amount.toLocaleString('en-IN')}`,
+            amountRaw: amount,
+            weight: `${weightRaw.toFixed(4)} g`,
+            weightRaw,
+            goldRatePerGram,
+            method,
+            receiptNo,
+          };
+
+          const updatedAttempts = [...(existing.attempts ?? []), newTxn];
+          const updatedPaid = status === 'Success'
+            ? existing.additionalPaid + 1
+            : existing.additionalPaid;
+          const updatedTimes = status === 'Success'
+            ? [...(existing.paymentTimes ?? []), formattedDate]
+            : (existing.paymentTimes ?? []);
+          const updatedKeys = idempotencyKey
+            ? [...(existing.processedKeys ?? []), idempotencyKey]
+            : (existing.processedKeys ?? []);
 
           return {
             payments: {
@@ -126,16 +207,20 @@ export const useSchemeStore = create<SchemeStoreState>()(
                 additionalPaid: updatedPaid,
                 paymentTimes: updatedTimes,
                 attempts: updatedAttempts,
+                processedKeys: updatedKeys,
               },
             },
           };
         }),
 
-      getAdditionalPaid: (schemeId: string) => {
-        return get().payments[schemeId]?.additionalPaid ?? 0;
+      recordPayment: (schemeId, amount = 5000, goldRatePerGram = 7200) => {
+        get().recordPaymentAttempt(schemeId, 'Success', amount, 'UPI (GPay)', goldRatePerGram);
       },
 
-      resetPayments: () => set({ payments: {}, schemes: mockSchemes }),
+      getAdditionalPaid: (schemeId) =>
+        get().payments[schemeId]?.additionalPaid ?? 0,
+
+      resetPayments: () => set({ payments: {}, schemes: [] }),
     }),
     {
       name: 'ags-scheme-payments',

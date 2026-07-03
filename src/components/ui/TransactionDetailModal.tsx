@@ -226,6 +226,12 @@ export const TransactionDetailModal = memo<TransactionDetailModalProps>(({
               <DetailRow label="Date" value={item.date} />
               <DetailRow label="Order ID" value={item.id} valueMono />
               <DetailRow label="Scheme" value={item.scheme} />
+              {isSuccess && (
+                <DetailRow
+                  label="Gold Rate"
+                  value={`₹${(item.goldRatePerGram || 7200).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / g`}
+                />
+              )}
               <DetailRow label="Amount" value={item.amount} />
               <DetailRow label="Payment method" value={item.method} />
               <DetailRow

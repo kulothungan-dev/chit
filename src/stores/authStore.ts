@@ -35,23 +35,28 @@ export interface UserProfile {
 interface AuthState {
   token: string | null;
   user: UserProfile | null;
+  isOnboardingCompleted: boolean;
   login: (token: string, user: UserProfile) => void;
   logout: () => void;
   updateUser: (profile: Partial<UserProfile>) => void;
+  completeOnboarding: () => void;
+  resetOnboarding: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
-      // Default to null to show splash and login screens on startup
       token: null,
       user: null,
+      isOnboardingCompleted: false,
       login: (token, user) => set({ token, user }),
       logout: () => set({ token: null, user: null }),
       updateUser: (profile) =>
         set((state) => ({
           user: state.user ? { ...state.user, ...profile } : null,
         })),
+      completeOnboarding: () => set({ isOnboardingCompleted: true }),
+      resetOnboarding: () => set({ isOnboardingCompleted: false }),
     }),
     {
       name: 'ags-auth-storage',

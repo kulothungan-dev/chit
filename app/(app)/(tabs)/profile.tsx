@@ -52,53 +52,7 @@ import { useSchemeStore } from '@/stores/schemeStore';
 // ── Constants ─────────────────────────────────────────────────────────────────
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius, Layout } from '@/constants';
 
-const DUMMY_LEDGER: import('@/components/ui').TransactionItem[] = [
-  {
-    id: 'TXN-908172',
-    date: '15 Jun 2026',
-    scheme: 'AGS Swarna Sakthi',
-    amount: '₹5,000',
-    weight: '0.781 g',
-    method: 'UPI (GPay)',
-    status: 'Success',
-  },
-  {
-    id: 'TXN-897261',
-    date: '10 May 2026',
-    scheme: 'AGS Swarna Sakthi',
-    amount: '₹5,000',
-    weight: '0.802 g',
-    method: 'NetBanking',
-    status: 'Success',
-  },
-  {
-    id: 'TXN-881927',
-    date: '12 Apr 2026',
-    scheme: 'AGS Swarna Sakthi',
-    amount: '₹5,000',
-    weight: '0.814 g',
-    method: 'Debit Card',
-    status: 'Success',
-  },
-  {
-    id: 'TXN-871625',
-    date: '15 Mar 2026',
-    scheme: 'AGS Swarna Sakthi',
-    amount: '₹5,000',
-    weight: '0.840 g',
-    method: 'UPI (PhonePe)',
-    status: 'Success',
-  },
-  {
-    id: 'TXN-861092',
-    date: '10 Feb 2026',
-    scheme: 'AGS Swarna Sakthi',
-    amount: '₹5,000',
-    weight: '0.825 g',
-    method: 'UPI (GPay)',
-    status: 'Failed',
-  },
-];
+const DUMMY_LEDGER: import('@/components/ui').TransactionItem[] = [];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Screen Component
@@ -123,11 +77,14 @@ export default function ProfileScreen() {
   const [isPhotoSuccessModalVisible, setIsPhotoSuccessModalVisible] = useState(false);
   const [isProfileUpdatedToastVisible, setIsProfileUpdatedToastVisible] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionItem | null>(null);
+  const [isClearDataModalVisible, setIsClearDataModalVisible] = useState(false);
 
   const payments = useSchemeStore((state) => state.payments);
   const schemes = useSchemeStore((state) => state.schemes);
 
   const resolvedTransactions = useMemo<TransactionItem[]>(() => {
+    // Requirements: Display all transactions (both success and failed) together in
+    // reverse chronological order (newest first). Do not group or separate by status.
     const generatedTxns: TransactionItem[] = [];
     
     Object.entries(payments).forEach(([schemeId, paymentEntry]) => {
@@ -174,9 +131,41 @@ export default function ProfileScreen() {
       }
     });
 
-    const parseTxnDate = (dateStr: string) => {
-      const cleaned = dateStr.replace(/,/g, '');
-      const parsed = Date.parse(cleaned);
+    const parseTxnDate = (dateStr: string): number => {
+      if (!dateStr) return 0;
+      try {
+        const match = dateStr.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4}),\s+(\d{1,2}):(\d{2})\s+(AM|PM)$/i);
+        if (match) {
+          const [_, dayStr, monthStr, yearStr, hourStr, minStr, ampm] = match;
+          const day = parseInt(dayStr, 10);
+          const year = parseInt(yearStr, 10);
+          const hourVal = parseInt(hourStr, 10);
+          const min = parseInt(minStr, 10);
+          const months: Record<string, number> = {
+            jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+            jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+          };
+          const month = months[monthStr.toLowerCase()] ?? 0;
+          let hour = hourVal;
+          if (ampm.toUpperCase() === 'PM' && hour < 12) hour += 12;
+          else if (ampm.toUpperCase() === 'AM' && hour === 12) hour = 0;
+          return new Date(year, month, day, hour, min).getTime();
+        }
+
+        const matchSimple = dateStr.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/i);
+        if (matchSimple) {
+          const [_, dayStr, monthStr, yearStr] = matchSimple;
+          const day = parseInt(dayStr, 10);
+          const year = parseInt(yearStr, 10);
+          const months: Record<string, number> = {
+            jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+            jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+          };
+          const month = months[monthStr.toLowerCase()] ?? 0;
+          return new Date(year, month, day).getTime();
+        }
+      } catch {}
+      const parsed = Date.parse(dateStr);
       return isNaN(parsed) ? 0 : parsed;
     };
 
@@ -186,23 +175,39 @@ export default function ProfileScreen() {
     return combined;
   }, [payments, schemes]);
 
-  const totalPaidSum = useMemo(() => {
-    return resolvedTransactions
-      .filter((t: TransactionItem) => t.status === 'Success')
-      .reduce((sum: number, t: TransactionItem) => {
-        const val = parseInt(t.amount.replace(/[^0-9]/g, ''), 10) || 0;
-        return sum + val;
+  const resolvedSchemes = useMemo<import('@/types').Scheme[]>(() => {
+    return schemes.map((scheme) => {
+      const entry = payments[scheme.schemeId];
+      const additionalPaid = entry?.additionalPaid ?? 0;
+      const effectiveMonthsCompleted = scheme.monthsCompleted + additionalPaid;
+
+      const successAttempts = entry?.attempts?.filter(a => a.status === 'Success') ?? [];
+      const extraWeightFromAttempts = successAttempts.reduce((sum, a) => {
+        const w = (a as any).weightRaw ?? ((a as any).amountRaw ? (a as any).amountRaw / 7200 : 0);
+        return sum + w;
       }, 0);
-  }, [resolvedTransactions]);
+      const extraWeight = extraWeightFromAttempts > 0
+        ? extraWeightFromAttempts
+        : (additionalPaid * scheme.monthlyInstalment) / 7200;
+
+      const extraAmount = additionalPaid * scheme.monthlyInstalment;
+
+      return {
+        ...scheme,
+        monthsCompleted: effectiveMonthsCompleted,
+        totalSavedAmount: scheme.totalSavedAmount + extraAmount,
+        totalWeightSaved: scheme.totalWeightSaved + extraWeight,
+      };
+    });
+  }, [payments, schemes]);
+
+  const totalPaidSum = useMemo(() => {
+    return resolvedSchemes.reduce((sum, s) => sum + s.totalSavedAmount, 0);
+  }, [resolvedSchemes]);
 
   const totalGoldEarned = useMemo(() => {
-    return resolvedTransactions
-      .filter((t: TransactionItem) => t.status === 'Success')
-      .reduce((sum: number, t: TransactionItem) => {
-        const val = parseFloat(t.weight || '0') || 0;
-        return sum + val;
-      }, 0);
-  }, [resolvedTransactions]);
+    return resolvedSchemes.reduce((sum, s) => sum + s.totalWeightSaved, 0);
+  }, [resolvedSchemes]);
 
   // Helper to get formatted display phone (hides country code if local number is missing)
   const getDisplayPhone = useCallback(() => {
@@ -392,6 +397,8 @@ export default function ProfileScreen() {
 
   const handleDeleteAccount = useCallback(() => {
     setIsDeleteModalVisible(false);
+    useSchemeStore.getState().resetPayments();
+    useAuthStore.getState().resetOnboarding();
     logout();
     router.replace('/login' as any);
   }, [logout, router]);
@@ -716,7 +723,7 @@ export default function ProfileScreen() {
                 </View>
               }
               onPress={() => setExpandedSection(prev => prev === 'nominee' ? null : 'nominee')}
-              showDivider={expandedSection !== 'nominee'}
+              showDivider={false}
             />
             {expandedSection === 'nominee' && (
               <View style={[styles.detailsContent, { backgroundColor: colors.background.card }]}>
@@ -753,97 +760,6 @@ export default function ProfileScreen() {
                   />
                   <Text style={[styles.editSectionBtnText, { color: colors.text.primary }]}>
                     Edit nominee
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            )}
-
-            {expandedSection === 'nominee' && <View style={[styles.detailsDivider, { backgroundColor: colors.border.default }]} />}
-
-            {/* Bank Details */}
-            <MenuItem
-              label={t('bankDetails')}
-              subtitle={
-                bankStatus !== 'pending'
-                  ? `${user?.bankName || 'Bank'} · A/C ••••${user?.bankAccountNumber ? user.bankAccountNumber.slice(-4) : 'xxxx'}`
-                  : '+ Link your bank'
-              }
-              subtitleColor={bankStatus === 'pending' ? colors.brand.primary : undefined}
-              onSubtitlePress={bankStatus === 'pending' ? () => handleNavigate('/edit-profile?step=4') : undefined}
-              icon={{ name: 'bank-outline', library: 'MCI' }}
-              showChevron={false}
-              rightElement={
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  {bankStatus === 'incomplete' && (
-                    <View style={styles.badgeIncomplete}>
-                      <Text style={styles.badgeIncompleteText}>Incomplete</Text>
-                    </View>
-                  )}
-                  {bankStatus === 'saved' && (
-                    <View style={styles.badgeSaved}>
-                      <Text style={styles.badgeSavedText}>Saved</Text>
-                    </View>
-                  )}
-                  <MaterialCommunityIcons
-                    name={expandedSection === 'bank' ? 'chevron-up' : 'chevron-down'}
-                    size={20}
-                    color={colors.text.secondary}
-                  />
-                </View>
-              }
-              onPress={() => setExpandedSection(prev => prev === 'bank' ? null : 'bank')}
-            />
-            {expandedSection === 'bank' && (
-              <View style={[styles.detailsContent, { backgroundColor: colors.background.card, paddingBottom: Spacing[4] }]}>
-                <View style={styles.detailsRow}>
-                  <Text style={styles.detailsLabel}>Holder Name</Text>
-                  {user?.bankHolderName ? (
-                    <Text style={styles.detailsValue}>{user.bankHolderName}</Text>
-                  ) : (
-                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
-                  )}
-                </View>
-                <View style={styles.detailsRow}>
-                  <Text style={styles.detailsLabel}>Bank Name</Text>
-                  {user?.bankName ? (
-                    <Text style={styles.detailsValue}>{user.bankName}</Text>
-                  ) : (
-                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
-                  )}
-                </View>
-                <View style={styles.detailsRow}>
-                  <Text style={styles.detailsLabel}>Branch Name</Text>
-                  <Text style={styles.detailsValue}>{user?.bankBranch || '--'}</Text>
-                </View>
-                <View style={styles.detailsRow}>
-                  <Text style={styles.detailsLabel}>Account Number</Text>
-                  {user?.bankAccountNumber ? (
-                    <Text style={styles.detailsValue}>••••••••{user.bankAccountNumber.slice(-4)}</Text>
-                  ) : (
-                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
-                  )}
-                </View>
-                <View style={styles.detailsRow}>
-                  <Text style={styles.detailsLabel}>IFSC Code</Text>
-                  {user?.bankIfscCode ? (
-                    <Text style={styles.detailsValue}>{user.bankIfscCode}</Text>
-                  ) : (
-                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
-                  )}
-                </View>
-                <TouchableOpacity
-                  style={[styles.editSectionBtn, { borderColor: colors.border.default }]}
-                  activeOpacity={0.7}
-                  onPress={() => handleNavigate('/edit-profile?step=4')}
-                >
-                  <MaterialCommunityIcons
-                    name="pencil-outline"
-                    size={16}
-                    color={colors.text.secondary}
-                    style={{ marginRight: 6 }}
-                  />
-                  <Text style={[styles.editSectionBtnText, { color: colors.text.primary }]}>
-                    Edit bank
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -938,6 +854,14 @@ export default function ProfileScreen() {
               />
             )}
             <MenuItem
+              label="Clear App Data"
+              subtitle="Reset all your scheme savings and payment history"
+              icon={{ name: 'refresh', library: 'MCI' }}
+              showChevron={false}
+              onPress={() => setIsClearDataModalVisible(true)}
+              showDivider
+            />
+            <MenuItem
               label={t('deleteAccount')}
               subtitle="Permanently remove your profile data"
               icon={{ name: 'delete-outline', library: 'MI' }}
@@ -1030,6 +954,8 @@ export default function ProfileScreen() {
         iconName="logout"
         onConfirm={() => {
           setIsLogoutModalVisible(false);
+          useSchemeStore.getState().resetPayments();
+          useAuthStore.getState().resetOnboarding();
           logout();
           router.replace({
             pathname: '/(auth)/login' as any,
@@ -1075,6 +1001,24 @@ export default function ProfileScreen() {
         iconLibrary="MI"
         onConfirm={handleDeleteAccount}
         onCancel={() => setIsDeleteModalVisible(false)}
+      />
+
+      {/* ── Clear Data Confirmation Modal ── */}
+      <ConfirmationModal
+        visible={isClearDataModalVisible}
+        title="Clear App Data"
+        message="Are you sure you want to reset all schemes, progress, and transaction receipt history? This action is permanent."
+        confirmLabel="Clear Data"
+        cancelLabel={t('cancel')}
+        confirmVariant="destructive"
+        iconName="refresh"
+        onConfirm={() => {
+          setIsClearDataModalVisible(false);
+          useSchemeStore.getState().resetPayments();
+          useAuthStore.getState().resetOnboarding();
+          Alert.alert("Success", "All scheme progress, payment history, and onboarding settings have been successfully cleared.");
+        }}
+        onCancel={() => setIsClearDataModalVisible(false)}
       />
 
       {/* ── Language Selection Modal ── */}

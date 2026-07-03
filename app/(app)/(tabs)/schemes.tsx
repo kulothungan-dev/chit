@@ -131,23 +131,34 @@ export default function MySchemesScreen() {
    */
   const resolvedSchemes = useMemo<Scheme[]>(() => {
     return schemes.map((scheme) => {
-      const additionalPaid = payments[scheme.schemeId]?.additionalPaid ?? 0;
+      const entry = payments[scheme.schemeId];
+      const additionalPaid = entry?.additionalPaid ?? 0;
       const effectiveMonthsCompleted = scheme.monthsCompleted + additionalPaid;
-      
-      const extraAmount = additionalPaid * scheme.monthlyInstalment;
-      const extraWeight = (additionalPaid * scheme.monthlyInstalment) / 7200;
 
-      const updatedScheme: Scheme = { 
-        ...scheme, 
+      // Sum raw weight from individual transactions for accuracy (each uses its own board rate)
+      const successAttempts = entry?.attempts?.filter(a => a.status === 'Success') ?? [];
+      const extraWeightFromAttempts = successAttempts.reduce((sum, a) => {
+        // Use weightRaw if available (new format), fall back to amountRaw / 7200 (legacy)
+        const w = (a as any).weightRaw ?? ((a as any).amountRaw ? (a as any).amountRaw / 7200 : 0);
+        return sum + w;
+      }, 0);
+      // For attempts that have no weightRaw/amountRaw (pre-migration), fall back to per-instalment estimate
+      const extraWeight = extraWeightFromAttempts > 0
+        ? extraWeightFromAttempts
+        : (additionalPaid * scheme.monthlyInstalment) / 7200;
+
+      const extraAmount = additionalPaid * scheme.monthlyInstalment;
+
+      const updatedScheme: Scheme = {
+        ...scheme,
         monthsCompleted: effectiveMonthsCompleted,
         totalSavedAmount: scheme.totalSavedAmount + extraAmount,
-        totalWeightSaved: scheme.totalWeightSaved + extraWeight
+        totalWeightSaved: scheme.totalWeightSaved + extraWeight,
       };
 
       if (updatedScheme.status !== SchemeStatus.ACTIVE) return updatedScheme;
       // Promote to COMPLETED when all dues are paid
-      const isFullyComplete = effectiveMonthsCompleted >= scheme.totalMonths;
-      if (isFullyComplete) {
+      if (effectiveMonthsCompleted >= scheme.totalMonths) {
         return { ...updatedScheme, status: SchemeStatus.COMPLETED };
       }
       return updatedScheme;
@@ -213,13 +224,46 @@ export default function MySchemesScreen() {
           method: 'UPI (GPay)',
           status: 'Success' as const,
           receiptNo,
+          goldRatePerGram: 7200,
         };
       });
     }
 
-    const parseTxnDate = (dateStr: string) => {
-      const cleaned = dateStr.replace(/,/g, '');
-      const parsed = Date.parse(cleaned);
+    const parseTxnDate = (dateStr: string): number => {
+      if (!dateStr) return 0;
+      try {
+        const match = dateStr.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4}),\s+(\d{1,2}):(\d{2})\s+(AM|PM)$/i);
+        if (match) {
+          const [_, dayStr, monthStr, yearStr, hourStr, minStr, ampm] = match;
+          const day = parseInt(dayStr, 10);
+          const year = parseInt(yearStr, 10);
+          const hourVal = parseInt(hourStr, 10);
+          const min = parseInt(minStr, 10);
+          const months: Record<string, number> = {
+            jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+            jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+          };
+          const month = months[monthStr.toLowerCase()] ?? 0;
+          let hour = hourVal;
+          if (ampm.toUpperCase() === 'PM' && hour < 12) hour += 12;
+          else if (ampm.toUpperCase() === 'AM' && hour === 12) hour = 0;
+          return new Date(year, month, day, hour, min).getTime();
+        }
+
+        const matchSimple = dateStr.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/i);
+        if (matchSimple) {
+          const [_, dayStr, monthStr, yearStr] = matchSimple;
+          const day = parseInt(dayStr, 10);
+          const year = parseInt(yearStr, 10);
+          const months: Record<string, number> = {
+            jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+            jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+          };
+          const month = months[monthStr.toLowerCase()] ?? 0;
+          return new Date(year, month, day).getTime();
+        }
+      } catch {}
+      const parsed = Date.parse(dateStr);
       return isNaN(parsed) ? 0 : parsed;
     };
 
@@ -273,7 +317,7 @@ Scheme Name  : ${receipt.scheme}
 Customer     : ${userName}
 
 Dues Paid    : ${isSuccess ? '1 Month' : '0 Month (Failed)'}
-Gold Rate    : Rs. 7,200.00 / g
+Gold Rate    : Rs. ${(receipt.goldRatePerGram || 7200).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / g
 Gold Saved   : ${isSuccess ? receipt.weight : '--'}
 ----------------------------------------
 ${isSuccess ? 'Amount Paid' : 'Attempted Amt'}  : ${receipt.amount}
@@ -420,7 +464,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                 </div>
                 <div class="row">
                   <span>Gold Rate:</span>
-                  <span>Rs. 7,200.00 / g</span>
+                  <span>Rs. ${(receipt.goldRatePerGram || 7200).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / g</span>
                 </div>
                 <div class="row">
                   <span>Gold Saved:</span>
@@ -512,6 +556,7 @@ ${isSuccess ? 'Receipt No' : 'Transaction ID'}: ${isSuccess ? receipt.receiptNo 
 Customer  : ${userName}
 Scheme    : ${receipt.scheme}
 Date      : ${receipt.date}
+Gold Rate : Rs. ${(receipt.goldRatePerGram || 7200).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / g
 Amount    : ${receipt.amount}
 Gold Saved: ${isSuccess ? receipt.weight : '--'}
 Status    : ${receipt.status.toUpperCase()}
@@ -709,12 +754,16 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                         />
                       </View>
                       <View style={styles.receiptTextContainer}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Text style={[styles.receiptNumberText, { color: colors.text.primary }]}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+                          <Text 
+                            style={[styles.receiptNumberText, { color: colors.text.primary, flexShrink: 1 }]}
+                            numberOfLines={1}
+                            ellipsizeMode="middle"
+                          >
                             {isSuccess ? item.receiptNo : item.id}
                           </Text>
                           {!isSuccess && (
-                            <View style={{ backgroundColor: 'rgba(201, 42, 42, 0.1)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                            <View style={{ backgroundColor: 'rgba(201, 42, 42, 0.1)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, flexShrink: 0 }}>
                               <Text style={{ fontSize: 9, fontFamily: FontFamily.bold, color: Colors.semantic.error }}>FAILED</Text>
                             </View>
                           )}
@@ -821,7 +870,9 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                       </View>
                       <View style={[styles.receiptItemRow, { marginTop: Spacing[2] }]}>
                         <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>Gold Rate (per gram)</Text>
-                        <Text style={[styles.receiptItemValue, { color: colors.text.primary }]}>₹7,200.00</Text>
+                        <Text style={[styles.receiptItemValue, { color: colors.text.primary }]}>
+                          ₹{(selectedReceipt.goldRatePerGram || 7200).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </Text>
                       </View>
                       <View style={[styles.receiptItemRow, { marginTop: Spacing[2] }]}>
                         <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>Gold Weight Saved</Text>
@@ -1075,7 +1126,9 @@ const getStyles = (colors: any) => StyleSheet.create({
     marginRight: Spacing[3.5],
   },
   receiptTextContainer: {
+    flex: 1,
     justifyContent: 'center',
+    marginRight: Spacing[2],
   },
   receiptNumberText: {
     fontFamily: FontFamily.bold,

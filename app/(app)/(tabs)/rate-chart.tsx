@@ -18,7 +18,12 @@ import { RateStatsCard } from '@/features/rates/components/RateStatsCard';
 import { RateHistoryRow } from '@/features/rates/components/RateHistoryRow';
 
 // ── Mock Data ─────────────────────────────────────────────────────────────────
-import { mockGoldHistory, mockSilverHistory } from '@/features/rates/data/rates.mock';
+import {
+  mockGoldHistory,
+  mockSilverHistory,
+  mockGoldHistory6M,
+  mockSilverHistory6M,
+} from '@/features/rates/data/rates.mock';
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useUIStore } from '@/stores/uiStore';
@@ -30,7 +35,7 @@ import { Colors, FontFamily, FontSize, FontWeight, Spacing } from '@/constants';
 
 // ─── Filter Options ───────────────────────────────────────────────────────────
 
-type DurationType = '7D' | '30D';
+type DurationType = '7D' | '30D' | '6M';
 
 const METAL_OPTIONS = [
   { label: 'Gold (24K)', value: MetalType.GOLD },
@@ -40,6 +45,7 @@ const METAL_OPTIONS = [
 const DURATION_OPTIONS = [
   { label: 'Last 7 Days', value: '7D' as DurationType },
   { label: 'Last 30 Days', value: '30D' as DurationType },
+  { label: 'Last 6 Months', value: '6M' as DurationType },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -55,6 +61,9 @@ export default function RateChartScreen() {
   // ── Filters & Analytics ─────────────────────────────────────────────────────
 
   const filteredHistory = useMemo(() => {
+    if (selectedDuration === '6M') {
+      return selectedMetal === MetalType.GOLD ? mockGoldHistory6M : mockSilverHistory6M;
+    }
     const rawData =
       selectedMetal === MetalType.GOLD ? mockGoldHistory : mockSilverHistory;
     const limit = selectedDuration === '7D' ? 7 : 30;
@@ -122,6 +131,19 @@ export default function RateChartScreen() {
         />
       </View>
 
+      {/* ── Chart Header ── */}
+      <View style={styles.chartTitleContainer}>
+        <Text style={styles.chartTitleText}>
+          {selectedMetal === MetalType.GOLD ? 'Gold (24K) Price Trend' : 'Silver Price Trend'}
+        </Text>
+        <Text style={styles.chartSubtitleText}>
+          Historical rates per gram ({
+            selectedDuration === '7D' ? 'Last 7 Days' :
+            selectedDuration === '30D' ? 'Last 30 Days' : 'Last 6 Months'
+          })
+        </Text>
+      </View>
+
       {/* ── Line Chart ── */}
       <RateLineChart historyData={filteredHistory} />
 
@@ -160,6 +182,7 @@ export default function RateChartScreen() {
       {/* ── Main List (to support scrollable headers) ── */}
       <FlatList
         data={filteredHistory}
+        extraData={filteredHistory}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <RateHistoryRow rate={item} />}
         ListHeaderComponent={renderHeader}
@@ -220,5 +243,22 @@ const getStyles = (colors: any) => StyleSheet.create({
   changeCol: {
     flex: 1.7,
     textAlign: 'right',
+  },
+  chartTitleContainer: {
+    marginTop: Spacing[4],
+    marginBottom: Spacing[1],
+    paddingHorizontal: Spacing[1],
+  },
+  chartTitleText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
+    color: colors.text.primary,
+  },
+  chartSubtitleText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.xs,
+    color: colors.text.secondary,
+    marginTop: 2,
   },
 });

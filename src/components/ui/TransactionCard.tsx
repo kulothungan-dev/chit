@@ -22,6 +22,7 @@ export interface TransactionItem {
   weight?: string;
   method: string;
   status: 'Success' | 'Failed' | 'Pending';
+  goldRatePerGram?: number;
 }
 
 export interface TransactionCardProps {

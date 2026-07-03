@@ -27,13 +27,13 @@ export const RateLineChart = memo<RateLineChartProps>(({
   const { width } = useWindowDimensions();
   const { colors, isDark } = useTheme();
 
-  // Padding: margins + screen padding
-  const chartWidth = width - 32;
+  const cardWidth = width - 32;
+  const chartWidth = width - 64;
   const chartHeight = 220;
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { height: chartHeight, backgroundColor: colors.background.elevated }]}>
+      <View style={[styles.loadingContainer, { width: cardWidth, height: chartHeight, backgroundColor: colors.background.elevated }]}>
         <ActivityIndicator size="large" color={Colors.brand.primary} />
       </View>
     );
@@ -43,6 +43,8 @@ export const RateLineChart = memo<RateLineChartProps>(({
     return null;
   }
 
+  const isSilver = historyData[0]?.metal === 'SILVER';
+
   // Reverse list to display chronologically (left -> right)
   const sortedPoints = [...historyData].reverse();
 
@@ -51,17 +53,23 @@ export const RateLineChart = memo<RateLineChartProps>(({
   const totalPoints = sortedPoints.length;
   const labelInterval = Math.max(1, Math.ceil(totalPoints / 5));
 
+  const formatXDate = (isoString: string): string => {
+    if (!isoString) return '';
+    try {
+      const datePart = isoString.split('T')[0];
+      const [year, monthStr, dayStr] = datePart.split('-');
+      const day = parseInt(dayStr, 10);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const month = months[parseInt(monthStr, 10) - 1] ?? '';
+      return `${day} ${month}`;
+    } catch {
+      return '';
+    }
+  };
+
   const labels = sortedPoints.map((item, index) => {
     if (index % labelInterval === 0 || index === totalPoints - 1) {
-      try {
-        const date = new Date(item.date);
-        return date.toLocaleDateString('en-IN', {
-          day: 'numeric',
-          month: 'short',
-        });
-      } catch {
-        return '';
-      }
+      return formatXDate(item.date);
     }
     return '';
   });
@@ -82,7 +90,7 @@ export const RateLineChart = memo<RateLineChartProps>(({
   const chartConfig = {
     backgroundGradientFrom: colors.background.elevated,
     backgroundGradientTo: colors.background.elevated,
-    decimalPlaces: 0, // no decimal places for clean grid numbers
+    decimalPlaces: isSilver ? 1 : 0, // 1 decimal place for Silver, 0 for Gold
     color: (opacity = 1) => isDark
       ? `rgba(255, 255, 255, ${opacity * 0.15})`
       : `rgba(0, 0, 0, ${opacity * 0.1})`, // grid lines
@@ -99,23 +107,28 @@ export const RateLineChart = memo<RateLineChartProps>(({
     },
     propsForLabels: {
       fontFamily: FontFamily.medium,
-      fontSize: 10,
+      fontSize: 9,
     },
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { width: cardWidth, backgroundColor: colors.background.elevated }]}>
       <LineChart
         data={chartData}
-        width={chartWidth}
+        width={cardWidth}
         height={chartHeight}
         chartConfig={chartConfig}
         bezier
+        yAxisLabel="₹"
+        yLabelsOffset={6}
         withVerticalLines={false}
         withHorizontalLines={true}
         withVerticalLabels={true}
         withHorizontalLabels={true}
-        formatYLabel={(val) => `₹${Math.round(parseFloat(val)).toLocaleString('en-IN')}`}
+        formatYLabel={(val) => {
+          const num = parseFloat(val);
+          return isSilver ? num.toFixed(1) : Math.round(num).toLocaleString('en-IN');
+        }}
         style={styles.chart}
       />
     </View>
@@ -129,18 +142,24 @@ RateLineChart.displayName = 'RateLineChart';
 const styles = StyleSheet.create({
   container: {
     marginVertical: 12,
-    alignItems: 'center',
+    borderRadius: 16,
+    paddingVertical: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
   },
   loadingContainer: {
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: Colors.background.elevated,
     borderRadius: 16,
     marginVertical: 12,
   },
   chart: {
     borderRadius: 16,
-    paddingRight: 15,
+    paddingRight: 40,
+    paddingLeft: 12,
   },
 });
 

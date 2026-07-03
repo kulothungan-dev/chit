@@ -5,9 +5,10 @@
 
 import { RateHistory, RateTrend, MetalType } from '@/types';
 
-// Helper to construct dates relative to June 14, 2026
+// Helper to construct dates relative to the current date
 function createDateOffset(daysOffset: number): string {
-  const d = new Date('2026-06-14T00:00:00.000Z');
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() - daysOffset);
   return d.toISOString();
 }
@@ -390,6 +391,55 @@ export const mockSilverHistory: RateHistory[] = mockGoldHistory.map((gh, index) 
 
   return {
     id: `silver-h-${index}`,
+    metal: MetalType.SILVER,
+    date: gh.date,
+    ratePerGram: silverRate,
+    openRate,
+    highRate,
+    lowRate,
+    change: changeValue,
+    changePercent,
+    trend: gh.trend,
+  };
+});
+
+// ─── 6 Months (180 Days) of Gold Rates ─────────────────────────────────────────
+export const mockGoldHistory6M: RateHistory[] = Array.from({ length: 180 }, (_, i) => {
+  const baseRate = 13860;
+  // Dynamic wave trend so the chart looks organic and premium
+  const wave = Math.sin(i / 15) * 600 - (i * 12);
+  const noise = Math.cos(i * 1.5) * 80;
+  const rate = Math.round(baseRate + wave + noise);
+  const date = createDateOffset(i);
+  const change = Math.round(Math.cos(i) * 50);
+  const changePercent = parseFloat((change / rate * 100).toFixed(2));
+  const trend = change > 0 ? RateTrend.UP : change < 0 ? RateTrend.DOWN : RateTrend.FLAT;
+
+  return {
+    id: `gold-h-6m-${i}`,
+    metal: MetalType.GOLD,
+    date,
+    ratePerGram: rate,
+    openRate: rate - change,
+    highRate: rate + Math.abs(change) + 20,
+    lowRate: rate - Math.abs(change) - 20,
+    change,
+    changePercent,
+    trend,
+  };
+});
+
+// ─── 6 Months (180 Days) of Silver Rates ───────────────────────────────────────
+export const mockSilverHistory6M: RateHistory[] = mockGoldHistory6M.map((gh, index) => {
+  const silverRate = parseFloat((gh.ratePerGram / 51.3).toFixed(2));
+  const changeValue = parseFloat((gh.change / 51.3).toFixed(2));
+  const changePercent = parseFloat(gh.changePercent.toFixed(2));
+  const openRate = parseFloat(((gh.openRate || 0) / 51.3).toFixed(2));
+  const highRate = parseFloat(((gh.highRate || 0) / 51.3).toFixed(2));
+  const lowRate = parseFloat(((gh.lowRate || 0) / 51.3).toFixed(2));
+
+  return {
+    id: `silver-h-6m-${index}`,
     metal: MetalType.SILVER,
     date: gh.date,
     ratePerGram: silverRate,

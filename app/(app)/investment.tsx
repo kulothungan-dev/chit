@@ -32,6 +32,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/utils/i18n';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 import { useSchemeStore } from '@/stores/schemeStore';
+import { useRateStore } from '@/stores/rateStore';
 import { SchemeType, SchemeStatus, MetalType } from '@/types';
 
 // Options reused from edit profile
@@ -55,18 +56,29 @@ const DENOMINATIONS = [500, 1000, 2000, 3000, 5000, 10000, 20000, 30000, 50000];
 export default function InvestmentScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const { type, name: routeName } = params;
+  const { type, name: routeName, amount: paramAmount } = params;
 
   const { user, updateUser } = useAuthStore();
   const addScheme = useSchemeStore((state) => state.addScheme);
+  const recordPaymentAttempt = useSchemeStore((state) => state.recordPaymentAttempt);
+  const liveGoldRate = useRateStore((state) => state.currentRates.gold.ratePerGram);
   const { colors, isDark } = useTheme();
   const { t } = useTranslation();
 
   const isFixed = type === 'FIXED_TERM';
   const schemeTitleText = routeName ? String(routeName) : (isFixed ? 'Fixed Term Swarna Plan' : 'Flexi Gold Accumulator');
 
-  // Selected Denomination State (Default to 5000)
-  const [selectedAmount, setSelectedAmount] = useState<number>(5000);
+  // Selected Denomination State (Default to 1000 as per prompt description)
+  const [selectedAmount, setSelectedAmount] = useState<number>(() => {
+    if (paramAmount) {
+      const parsed = parseInt(String(paramAmount), 10);
+      if (!isNaN(parsed) && parsed > 0) return parsed;
+    }
+    return 1000;
+  });
+
+  // Gold grams calculation: contribution ÷ live board rate (recalculates reactively)
+  const goldGrams = selectedAmount / liveGoldRate;
 
   // Profile Edit Section States
   const [profileName, setProfileName] = useState(user?.name ?? '');
@@ -101,11 +113,20 @@ export default function InvestmentScreen() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   
+  const denominationsList = React.useMemo(() => {
+    if (selectedAmount && !DENOMINATIONS.includes(selectedAmount)) {
+      return [...DENOMINATIONS, selectedAmount].sort((a, b) => a - b);
+    }
+    return DENOMINATIONS;
+  }, [selectedAmount]);
+  
   // Modals / Popups States
   const [isInfoPopupVisible, setIsInfoPopupVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isIncompleteModalVisible, setIsIncompleteModalVisible] = useState(false);
   const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
+  const [isFailedModalVisible, setIsFailedModalVisible] = useState(false);
+  const [lastSchemeId, setLastSchemeId] = useState<string>('');
 
   const toggleSection = (section: 'basic' | 'kyc' | 'nominee') => {
     setExpandedSection(expandedSection === section ? null : section);
@@ -169,52 +190,70 @@ export default function InvestmentScreen() {
     setIsInfoPopupVisible(false);
     setIsLoading(true);
 
+    // Simulate 2-second payment processing, then randomly succeed or fail
     setTimeout(() => {
       setIsLoading(false);
-      
-      // Update store with updated profile info
-      updateUser({
-        name: profileName,
-        phone: `${phoneCountry} ${phoneLocal}`,
-        email,
-        address,
-        city,
-        state,
-        pincode,
-        dob,
-        anniversaryDate,
-        aadhaarNumber: aadhaar,
-        panNumber: pan.toUpperCase(),
-        nomineeName,
-        nomineeRelationship,
-        nomineePhone: nomineePhoneLocal ? `${nomineePhoneCountry} ${nomineePhoneLocal}` : undefined,
-      });
 
-      // Insert new joined scheme mock item
+      // 80% success, 20% failure simulation (adjust ratio as needed)
+      const isSuccess = Math.random() < 0.8;
+
       const newSchemeId = `AGS-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-      addScheme({
-        id: `scheme-${Date.now()}`,
-        schemeId: newSchemeId,
-        userId: user?.id ?? 'user-1',
-        type: isFixed ? SchemeType.FIXED_TERM : SchemeType.FLEXI_GOLD,
-        name: schemeTitleText,
-        status: SchemeStatus.ACTIVE,
-        metal: MetalType.GOLD,
-        totalMonths: 11,
-        monthsCompleted: 0,
-        monthlyInstalment: selectedAmount,
-        totalSavedAmount: 0,
-        totalWeightSaved: 0,
-        rateAtEnrollment: 7200,
-        startDate: new Date().toISOString(),
-        maturityDate: new Date(Date.now() + 11 * 30 * 24 * 60 * 60 * 1000).toISOString(),
-        nextDueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
 
-      setIsSuccessModalVisible(true);
-    }, 1500);
+      if (isSuccess) {
+        // Update profile info
+        updateUser({
+          name: profileName,
+          phone: `${phoneCountry} ${phoneLocal}`,
+          email,
+          address,
+          city,
+          state,
+          pincode,
+          dob,
+          anniversaryDate,
+          aadhaarNumber: aadhaar,
+          panNumber: pan.toUpperCase(),
+          nomineeName,
+          nomineeRelationship,
+          nomineePhone: nomineePhoneLocal ? `${nomineePhoneCountry} ${nomineePhoneLocal}` : undefined,
+        });
+
+        // Create scheme with initial baseline values set to 0.
+        // The first paid instalment is recorded as a transaction via recordPaymentAttempt,
+        // so setting monthsCompleted, totalSavedAmount, and totalWeightSaved to 0 here
+        // prevents double-counting (1 baseline + 1 payment = 2) and correctly results in exactly 1.
+        addScheme({
+          id: `scheme-${Date.now()}`,
+          schemeId: newSchemeId,
+          userId: user?.id ?? 'user-1',
+          type: isFixed ? SchemeType.FIXED_TERM : SchemeType.FLEXI_GOLD,
+          name: schemeTitleText,
+          status: SchemeStatus.ACTIVE,
+          metal: MetalType.GOLD,
+          totalMonths: 11,
+          monthsCompleted: 0,
+          monthlyInstalment: selectedAmount,
+          totalSavedAmount: 0,
+          totalWeightSaved: 0,
+          rateAtEnrollment: liveGoldRate,
+          startDate: new Date().toISOString(),
+          maturityDate: new Date(Date.now() + 11 * 30 * 24 * 60 * 60 * 1000).toISOString(),
+          nextDueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        });
+
+        // Record first instalment receipt with live rate + idempotency key
+        const iKey = `INV-${newSchemeId}-${Date.now()}`;
+        recordPaymentAttempt(newSchemeId, 'Success', selectedAmount, 'Online Payment', liveGoldRate, iKey);
+        setLastSchemeId(newSchemeId);
+        setIsSuccessModalVisible(true);
+      } else {
+        // Record failed attempt (no scheme created)
+        recordPaymentAttempt(newSchemeId, 'Failed', selectedAmount, 'Online Payment', liveGoldRate);
+        setIsFailedModalVisible(true);
+      }
+    }, 2000);
   };
 
   const renderSectionHeader = (title: string, isExpanded: boolean, onPress: () => void, errorExists: boolean) => (
@@ -279,7 +318,7 @@ export default function InvestmentScreen() {
             </Text>
             
             <View style={styles.denomGrid}>
-              {DENOMINATIONS.map((amt) => {
+              {denominationsList.map((amt) => {
                 const isSelected = selectedAmount === amt;
                 return (
                   <TouchableOpacity
@@ -535,19 +574,120 @@ export default function InvestmentScreen() {
         onConfirm={() => setIsIncompleteModalVisible(false)}
       />
 
-      {/* Success Modal */}
-      <ConfirmationModal
+      {/* ── Payment Success Modal ── */}
+      <Modal
         visible={isSuccessModalVisible}
-        title={t('joinSuccessTitle') || 'Scheme Joined!'}
-        message={t('joinSuccessMessage') || 'You have successfully joined the gold saving scheme.'}
-        confirmLabel="View My Schemes"
-        confirmVariant="success"
-        iconName="check-circle-outline"
-        onConfirm={() => {
-          setIsSuccessModalVisible(false);
-          router.replace('/(app)/(tabs)/schemes');
-        }}
-      />
+        transparent
+        animationType="fade"
+        onRequestClose={() => {}}
+      >
+        <View style={styles.resultOverlay}>
+          <View style={[styles.resultCard, { backgroundColor: colors.background.elevated }]}>
+            {/* Green circle icon */}
+            <View style={[styles.resultIconCircle, { backgroundColor: 'rgba(34,197,94,0.12)' }]}>
+              <MaterialCommunityIcons name="check-circle" size={56} color="#22c55e" />
+            </View>
+
+            <Text style={[styles.resultTitle, { color: '#22c55e' }]}>Payment Successful!</Text>
+            <Text style={[styles.resultSubtitle, { color: colors.text.secondary }]}>
+              Your first instalment of{' '}
+              <Text style={{ fontFamily: FontFamily.bold, color: colors.text.primary }}>
+                ₹{selectedAmount.toLocaleString('en-IN')}
+              </Text>{' '}
+              has been received.
+            </Text>
+
+            {/* Receipt strip */}
+            <View style={[styles.resultReceiptStrip, { backgroundColor: colors.background.app, borderColor: colors.border.muted }]}>
+              <View style={styles.resultReceiptRow}>
+                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>Scheme ID</Text>
+                <Text style={[styles.resultReceiptValue, { color: colors.text.primary }]}>{lastSchemeId}</Text>
+              </View>
+              <View style={styles.resultReceiptRow}>
+                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>Amount Paid</Text>
+                <Text style={[styles.resultReceiptValue, { color: '#22c55e' }]}>₹{selectedAmount.toLocaleString('en-IN')}</Text>
+              </View>
+              <View style={styles.resultReceiptRow}>
+                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>Gold Credited</Text>
+                <Text style={[styles.resultReceiptValue, { color: Colors.gold.gold }]}>{goldGrams.toFixed(4)} g</Text>
+              </View>
+              <View style={styles.resultReceiptRow}>
+                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>Board Rate</Text>
+                <Text style={[styles.resultReceiptValue, { color: colors.text.primary }]}>₹{liveGoldRate.toLocaleString('en-IN', { maximumFractionDigits: 2 })}/g</Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.resultBtn, { backgroundColor: '#22c55e' }]}
+              onPress={() => {
+                setIsSuccessModalVisible(false);
+                router.replace('/(app)/(tabs)/schemes');
+              }}
+              activeOpacity={0.85}
+            >
+              <MaterialCommunityIcons name="view-list" size={18} color="#fff" style={{ marginRight: 6 }} />
+              <Text style={styles.resultBtnText}>View My Schemes</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── Payment Failed Modal ── */}
+      <Modal
+        visible={isFailedModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {}}
+      >
+        <View style={styles.resultOverlay}>
+          <View style={[styles.resultCard, { backgroundColor: colors.background.elevated }]}>
+            {/* Red circle icon */}
+            <View style={[styles.resultIconCircle, { backgroundColor: 'rgba(239,68,68,0.12)' }]}>
+              <MaterialCommunityIcons name="close-circle" size={56} color="#ef4444" />
+            </View>
+
+            <Text style={[styles.resultTitle, { color: '#ef4444' }]}>Payment Failed</Text>
+            <Text style={[styles.resultSubtitle, { color: colors.text.secondary }]}>
+              {`We couldn't process your payment of ₹${selectedAmount.toLocaleString('en-IN')}.\nPlease try again.`}
+            </Text>
+
+            <View style={[styles.resultReceiptStrip, { backgroundColor: colors.background.app, borderColor: colors.border.muted }]}>
+              <View style={styles.resultReceiptRow}>
+                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>Amount</Text>
+                <Text style={[styles.resultReceiptValue, { color: colors.text.primary }]}>₹{selectedAmount.toLocaleString('en-IN')}</Text>
+              </View>
+              <View style={styles.resultReceiptRow}>
+                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>Reason</Text>
+                <Text style={[styles.resultReceiptValue, { color: '#ef4444' }]}>Transaction Declined</Text>
+              </View>
+            </View>
+
+            <View style={styles.resultBtnRow}>
+              <TouchableOpacity
+                style={[styles.resultBtnOutline, { borderColor: colors.border.default }]}
+                onPress={() => {
+                  setIsFailedModalVisible(false);
+                  router.back();
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.resultBtnOutlineText, { color: colors.text.secondary }]}>Go Back</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.resultBtn, { backgroundColor: colors.brand.primary, flex: 1 }]}
+                onPress={() => {
+                  setIsFailedModalVisible(false);
+                  setIsInfoPopupVisible(true);
+                }}
+                activeOpacity={0.85}
+              >
+                <MaterialCommunityIcons name="refresh" size={16} color="#fff" style={{ marginRight: 6 }} />
+                <Text style={styles.resultBtnText}>Try Again</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <Modal
         visible={isInfoPopupVisible}
@@ -587,30 +727,43 @@ export default function InvestmentScreen() {
                     <Text style={[styles.previewValueBold, { color: colors.text.primary }]}>{schemeTitleText}</Text>
                   </View>
 
-                  {/* Row 2: Instalment Amount */}
+                  {/* Row 2: Contribution Amount */}
                   <View style={styles.previewRow}>
-                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Monthly Contribution</Text>
+                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Contribution Amount</Text>
                     <Text style={[styles.previewValuePrice, { color: colors.brand.primary }]}>₹{selectedAmount.toLocaleString('en-IN')}</Text>
                   </View>
 
-                  {/* Row 3: Tenure */}
+                  {/* Row 3: Live Board Rate */}
+                  <View style={[styles.previewRow, styles.boardRateRow]}>
+                    <View style={styles.boardRateLeft}>
+                      <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Board Rate</Text>
+                      <Text style={[styles.boardRateLive, { color: colors.text.muted }]}>Live · Updates every 6s</Text>
+                    </View>
+                    <View style={styles.boardRateRight}>
+                      <Text style={[styles.previewValueGold, { color: Colors.gold.gold }]}>₹{liveGoldRate.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Text>
+                      <Text style={[styles.boardRateUnit, { color: colors.text.muted }]}>/ gram</Text>
+                    </View>
+                  </View>
+
+                  {/* Row 4: Gold Grams Calculated */}
+                  <View style={[styles.previewRow, styles.goldGramsRow]}>
+                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Gold You Receive</Text>
+                    <View style={styles.goldGramsRight}>
+                      <Text style={[styles.goldGramsValue, { color: Colors.gold.gold }]}>{goldGrams.toFixed(4)} g</Text>
+                      <Text style={[styles.goldGramsNote, { color: colors.text.muted }]}>≈ {(goldGrams * 1000).toFixed(2)} mg</Text>
+                    </View>
+                  </View>
+
+                  {/* Row 5: Tenure */}
                   <View style={styles.previewRow}>
                     <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Tenure</Text>
                     <Text style={[styles.previewValue, { color: colors.text.primary }]}>11 Months</Text>
                   </View>
 
-                  {/* Row 4: Total Expected Investment */}
+                  {/* Row 6: Total Expected Investment */}
                   <View style={styles.previewRow}>
                     <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Total Savings Target</Text>
                     <Text style={[styles.previewValue, { color: colors.text.primary }]}>₹{(selectedAmount * 11).toLocaleString('en-IN')}</Text>
-                  </View>
-
-                  {/* Row 5: Approximate Gold Saved */}
-                  <View style={styles.previewRow}>
-                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Est. First Month Gold Weight</Text>
-                    <Text style={[styles.previewValueGold, { color: Colors.gold.gold }]}>
-                      {(selectedAmount / 7200).toFixed(3)} g (@ ₹7,200/g)
-                    </Text>
                   </View>
 
                   <View style={[styles.divider, { backgroundColor: colors.border.muted }]} />
@@ -947,5 +1100,147 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
   loadingText: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
+  },
+
+  // ── Board Rate Row ──
+  boardRateRow: {
+    alignItems: 'flex-start',
+  },
+  boardRateLeft: {
+    flex: 1,
+    gap: 2,
+  },
+  boardRateRight: {
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  boardRateLive: {
+    fontFamily: FontFamily.regular,
+    fontSize: 10,
+    letterSpacing: 0.2,
+  },
+  boardRateUnit: {
+    fontFamily: FontFamily.regular,
+    fontSize: 10,
+  },
+
+  // ── Gold Grams Row ──
+  goldGramsRow: {
+    alignItems: 'flex-start',
+    backgroundColor: 'rgba(212, 175, 55, 0.07)',
+    borderRadius: Radius.sm,
+    paddingVertical: Spacing[2],
+    paddingHorizontal: Spacing[2],
+    marginHorizontal: -Spacing[2],
+  },
+  goldGramsRight: {
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  goldGramsValue: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
+  },
+  goldGramsNote: {
+    fontFamily: FontFamily.regular,
+    fontSize: 10,
+  },
+
+  // ── Payment Result Modals ──
+  resultOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing[5],
+  },
+  resultCard: {
+    width: '100%',
+    borderRadius: Radius.lg,
+    padding: Spacing[6],
+    alignItems: 'center',
+    gap: Spacing[3],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  resultIconCircle: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing[1],
+  },
+  resultTitle: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.xl,
+    fontWeight: FontWeight.bold,
+    textAlign: 'center',
+  },
+  resultSubtitle: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.sm,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  resultReceiptStrip: {
+    width: '100%',
+    borderWidth: 1,
+    borderRadius: Radius.md,
+    padding: Spacing[3.5],
+    gap: Spacing[2.5],
+    marginTop: Spacing[1],
+  },
+  resultReceiptRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  resultReceiptLabel: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.xs,
+  },
+  resultReceiptValue: {
+    fontFamily: FontFamily.semiBold,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.semiBold,
+  },
+  resultBtn: {
+    width: '100%',
+    height: 48,
+    borderRadius: Radius.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: Spacing[2],
+  },
+  resultBtnText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+    color: '#FFFFFF',
+  },
+  resultBtnRow: {
+    flexDirection: 'row',
+    gap: Spacing[3],
+    width: '100%',
+    marginTop: Spacing[2],
+  },
+  resultBtnOutline: {
+    height: 48,
+    paddingHorizontal: Spacing[4],
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resultBtnOutlineText: {
+    fontFamily: FontFamily.semiBold,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.semiBold,
   },
 });
