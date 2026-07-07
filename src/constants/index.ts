@@ -28,3 +28,6 @@ export { Theme, Animation, ZIndex, Opacity, Border, Breakpoint, AppConstants, Gr
 export type { Theme as ThemeType } from './theme';
 
 export { default } from './theme';
+
+export { AuthTheme, AUTH_TEAL, AUTH_TEAL_DARK, AUTH_TEAL_LIGHT, AUTH_GOLD, AGS_RED, AGS_RED_DARK, AGS_RED_LIGHT, AUTH_BTN_BG, AUTH_BTN_SHADOW, AUTH_INPUT_FOCUS, AUTH_LINK_COLOR, AUTH_ICON_COLOR, AUTH_ACCENT, AUTH_HEADLINE, AUTH_SUBTITLE, AUTH_MUTED, AUTH_DISABLED_BG, AUTH_PILL_BG } from './authTheme';
+export type { AuthThemeType } from './authTheme';

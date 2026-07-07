@@ -30,6 +30,7 @@ import { useTranslation } from '@/utils/i18n';
 // ── Types & Constants ─────────────────────────────────────────────────────────
 import { SchemeStatus, Scheme } from '@/types';
 import { Colors, Spacing, Radius, FontFamily, FontSize, FontWeight, LetterSpacing } from '@/constants';
+import { resolveSchemeRule, calculateNextDueDate } from '@/utils/schemeRules';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -149,11 +150,23 @@ export default function MySchemesScreen() {
 
       const extraAmount = additionalPaid * scheme.monthlyInstalment;
 
+      // Dynamically advance nextDueDate based on additionalPaid payments
+      let dynamicNextDueDate = scheme.nextDueDate;
+      if (additionalPaid > 0 && scheme.nextDueDate) {
+        const rule = resolveSchemeRule(scheme.name, scheme.type, scheme.monthlyInstalment, scheme.nextDueDate);
+        let currentDueDate = scheme.nextDueDate.split('T')[0]; // only date part
+        for (let i = 0; i < additionalPaid; i++) {
+          currentDueDate = calculateNextDueDate(currentDueDate, rule.frequency);
+        }
+        dynamicNextDueDate = currentDueDate;
+      }
+
       const updatedScheme: Scheme = {
         ...scheme,
         monthsCompleted: effectiveMonthsCompleted,
         totalSavedAmount: scheme.totalSavedAmount + extraAmount,
         totalWeightSaved: scheme.totalWeightSaved + extraWeight,
+        nextDueDate: dynamicNextDueDate,
       };
 
       if (updatedScheme.status !== SchemeStatus.ACTIVE) return updatedScheme;

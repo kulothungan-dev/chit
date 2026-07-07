@@ -1,507 +1,427 @@
 /**
- * AGS Thangamaligai — Screen: Login
+ * AGS Thangamaligai — Screen: Login (Mobile Number Entry)
  *
  * Route: /(auth)/login
- * Premium login interface that handles phone and 4-digit MPIN validation,
- * setting the authenticated state in the Zustand authStore.
+ *
+ * First screen after onboarding. User enters their registered
+ * 10-digit mobile number → taps "Request OTP" → OTP modal appears
+ * → after verification → navigates to /(auth)/mpin-login
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
+  TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
-  TouchableOpacity,
-  Dimensions,
-  Image,
-  Modal,
-  TouchableWithoutFeedback,
-  FlatList,
+  Alert,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { StatusBar } from 'react-native';
 
-import { Input, PrimaryButton, Card, ConfirmationModal } from '@/components/ui';
-import { useAuthStore } from '@/stores/authStore';
-import { useTheme } from '@/hooks/useTheme';
-import { useTranslation } from '@/utils/i18n';
-import { useUIStore } from '@/stores/uiStore';
-import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
+import { AuthLayoutWrapper } from '@/components/ui/AuthLayoutWrapper';
+import { PhoneInputField } from '@/components/ui/PhoneInputField';
+import { AuthButton } from '@/components/ui/AuthButton';
+import { OtpVerifyModal } from '@/components/ui/OtpVerifyModal';
+import { FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
+import { AuthTheme } from '@/constants/authTheme';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const BRAND_RED  = AuthTheme.red;
+const BRAND_GOLD = AuthTheme.gold;
 
 export default function LoginScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ loggedOut?: string }>();
-  const { login } = useAuthStore();
-  const { colors, isDark } = useTheme();
-  const insets = useSafeAreaInsets();
-  const { t, language } = useTranslation();
-  const setLanguage = useUIStore((state) => state.setLanguage);
 
-  const [phone, setPhone] = useState('');
-  const [mpin, setMpin] = useState('');
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [isLoading, setIsLoading] = useState(false);
-  const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
-  const [isLogoutSuccessToastVisible, setIsLogoutSuccessToastVisible] = useState(false);
+  // ── State ────────────────────────────────────────────────────────────────────
 
-  useEffect(() => {
-    if (params.loggedOut === 'true') {
-      setIsLogoutSuccessToastVisible(true);
-      const timer = setTimeout(() => {
-        setIsLogoutSuccessToastVisible(false);
-        router.setParams({ loggedOut: undefined });
-      }, 2000);
-      return () => clearTimeout(timer);
+  const [phone, setPhone]               = useState('');
+  const [phoneError, setPhoneError]     = useState('');
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+
+  // OTP modal state
+  const [otpModalVisible, setOtpModalVisible] = useState(false);
+  const [maskedPhone, setMaskedPhone]         = useState('');
+  const [isVerifyingOtp, setIsVerifyingOtp]   = useState(false);
+  const [otpError, setOtpError]               = useState('');
+  const [resetKey, setResetKey]               = useState(0);
+
+  // ── Validation ───────────────────────────────────────────────────────────────
+
+  const validatePhone = (): boolean => {
+    if (!phone || phone.trim().length === 0) {
+      setPhoneError('Please enter your mobile number');
+      return false;
     }
-  }, [params.loggedOut]);
-
-  const validate = (): boolean => {
-    const newErrors: Record<string, string> = {};
-
-    const cleanPhone = phone.trim();
-    if (!cleanPhone) {
-      newErrors.phone = 'Mobile number is required';
-    } else if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      newErrors.phone = 'Enter a valid 10-digit mobile number';
+    if (phone.length !== 10) {
+      setPhoneError('Enter a valid 10-digit mobile number');
+      return false;
     }
-
-    const cleanMpin = mpin.trim();
-    if (!cleanMpin) {
-      newErrors.mpin = 'Security MPIN is required';
-    } else if (cleanMpin.length !== 4 || isNaN(Number(cleanMpin))) {
-      newErrors.mpin = 'MPIN must be a 4-digit number';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    setPhoneError('');
+    return true;
   };
 
-  const handleLogin = () => {
-    if (!validate()) return;
+  // ── Handlers ─────────────────────────────────────────────────────────────────
 
-    setIsLoading(true);
+  const handleRequestOtp = async () => {
+    if (!validatePhone()) return;
 
-    // Simulate API authorization latency
-    setTimeout(() => {
-      setIsLoading(false);
+    setIsSendingOtp(true);
+    try {
+      // TODO: Replace with actual API call → POST /auth/send-otp
+      // const response = await apiClient.post(Endpoints.auth.sendOtp, {
+      //   phone, purpose: 'LOGIN'
+      // });
+      // setMaskedPhone(response.data.maskedPhone);
 
-      // Successfully sign in user using mock details matching the store format
-      login('mock-jwt-token-xyz', {
-        id: 'user-1',
-        name: 'Venkatesh Prasad',
-        phone: `+91 ${phone}`,
-        email: 'venkatesh.prasad@example.com',
-        city: 'Chennai',
-      });
-
-      // Redirect user to the app dashboard
-      router.replace('/(app)/(tabs)');
-    }, 1500);
+      // Simulate API
+      await new Promise((r) => setTimeout(r, 1200));
+      const masked = 'XXXXXX' + phone.slice(-4);
+      setMaskedPhone(masked);
+      setOtpModalVisible(true);
+      setOtpError('');
+    } catch (err: any) {
+      const code = err?.response?.data?.code;
+      if (code === 'PHONE_NOT_REGISTERED') {
+        setPhoneError('This number is not registered. Contact your branch.');
+      } else if (code === 'TOO_MANY_OTP_REQUESTS') {
+        setPhoneError('Too many requests. Please try again later.');
+      } else {
+        Alert.alert('Error', 'Unable to send OTP. Please try again.');
+      }
+    } finally {
+      setIsSendingOtp(false);
+    }
   };
+
+  const handleVerifyOtp = async (otp: string) => {
+    setIsVerifyingOtp(true);
+    setOtpError('');
+    try {
+      // TODO: Replace with actual API call → POST /auth/verify-otp
+      // const response = await apiClient.post(Endpoints.auth.verifyOtp, {
+      //   phone, otp, purpose: 'LOGIN'
+      // });
+      // store verificationToken if needed
+
+      // Simulate API verification
+      await new Promise((r) => setTimeout(r, 1200));
+
+      // On success: close modal and go to MPIN login
+      setOtpModalVisible(false);
+      router.replace('/(auth)/mpin-login');
+    } catch (err: any) {
+      const code = err?.response?.data?.code;
+      if (code === 'INVALID_OTP') {
+        setOtpError('Invalid OTP. Please check and try again.');
+      } else if (code === 'EXPIRED_OTP') {
+        setOtpError('OTP has expired. Please request a new one.');
+      } else if (code === 'TOO_MANY_ATTEMPTS') {
+        setOtpError('Too many attempts. Please request a new OTP.');
+      } else {
+        setOtpError('Verification failed. Please try again.');
+      }
+    } finally {
+      setIsVerifyingOtp(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    try {
+      setOtpError('');
+      // TODO: Call POST /auth/send-otp again
+      await new Promise((r) => setTimeout(r, 800));
+      // Trigger OtpInputField reset via resetKey
+      setResetKey((prev) => prev + 1);
+    } catch {
+      setOtpError('Failed to resend OTP. Please try again.');
+    }
+  };
+
+  // ── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background.app }]}>
-      {/* Language Selector Button */}
-      <TouchableOpacity
-        style={[styles.languageButton, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(192, 0, 30, 0.05)', borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(192, 0, 30, 0.1)', top: insets.top + Spacing[1] }]}
-        onPress={() => setIsLanguageModalVisible(true)}
-        activeOpacity={0.7}
-        accessibilityLabel="Select Language"
-      >
-        <MaterialCommunityIcons name="translate" size={22} color={colors.brand.primary} />
-      </TouchableOpacity>
+    <>
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+      <AuthLayoutWrapper showBackButton={false}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.keyboardView}
         >
-          {/* Header Branding Container */}
-          <View style={styles.headerContainer}>
-            {/* Brand Logo Image */}
-            <Image
-              source={require('../../assets/icon.png')}
-              style={styles.logoImage}
-              resizeMode="contain"
-            />
-
-            <Text style={[styles.brandTitle, { color: colors.brand.primary }]}>AGS</Text>
-            <Text style={[styles.brandSubtitle, { color: colors.text.secondary }]}>
-              {t('homeSubtitle')}
-            </Text>
-            <View style={[styles.brandDivider, { backgroundColor: Colors.gold.gold }]} />
-            <Text style={[styles.brandTagline, { color: colors.text.muted }]}>
-              {t('brandTagline')}
+          {/* ── Welcome Section ─────────────────────────────────────── */}
+          <View style={styles.welcomeSection}>
+            <Text style={styles.welcomeTitle}>Welcome Back</Text>
+            <Text style={styles.welcomeSubtitle}>
+              Sign in to your AGS Jewellers account
             </Text>
           </View>
 
-          {/* Form Card */}
-          <Card variant="default" style={StyleSheet.flatten([styles.card, { borderColor: colors.border.muted }])}>
-            <Text style={[styles.loginHeading, { color: colors.text.primary }]}>{t('signIn')}</Text>
-            <Text style={[styles.loginSubheading, { color: colors.text.secondary }]}>
-              {t('signInSubtitle')}
+          {/* ── Gold divider ─────────────────────────────────────────── */}
+          <View style={styles.divider} />
+
+          {/* ── Section Label ────────────────────────────────────────── */}
+          <View style={styles.sectionLabelRow}>
+            <MaterialCommunityIcons
+              name="cellphone"
+              size={14}
+              color={BRAND_RED}
+            />
+            <Text style={styles.sectionLabel}>MOBILE NUMBER</Text>
+          </View>
+
+          {/* ── Phone Input ──────────────────────────────────────────── */}
+          <PhoneInputField
+            value={phone}
+            onChangeText={(text) => {
+              setPhone(text.replace(/[^0-9]/g, ''));
+              if (phoneError) setPhoneError('');
+            }}
+            placeholder="Enter 10-digit mobile number"
+            error={phoneError}
+            containerStyle={styles.phoneInput}
+          />
+
+          {/* ── Info row ─────────────────────────────────────────────── */}
+          <View style={styles.infoRow}>
+            <MaterialCommunityIcons
+              name="information-outline"
+              size={13}
+              color="#AAAAAA"
+            />
+            <Text style={styles.infoText}>
+              Use your registered number with AGS Jewellers
             </Text>
+          </View>
 
-            {/* Mobile Input */}
-            <Input
-              label={t('mobileNumber')}
-              placeholder={t('phonePlaceholder')}
-              value={phone}
-              onChangeText={(txt) => {
-                const numeric = txt.replace(/[^0-9]/g, '');
-                setPhone(numeric.slice(0, 10));
-                if (errors.phone) {
-                  setErrors((prev) => ({ ...prev, phone: '' }));
-                }
-              }}
-              error={errors.phone}
-              keyboardType="number-pad"
-              maxLength={10}
-              leftIcon="phone-iphone"
-              leftIconLibrary="MI"
-              required
+          {/* ── Request OTP Button ───────────────────────────────────── */}
+          <AuthButton
+            label="Request OTP"
+            onPress={handleRequestOtp}
+            loading={isSendingOtp}
+            disabled={phone.length !== 10 || isSendingOtp}
+            iconName="shield-key-outline"
+            style={styles.otpButton}
+          />
+
+          {/* ── Divider row ──────────────────────────────────────────── */}
+          <View style={styles.orRow}>
+            <View style={styles.orLine} />
+            <Text style={styles.orText}>or</Text>
+            <View style={styles.orLine} />
+          </View>
+
+          {/* ── New Member Row ───────────────────────────────────────── */}
+          <View style={styles.newMemberRow}>
+            <MaterialCommunityIcons
+              name="account-plus-outline"
+              size={16}
+              color="#BBBBBB"
             />
-
-            {/* MPIN Input */}
-            <Input
-              label={t('securityMpin')}
-              placeholder={t('mpinPlaceholder')}
-              value={mpin}
-              onChangeText={(txt) => {
-                const numeric = txt.replace(/[^0-9]/g, '');
-                setMpin(numeric.slice(0, 4));
-                if (errors.mpin) {
-                  setErrors((prev) => ({ ...prev, mpin: '' }));
-                }
-              }}
-              error={errors.mpin}
-              keyboardType="number-pad"
-              maxLength={4}
-              secureTextEntry
-              leftIcon="lock-outline"
-              leftIconLibrary="MI"
-              required
-            />
-
-            {/* Forgot MPIN Option */}
-            <TouchableOpacity
-              onPress={() => {
-                router.push('/(auth)/forgot-mpin');
-              }}
-              style={styles.forgotMpinButton}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.forgotMpinText, { color: colors.brand.primary }]}>
-                {t('forgotMpin')}
+            <Text style={styles.newMemberText}>
+              New member?{' '}
+              <Text
+                style={styles.newMemberLink}
+                onPress={() => router.push('/(auth)/signup')}
+              >
+                Register here
               </Text>
-            </TouchableOpacity>
-
-            {/* Sign In Button */}
-            <PrimaryButton
-              label={t('signIn')}
-              onPress={handleLogin}
-              loading={isLoading}
-              fullWidth
-              style={styles.signInButton}
-            />
-
-            {/* Redirect to Sign Up */}
-            <TouchableOpacity
-              onPress={() => {
-                router.replace('/(auth)/signup');
-              }}
-              style={styles.signUpLinkButton}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.signUpLinkText, { color: colors.text.secondary }]}>
-                {t('dontHaveAccount')}{' '}
-                <Text style={{ color: colors.brand.primary, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold }}>
-                  {t('signUp')}
-                </Text>
-              </Text>
-            </TouchableOpacity>
-          </Card>
-
-          {/* Bottom Footer Info */}
-          <View style={styles.footerContainer}>
-            <Text style={[styles.footerText, { color: colors.text.muted }]}>
-              {t('secureLoginNote')}
             </Text>
-            <View style={styles.footerLinksRow}>
-              <TouchableOpacity onPress={() => router.push('/static/privacy' as any)} activeOpacity={0.7}>
-                <Text style={[styles.footerLink, { color: colors.brand.primary }]}>{t('privacyPolicy')}</Text>
-              </TouchableOpacity>
-              <Text style={[styles.footerLinkDivider, { color: colors.text.muted }]}>•</Text>
-              <TouchableOpacity onPress={() => router.push('/static/terms' as any)} activeOpacity={0.7}>
-                <Text style={[styles.footerLink, { color: colors.brand.primary }]}>{t('termsConditions')}</Text>
-              </TouchableOpacity>
-            </View>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
 
-      {/* ── Language Selection Modal ── */}
-      <Modal
-        visible={isLanguageModalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setIsLanguageModalVisible(false)}
-      >
-        <TouchableWithoutFeedback onPress={() => setIsLanguageModalVisible(false)}>
-          <View style={styles.backdrop}>
-            <TouchableWithoutFeedback>
-              <View style={[styles.sheetContent, { backgroundColor: colors.background.elevated }]}>
-                {/* Header */}
-                <View style={[styles.sheetHeader, { borderBottomColor: colors.border.default }]}>
-                  <Text style={[styles.sheetTitle, { color: colors.text.primary }]}>{t('selectLanguage')}</Text>
-                  <TouchableOpacity
-                    onPress={() => setIsLanguageModalVisible(false)}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  >
-                    <MaterialCommunityIcons name="close" size={22} color={colors.text.secondary} />
-                  </TouchableOpacity>
-                </View>
-
-                {/* Options List */}
-                <FlatList
-                  data={[
-                    { label: 'English', value: 'English' },
-                    { label: 'Tamil (தமிழ்)', value: 'Tamil' },
-                    { label: 'Malayalam (മലയാളം)', value: 'Malayalam' },
-                    { label: 'Hindi (हिन्दी)', value: 'Hindi' },
-                    { label: 'Telugu (తెలుగు)', value: 'Telugu' },
-                  ]}
-                  keyExtractor={(item) => item.value}
-                  renderItem={({ item }) => {
-                    const isSelected = item.value === language;
-                    return (
-                      <TouchableOpacity
-                        onPress={() => {
-                          setLanguage(item.value);
-                          setIsLanguageModalVisible(false);
-                        }}
-                        style={[
-                          styles.optionItem,
-                          { borderBottomColor: colors.border.muted },
-                          isSelected && [styles.selectedOptionItem, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)' }],
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.optionText,
-                            { color: colors.text.secondary },
-                            isSelected && [styles.selectedOptionText, { color: colors.brand.primary }],
-                          ]}
-                        >
-                          {item.label}
-                        </Text>
-                        {isSelected && (
-                          <MaterialCommunityIcons
-                            name="check"
-                            size={20}
-                            color={colors.brand.primary}
-                          />
-                        )}
-                      </TouchableOpacity>
-                    );
-                  }}
-                  contentContainerStyle={styles.listContent}
-                />
-              </View>
-            </TouchableWithoutFeedback>
+          {/* ── Help row ─────────────────────────────────────────────── */}
+          <View style={styles.helpRow}>
+            <MaterialCommunityIcons
+              name="store-outline"
+              size={14}
+              color="#BBBBBB"
+            />
+            <Text style={styles.helpText}>
+              Visit your nearest AGS Jewellers showroom for account assistance
+            </Text>
           </View>
-        </TouchableWithoutFeedback>
-      </Modal>
 
-      {/* ── Logout Success Toast ── */}
-      <ConfirmationModal
-        visible={isLogoutSuccessToastVisible}
-        title="Logged Out"
-        message="You have been logged out successfully."
-        confirmVariant="success"
-        iconName="logout"
-        iconLibrary="MCI"
-        isToast
-        showConfirmButton={false}
+          {/* ── Terms row ────────────────────────────────────────────── */}
+          <Text style={styles.termsText}>
+            By continuing, you agree to our{' '}
+            <Text
+              style={styles.termsLink}
+              onPress={() => router.push('/static/terms')}
+            >
+              Terms of Service
+            </Text>{' '}
+            &{' '}
+            <Text
+              style={styles.termsLink}
+              onPress={() => router.push('/static/privacy')}
+            >
+              Privacy Policy
+            </Text>
+          </Text>
+        </KeyboardAvoidingView>
+      </AuthLayoutWrapper>
+
+      {/* ── OTP Verification Modal ───────────────────────────────────── */}
+      <OtpVerifyModal
+        visible={otpModalVisible}
+        onClose={() => setOtpModalVisible(false)}
+        maskedPhone={maskedPhone}
+        onVerify={handleVerifyOtp}
+        onResend={handleResendOtp}
+        loading={isVerifyingOtp}
+        error={otpError}
+        resetKey={resetKey}
       />
-    </SafeAreaView>
+    </>
   );
 }
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
   keyboardView: {
     flex: 1,
   },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: Spacing[5],
-    paddingBottom: Spacing[8],
-    justifyContent: 'center',
-  },
-  headerContainer: {
-    alignItems: 'center',
-    marginTop: Spacing[4],
-    marginBottom: Spacing[6],
-  },
-  logoImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+
+  // ── Welcome ────────────────────────────────────────────────────────────────
+  welcomeSection: {
     marginBottom: Spacing[4],
-  },
-  brandTitle: {
-    fontFamily: FontFamily.bold,
-    fontSize: 34,
-    fontWeight: FontWeight.bold,
-    letterSpacing: 2,
-    lineHeight: 38,
-  },
-  brandSubtitle: {
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.medium,
-    letterSpacing: 6,
-    marginTop: 2,
-  },
-  brandDivider: {
-    width: 40,
-    height: 1.5,
-    marginVertical: Spacing[3],
-  },
-  brandTagline: {
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.xs,
-    fontStyle: 'italic',
-  },
-  card: {
-    borderRadius: Radius.xl,
-    padding: Spacing[5],
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  loginHeading: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xl,
-    fontWeight: FontWeight.bold,
-    marginBottom: Spacing[1],
-  },
-  loginSubheading: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.sm,
-    lineHeight: 18,
-    marginBottom: Spacing[5],
-  },
-  forgotMpinButton: {
-    alignSelf: 'flex-end',
-    marginBottom: Spacing[5],
-    paddingVertical: Spacing[1],
-  },
-  forgotMpinText: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: FontSize.xs,
-    fontWeight: FontWeight.semiBold,
-  },
-  signInButton: {
     marginTop: Spacing[2],
   },
-  signUpLinkButton: {
-    alignItems: 'center',
-    marginTop: Spacing[4],
-    paddingVertical: Spacing[1],
+  welcomeTitle: {
+    fontFamily: FontFamily.displayBold,
+    fontSize: FontSize['4xl'],
+    fontWeight: FontWeight.bold,
+    color: AuthTheme.headline,
+    letterSpacing: -0.5,
+    marginBottom: Spacing[1],
   },
-  signUpLinkText: {
-    fontFamily: FontFamily.medium,
+  welcomeSubtitle: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.sm,
+    color: AuthTheme.subtitle,
+    lineHeight: 18,
+  },
+
+  // ── Divider ────────────────────────────────────────────────────────────────
+  divider: {
+    height: 2,
+    width: 40,
+    backgroundColor: BRAND_GOLD,
+    borderRadius: 1,
+    marginBottom: Spacing[5],
+    opacity: 0.8,
+  },
+
+  // ── Section label ──────────────────────────────────────────────────────────
+  sectionLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing[1.5],
+    marginBottom: Spacing[2],
+  },
+  sectionLabel: {
+    fontFamily: FontFamily.semiBold,
     fontSize: FontSize.xs,
+    color: '#888888',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
   },
-  footerContainer: {
+
+  // ── Phone ──────────────────────────────────────────────────────────────────
+  phoneInput: {
+    marginBottom: Spacing[2],
+  },
+
+  // ── Info ───────────────────────────────────────────────────────────────────
+  infoRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: Spacing[8],
-    gap: Spacing[2],
+    gap: Spacing[1.5],
+    marginBottom: Spacing[5],
   },
-  footerText: {
+  infoText: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
-    textAlign: 'center',
+    color: '#AAAAAA',
+    flex: 1,
+    lineHeight: 16,
   },
-  footerLinksRow: {
+
+  // ── Button ─────────────────────────────────────────────────────────────────
+  otpButton: {
+    marginBottom: Spacing[5],
+  },
+
+  // ── OR row ─────────────────────────────────────────────────────────────────
+  orRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing[3],
+    marginBottom: Spacing[4],
   },
-  footerLink: {
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.xs,
-  },
-  footerLinkDivider: {
-    fontSize: FontSize.xs,
-  },
-  languageButton: {
-    position: 'absolute',
-    right: Spacing[4],
-    zIndex: 10,
-    padding: Spacing[2.5],
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
-  backdrop: {
+  orLine: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
+    height: 1,
+    backgroundColor: '#EEEEEE',
   },
-  sheetContent: {
-    borderTopLeftRadius: Radius.xl,
-    borderTopRightRadius: Radius.xl,
-    paddingTop: Spacing[4],
-    paddingBottom: Spacing[6],
-    maxHeight: '50%',
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: Spacing[5],
-    paddingBottom: Spacing[3],
-    borderBottomWidth: 1,
-  },
-  sheetTitle: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.lg,
-    fontWeight: FontWeight.bold,
-  },
-  listContent: {
-    paddingVertical: Spacing[2],
-  },
-  optionItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: Spacing[3.5],
-    paddingHorizontal: Spacing[5],
-    borderBottomWidth: 1,
-  },
-  selectedOptionItem: {},
-  optionText: {
+  orText: {
     fontFamily: FontFamily.regular,
-    fontSize: FontSize.md,
+    fontSize: FontSize.xs,
+    color: '#CCCCCC',
   },
-  selectedOptionText: {
-    fontFamily: FontFamily.bold,
-    fontWeight: FontWeight.bold,
+
+  // ── New member ─────────────────────────────────────────────────────────────
+  newMemberRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing[1.5],
+    marginBottom: Spacing[4],
+  },
+  newMemberText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.sm,
+    color: '#888888',
+  },
+  newMemberLink: {
+    fontFamily: FontFamily.semiBold,
+    color: BRAND_RED,
+  },
+
+  // ── Help ───────────────────────────────────────────────────────────────────
+  helpRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing[1.5],
+    backgroundColor: '#FFF8F0',
+    borderWidth: 1,
+    borderColor: 'rgba(227, 168, 44, 0.3)',
+    borderRadius: Radius.md,
+    paddingVertical: Spacing[2.5],
+    paddingHorizontal: Spacing[3],
+    marginBottom: Spacing[5],
+  },
+  helpText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.xs,
+    color: '#888888',
+    flex: 1,
+    lineHeight: 16,
+  },
+
+  // ── Terms ──────────────────────────────────────────────────────────────────
+  termsText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.xs,
+    color: '#AAAAAA',
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+  termsLink: {
+    fontFamily: FontFamily.semiBold,
+    color: BRAND_RED,
   },
 });

@@ -23,6 +23,8 @@ import {
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useTheme } from '@/hooks/useTheme';
 import { useRateStore } from '@/stores/rateStore';
+import { useSchemeStore } from '@/stores/schemeStore';
+import { resolveSchemeRule, formatFriendlyDate, calculateNextDueDate } from '@/utils/schemeRules';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 
 export interface ConfirmPaymentWidgetProps {
@@ -42,6 +44,30 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
 }) => {
   const { colors, isDark } = useTheme();
   const { currentRates, fetchRates } = useRateStore();
+
+  // Retrieve scheme and payment entry from Zustand store
+  const schemes = useSchemeStore((state) => state.schemes);
+  const payments = useSchemeStore((state) => state.payments);
+  const schemeObj = schemes.find((s) => s.schemeId === schemeId);
+  const schemeType = schemeObj?.type || 'FIXED_TERM';
+
+  const entry = payments[schemeId];
+  const additionalPaid = entry?.additionalPaid ?? 0;
+
+  // Resolve scheme rule dynamically based on terms and conditions
+  const rule = useMemo(() => {
+    let currentDueDate = schemeObj?.nextDueDate || '';
+    if (schemeObj && additionalPaid > 0 && schemeObj.nextDueDate) {
+      // First resolve rules without due date to know frequency
+      const tempRule = resolveSchemeRule(schemeName, schemeType, initialAmount, currentDueDate);
+      let tempDueDate = currentDueDate.split('T')[0];
+      for (let i = 0; i < additionalPaid; i++) {
+        tempDueDate = calculateNextDueDate(tempDueDate, tempRule.frequency);
+      }
+      currentDueDate = tempDueDate;
+    }
+    return resolveSchemeRule(schemeName, schemeType, initialAmount, currentDueDate);
+  }, [schemeName, schemeType, initialAmount, schemeObj?.nextDueDate, additionalPaid]);
 
   const goldRate = currentRates.gold.ratePerGram || 7200;
   const silverRate = currentRates.silver.ratePerGram || 260;
@@ -94,18 +120,35 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
     return isNaN(val) || val <= 0 ? 0 : val;
   }, [weightStr]);
 
+  // Validation State
+  const [validationError, setValidationError] = useState<string>('');
+
+  useEffect(() => {
+    if (rule.amountInputBehavior === 'editable') {
+      if (amountVal < rule.minAmount) {
+        setValidationError(rule.validationMessages.minAmountError);
+      } else if (amountVal > rule.maxAmount) {
+        setValidationError(rule.validationMessages.maxAmountError);
+      } else {
+        setValidationError('');
+      }
+    } else {
+      setValidationError('');
+    }
+  }, [amountVal, rule]);
+
   // Bonus/Benefit Calculations
   const bonusWeight = useMemo(() => {
-    return weightVal * (benefitPercent / 100);
-  }, [weightVal, benefitPercent]);
+    return weightVal * (rule.benefitPercent / 100);
+  }, [weightVal, rule.benefitPercent]);
 
   const youGetWeight = useMemo(() => {
     return weightVal + bonusWeight;
   }, [weightVal, bonusWeight]);
 
   const bonusAmount = useMemo(() => {
-    return amountVal * (benefitPercent / 100);
-  }, [amountVal, benefitPercent]);
+    return amountVal * (rule.benefitPercent / 100);
+  }, [amountVal, rule.benefitPercent]);
 
   const youGetAmount = useMemo(() => {
     return amountVal + bonusAmount;
@@ -232,6 +275,7 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
         <Text style={[styles.summaryTitle, { color: colors.text.primary }]}>Order Summary</Text>
         
         <View style={styles.summaryGrid}>
+          {/* Row 1 */}
           <View style={styles.summaryRow}>
             <View style={styles.summaryCol}>
               <Text style={[styles.gridLabel, { color: colors.text.muted }]}>Scheme No</Text>
@@ -243,10 +287,23 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
             </View>
           </View>
 
+          {/* Row 2 */}
           <View style={[styles.summaryRow, { marginTop: Spacing[4] }]}>
             <View style={styles.summaryCol}>
-              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>Ornament Type</Text>
-              <Text style={[styles.gridValue, { color: colors.text.primary }]}>GOLD</Text>
+              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>Payment Frequency</Text>
+              <Text style={[styles.gridValue, { color: colors.text.primary }]}>{rule.frequency}</Text>
+            </View>
+            <View style={styles.summaryCol}>
+              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>Due Duration</Text>
+              <Text style={[styles.gridValue, { color: colors.text.primary }]}>{rule.dueDurationDays} {rule.dueDurationDays === 1 ? 'Day' : 'Days'}</Text>
+            </View>
+          </View>
+
+          {/* Row 3 */}
+          <View style={[styles.summaryRow, { marginTop: Spacing[4] }]}>
+            <View style={styles.summaryCol}>
+              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>Next Due Date</Text>
+              <Text style={[styles.gridValue, { color: colors.text.primary }]}>{formatFriendlyDate(rule.nextDueDate)}</Text>
             </View>
             <View style={styles.summaryCol}>
               <Text style={[styles.gridLabel, { color: colors.text.muted }]}>Chit Mode</Text>
@@ -260,7 +317,7 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
             This transaction will earn you the following benefit
           </Text>
           <Text style={[styles.benefitAlertValue, { color: colors.brand.primary }]}>
-            {benefitPercent} %
+            {rule.benefitPercent} %
           </Text>
         </View>
 
@@ -269,28 +326,43 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
           {/* Row 1: Weight Inputs */}
           <View style={styles.converterPairRow}>
             {/* Input Weight */}
-            <View style={[styles.inputBox, { borderColor: colors.brand.primary }]}>
-              <Text style={[styles.floatingLabel, { backgroundColor: colors.background.elevated, color: colors.brand.primary }]}>
+            <View style={[
+              styles.inputBox, 
+              { 
+                borderColor: rule.amountInputBehavior === 'fixed' ? colors.border.muted : colors.brand.primary,
+                backgroundColor: rule.amountInputBehavior === 'fixed' ? (isDark ? '#222' : '#f9f9f9') : 'transparent',
+              }
+            ]}>
+              <Text style={[
+                styles.floatingLabel, 
+                { 
+                  backgroundColor: colors.background.elevated, 
+                  color: rule.amountInputBehavior === 'fixed' ? colors.text.muted : colors.brand.primary 
+                }
+              ]}>
                 Weight
               </Text>
               <View style={styles.inputInner}>
-                <Text style={[styles.inputPrefix, { color: colors.text.primary }]}>g</Text>
+                <Text style={[styles.inputPrefix, { color: rule.amountInputBehavior === 'fixed' ? colors.text.muted : colors.text.primary }]}>g</Text>
                 <TextInput
-                  style={[styles.textInput, { color: colors.text.primary }]}
+                  style={[styles.textInput, { color: rule.amountInputBehavior === 'fixed' ? colors.text.muted : colors.text.primary }]}
                   keyboardType="numeric"
                   value={weightStr}
                   onChangeText={handleWeightChange}
+                  editable={rule.amountInputBehavior === 'editable'}
                 />
               </View>
               {/* Stacked adjusters */}
-              <View style={styles.adjusterStack}>
-                <TouchableOpacity onPress={incrementWeight} style={styles.adjustBtnTop}>
-                  <MaterialCommunityIcons name="plus" size={14} color="#FFF" />
-                </TouchableOpacity>
-                <TouchableOpacity onPress={decrementWeight} style={styles.adjustBtnBottom}>
-                  <MaterialCommunityIcons name="minus" size={14} color="#666" />
-                </TouchableOpacity>
-              </View>
+              {rule.amountInputBehavior === 'editable' && (
+                <View style={styles.adjusterStack}>
+                  <TouchableOpacity onPress={incrementWeight} style={styles.adjustBtnTop}>
+                    <MaterialCommunityIcons name="plus" size={14} color="#FFF" />
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={decrementWeight} style={styles.adjustBtnBottom}>
+                    <MaterialCommunityIcons name="minus" size={14} color="#666" />
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
 
             {/* Display You Get Weight */}
@@ -323,28 +395,43 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
           {/* Row 2: Amount Inputs */}
           <View style={styles.converterPairRow}>
             {/* Input Amount */}
-            <View style={[styles.inputBox, { borderColor: colors.brand.primary }]}>
-              <Text style={[styles.floatingLabel, { backgroundColor: colors.background.elevated, color: colors.brand.primary }]}>
+            <View style={[
+              styles.inputBox, 
+              { 
+                borderColor: rule.amountInputBehavior === 'fixed' ? colors.border.muted : colors.brand.primary,
+                backgroundColor: rule.amountInputBehavior === 'fixed' ? (isDark ? '#222' : '#f9f9f9') : 'transparent',
+              }
+            ]}>
+              <Text style={[
+                styles.floatingLabel, 
+                { 
+                  backgroundColor: colors.background.elevated, 
+                  color: rule.amountInputBehavior === 'fixed' ? colors.text.muted : colors.brand.primary 
+                }
+              ]}>
                 Amount
               </Text>
               <View style={styles.inputInner}>
-                <Text style={[styles.inputPrefix, { color: colors.text.primary }]}>₹</Text>
+                <Text style={[styles.inputPrefix, { color: rule.amountInputBehavior === 'fixed' ? colors.text.muted : colors.text.primary }]}>₹</Text>
                 <TextInput
-                  style={[styles.textInput, { color: colors.text.primary }]}
+                  style={[styles.textInput, { color: rule.amountInputBehavior === 'fixed' ? colors.text.muted : colors.text.primary }]}
                   keyboardType="numeric"
                   value={amountStr}
                   onChangeText={handleAmountChange}
+                  editable={rule.amountInputBehavior === 'editable'}
                 />
               </View>
               {/* Stacked adjusters */}
-              <View style={styles.adjusterStack}>
-                <TouchableOpacity onPress={incrementAmount} style={styles.adjustBtnTop}>
-                  <MaterialCommunityIcons name="plus" size={14} color="#FFF" />
-                </TouchableOpacity>
-                <TouchableOpacity onPress={decrementAmount} style={styles.adjustBtnBottom}>
-                  <MaterialCommunityIcons name="minus" size={14} color="#666" />
-                </TouchableOpacity>
-              </View>
+              {rule.amountInputBehavior === 'editable' && (
+                <View style={styles.adjusterStack}>
+                  <TouchableOpacity onPress={incrementAmount} style={styles.adjustBtnTop}>
+                    <MaterialCommunityIcons name="plus" size={14} color="#FFF" />
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={decrementAmount} style={styles.adjustBtnBottom}>
+                    <MaterialCommunityIcons name="minus" size={14} color="#666" />
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
 
             {/* Display You Get Amount */}
@@ -368,58 +455,90 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
               </View>
             </View>
           </View>
+
+          {/* Helper / Validation message */}
+          <View style={styles.infoTextContainer}>
+            {validationError ? (
+              <View style={styles.infoRow}>
+                <MaterialCommunityIcons name="alert-circle-outline" size={14} color={colors.text.negative} />
+                <Text style={[styles.infoText, { color: colors.text.negative }]}>{validationError}</Text>
+              </View>
+            ) : rule.amountInputBehavior === 'fixed' ? (
+              <View style={styles.infoRow}>
+                <MaterialCommunityIcons name="lock-outline" size={14} color={colors.brand.primary} />
+                <Text style={[styles.infoText, { color: colors.text.secondary }]}>
+                  Instalment amount is fixed per scheme Terms & Conditions.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.infoRow}>
+                <MaterialCommunityIcons name="information-outline" size={14} color={colors.text.secondary} />
+                <Text style={[styles.infoText, { color: colors.text.secondary }]}>
+                  Limits: ₹{rule.minAmount.toLocaleString('en-IN')} - ₹{rule.maxAmount.toLocaleString('en-IN')}
+                </Text>
+              </View>
+            )}
+          </View>
         </View>
 
         {/* ── SELECT FIXED AMOUNT BUTTONS ── */}
-        <View style={styles.quickSelectorsContainer}>
-          <Text style={[styles.quickTitle, { color: colors.text.secondary }]}>Or Select fixed amount</Text>
-          
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll}>
-            <TouchableOpacity onPress={() => addFixedAmount(50)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
-              <Text style={[styles.chipPillText, { color: colors.text.primary }]}>+₹50</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => addFixedAmount(100)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
-              <Text style={[styles.chipPillText, { color: colors.text.primary }]}>+₹100</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => addFixedAmount(200)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
-              <Text style={[styles.chipPillText, { color: colors.text.primary }]}>+₹200</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => addFixedAmount(500)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
-              <Text style={[styles.chipPillText, { color: colors.text.primary }]}>+₹500</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => addFixedAmount(1000)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
-              <Text style={[styles.chipPillText, { color: colors.text.primary }]}>+₹1000</Text>
-            </TouchableOpacity>
-          </ScrollView>
+        {rule.amountInputBehavior === 'editable' && (
+          <View style={styles.quickSelectorsContainer}>
+            <Text style={[styles.quickTitle, { color: colors.text.secondary }]}>Or Select fixed amount</Text>
+            
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll}>
+              <TouchableOpacity onPress={() => addFixedAmount(50)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
+                <Text style={[styles.chipPillText, { color: colors.text.primary }]}>+₹50</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => addFixedAmount(100)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
+                <Text style={[styles.chipPillText, { color: colors.text.primary }]}>+₹100</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => addFixedAmount(200)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
+                <Text style={[styles.chipPillText, { color: colors.text.primary }]}>+₹200</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => addFixedAmount(500)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
+                <Text style={[styles.chipPillText, { color: colors.text.primary }]}>+₹500</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => addFixedAmount(1000)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
+                <Text style={[styles.chipPillText, { color: colors.text.primary }]}>+₹1000</Text>
+              </TouchableOpacity>
+            </ScrollView>
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.chipsScroll, { marginTop: Spacing[2] }]}>
-            <TouchableOpacity onPress={() => setFixedWeight(1)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
-              <Text style={[styles.chipPillText, { color: colors.text.primary }]}>1G</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => setFixedWeight(2)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
-              <Text style={[styles.chipPillText, { color: colors.text.primary }]}>2G</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => setFixedWeight(3)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
-              <Text style={[styles.chipPillText, { color: colors.text.primary }]}>3G</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => setFixedWeight(4)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
-              <Text style={[styles.chipPillText, { color: colors.text.primary }]}>4G</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => setFixedWeight(5)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
-              <Text style={[styles.chipPillText, { color: colors.text.primary }]}>5G</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => setFixedWeight(6)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
-              <Text style={[styles.chipPillText, { color: colors.text.primary }]}>6G</Text>
-            </TouchableOpacity>
-          </ScrollView>
-        </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.chipsScroll, { marginTop: Spacing[2] }]}>
+              <TouchableOpacity onPress={() => setFixedWeight(1)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
+                <Text style={[styles.chipPillText, { color: colors.text.primary }]}>1G</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setFixedWeight(2)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
+                <Text style={[styles.chipPillText, { color: colors.text.primary }]}>2G</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setFixedWeight(3)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
+                <Text style={[styles.chipPillText, { color: colors.text.primary }]}>3G</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setFixedWeight(4)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
+                <Text style={[styles.chipPillText, { color: colors.text.primary }]}>4G</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setFixedWeight(5)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
+                <Text style={[styles.chipPillText, { color: colors.text.primary }]}>5G</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setFixedWeight(6)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
+                <Text style={[styles.chipPillText, { color: colors.text.primary }]}>6G</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        )}
       </View>
 
       {/* ── PAY CASHFREE CTA BUTTON ── */}
       <TouchableOpacity
-        style={[styles.payBtn, { backgroundColor: colors.brand.primary }]}
+        style={[
+          styles.payBtn, 
+          { 
+            backgroundColor: colors.brand.primary,
+            opacity: (amountVal <= 0 || !!validationError) ? 0.55 : 1
+          }
+        ]}
         onPress={() => onPay(amountVal, goldRate)}
-        disabled={amountVal <= 0}
+        disabled={amountVal <= 0 || !!validationError}
         activeOpacity={0.88}
       >
         <MaterialCommunityIcons name="currency-usd" size={20} color="#FFF" style={{ marginRight: Spacing[1] }} />
@@ -678,6 +797,19 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: FontWeight.bold,
     color: '#FFF',
+  },
+  infoTextContainer: {
+    marginTop: Spacing[3],
+    paddingHorizontal: Spacing[1],
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  infoText: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    marginLeft: Spacing[1.5],
   },
 });
 

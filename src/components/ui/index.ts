@@ -46,6 +46,9 @@ export type { ProfileCardProps } from './ProfileCard';
 export { Input } from './Input';
 export type { InputProps } from './Input';
 
+export { PhoneInputField } from './PhoneInputField';
+export type { PhoneInputFieldProps } from './PhoneInputField';
+
 
 export { ConfirmationModal } from './ConfirmationModal';
 export type { ConfirmationModalProps } from './ConfirmationModal';
@@ -63,3 +66,13 @@ export type { BISBadgeProps } from './BISBadge';
 export { ConfirmPaymentWidget } from './ConfirmPaymentWidget';
 export type { ConfirmPaymentWidgetProps } from './ConfirmPaymentWidget';
 
+export { AuthLayoutWrapper } from './AuthLayoutWrapper';
+
+export { AuthButton } from './AuthButton';
+export type { AuthButtonProps } from './AuthButton';
+
+export { OtpInputField } from './OtpInputField';
+export type { OtpInputFieldProps, OtpInputFieldRef } from './OtpInputField';
+
+export { OtpVerifyModal } from './OtpVerifyModal';
+export type { OtpVerifyModalProps } from './OtpVerifyModal';

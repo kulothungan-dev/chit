@@ -33,6 +33,8 @@ import {
 import { useTheme } from '@/hooks/useTheme';
 import { useSchemeStore } from '@/stores/schemeStore';
 import { useRateStore } from '@/stores/rateStore';
+import { resolveSchemeRule, formatFriendlyDate, calculateNextDueDate } from '@/utils/schemeRules';
+import { useMemo } from 'react';
 import {
   Colors,
   FontFamily,
@@ -68,6 +70,29 @@ export default function PayScreen() {
 
   const { recordPaymentAttempt } = useSchemeStore();
   const liveGoldRate = useRateStore((state) => state.currentRates.gold.ratePerGram);
+
+  // Retrieve scheme and payment entry from Zustand store
+  const schemes = useSchemeStore((state) => state.schemes);
+  const payments = useSchemeStore((state) => state.payments);
+  const schemeObj = schemes.find((s) => s.schemeId === schemeId);
+  const schemeType = schemeObj?.type || 'FIXED_TERM';
+
+  const entry = payments[schemeId];
+  const additionalPaid = entry?.additionalPaid ?? 0;
+
+  // Resolve scheme rule dynamically based on terms and conditions
+  const rule = useMemo(() => {
+    let currentDueDate = schemeObj?.nextDueDate || '';
+    if (schemeObj && additionalPaid > 0 && schemeObj.nextDueDate) {
+      const tempRule = resolveSchemeRule(schemeName, schemeType, amountNum, currentDueDate);
+      let tempDueDate = currentDueDate.split('T')[0];
+      for (let i = 0; i < additionalPaid; i++) {
+        tempDueDate = calculateNextDueDate(tempDueDate, tempRule.frequency);
+      }
+      currentDueDate = tempDueDate;
+    }
+    return resolveSchemeRule(schemeName, schemeType, amountNum, currentDueDate);
+  }, [schemeName, schemeType, amountNum, schemeObj?.nextDueDate, additionalPaid]);
 
   // Unique key per session-payment to prevent duplicate recording
   const [idempotencyKey] = React.useState(() => `PAY-${schemeId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
@@ -157,7 +182,7 @@ export default function PayScreen() {
       <ConfirmationModal
         visible={isConfirmVisible}
         title="Confirm Payment"
-        message={`Pay ${formattedCustomAmount} for ${schemeName} via UPI?`}
+        message={`Pay ${formattedCustomAmount} for ${schemeName} via UPI?\n\nThis payment will satisfy your due. Your next due date will be advanced to ${formatFriendlyDate(rule.nextDueDate)}.`}
         confirmLabel="Confirm & Pay"
         cancelLabel="Cancel"
         confirmVariant="primary"
@@ -170,7 +195,7 @@ export default function PayScreen() {
       <ConfirmationModal
         visible={isSuccess}
         title="Payment Successful!"
-        message={`Your payment of ${formattedCustomAmount} for ${schemeName} has been processed successfully. Your gold savings are growing!`}
+        message={`Your payment of ${formattedCustomAmount} for ${schemeName} has been processed successfully. Your next due date is now ${formatFriendlyDate(rule.nextDueDate)}.`}
         confirmLabel="Done"
         confirmVariant="success"
         iconName="check-circle-outline"

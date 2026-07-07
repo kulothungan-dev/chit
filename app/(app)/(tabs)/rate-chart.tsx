@@ -5,7 +5,7 @@
  * Displays historical metal price charts, statistical summary cards, and daily history tables.
  */
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { View, Text, FlatList, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -60,6 +60,12 @@ export default function RateChartScreen() {
 
   // ── Filters & Analytics ─────────────────────────────────────────────────────
 
+  const [loading, setLoading] = useState(false);
+  const [activeHistory, setActiveHistory] = useState<any[]>(() => {
+    // Initial mount data (7 days gold)
+    return mockGoldHistory.slice(0, 7);
+  });
+
   const filteredHistory = useMemo(() => {
     if (selectedDuration === '6M') {
       return selectedMetal === MetalType.GOLD ? mockGoldHistory6M : mockSilverHistory6M;
@@ -70,21 +76,31 @@ export default function RateChartScreen() {
     return rawData.slice(0, limit);
   }, [selectedMetal, selectedDuration]);
 
+  // Sync active history with transition spinner to simulate dynamic API loading
+  useEffect(() => {
+    setLoading(true);
+    const timer = setTimeout(() => {
+      setActiveHistory(filteredHistory);
+      setLoading(false);
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [filteredHistory]);
+
   const stats = useMemo(() => {
-    if (filteredHistory.length === 0) {
+    if (activeHistory.length === 0) {
       return { high: 0, low: 0, open: 0, change: 0, changePercent: 0, trend: RateTrend.FLAT };
     }
 
-    const rates = filteredHistory.map((item) => item.ratePerGram);
+    const rates = activeHistory.map((item) => item.ratePerGram);
     const high = Math.max(...rates);
     const low = Math.min(...rates);
 
     // Oldest item in selection (opening rate)
-    const openItem = filteredHistory[filteredHistory.length - 1];
+    const openItem = activeHistory[activeHistory.length - 1];
     const open = openItem ? openItem.ratePerGram : 0;
 
     // Latest item (current / closing rate)
-    const closeItem = filteredHistory[0];
+    const closeItem = activeHistory[0];
     const close = closeItem ? closeItem.ratePerGram : 0;
 
     const change = close - open;
@@ -93,7 +109,7 @@ export default function RateChartScreen() {
       change > 0 ? RateTrend.UP : change < 0 ? RateTrend.DOWN : RateTrend.FLAT;
 
     return { high, low, open, change, changePercent, trend };
-  }, [filteredHistory]);
+  }, [activeHistory]);
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
@@ -145,7 +161,7 @@ export default function RateChartScreen() {
       </View>
 
       {/* ── Line Chart ── */}
-      <RateLineChart historyData={filteredHistory} />
+      <RateLineChart historyData={activeHistory} loading={loading} />
 
       {/* ── Statistics Card ── */}
       <RateStatsCard
@@ -181,8 +197,8 @@ export default function RateChartScreen() {
 
       {/* ── Main List (to support scrollable headers) ── */}
       <FlatList
-        data={filteredHistory}
-        extraData={filteredHistory}
+        data={activeHistory}
+        extraData={activeHistory}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <RateHistoryRow rate={item} />}
         ListHeaderComponent={renderHeader}
