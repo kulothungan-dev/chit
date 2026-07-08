@@ -119,7 +119,7 @@ export const Dropdown = memo(<T extends string = string>({
 
   return (
     <View style={style}>
-      {label && (
+      {!!label && (
         <Text style={styles.fieldLabel}>
           {label}
           {required && <Text style={{ color: colors.text.negative }}> *</Text>}

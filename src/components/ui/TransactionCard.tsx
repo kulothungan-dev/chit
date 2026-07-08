@@ -110,7 +110,7 @@ export const TransactionCard = memo<TransactionCardProps>(({ item, style, onPres
           {/* Amount + gold weight */}
           <View style={styles.amountBlock}>
             <Text style={[styles.amount, isFailed && styles.amountFailed]}>{item.amount}</Text>
-            {isSuccess && item.weight && (
+            {isSuccess && !!item.weight && (
               <View style={styles.goldWeightRow}>
                 <MaterialCommunityIcons
                   name="gold"

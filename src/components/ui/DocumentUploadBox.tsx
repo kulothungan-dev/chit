@@ -117,7 +117,7 @@ export function DocumentUploadBox({
                   <MaterialCommunityIcons name="close" size={16} color="#888" />
                 )}
               </View>
-              {hint && !hasFile && (
+              {!!hint && !hasFile && (
                 <Text style={styles.hint}>{hint}</Text>
               )}
             </View>

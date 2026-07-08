@@ -203,7 +203,7 @@ export const TransactionDetailModal = memo<TransactionDetailModalProps>(({
             )}
 
             {/* Gold credit chip — only on success */}
-            {isSuccess && item.weight && (
+            {isSuccess && !!item.weight && (
               <View style={styles.goldChip}>
                 <MaterialCommunityIcons name="gold" size={14} color={Colors.gold.goldLight} style={{ marginRight: 4 }} />
                 <Text style={styles.goldChipText}>+{item.weight} gold credited</Text>

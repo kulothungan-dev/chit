@@ -176,7 +176,7 @@ export const Input = forwardRef<TextInput, InputProps>(({
 
   return (
     <View style={[styles.container, containerStyle]}>
-      {label && (
+      {!!label && (
         <Text style={[styles.label, { color: colors.text.secondary }, labelStyle]}>
           {label}
           {required && <Text style={{ color: colors.text.negative }}> *</Text>}
@@ -269,7 +269,7 @@ export const Input = forwardRef<TextInput, InputProps>(({
         {renderRightIcon()}
       </View>
 
-      {error && (
+      {!!error && (
         <Text style={[styles.errorText, { color: colors.text.negative }, errorStyle]}>
           {error}
         </Text>

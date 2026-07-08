@@ -50,7 +50,7 @@ export const EmptyState = memo<EmptyStateProps>(({
       <Text style={styles.description}>{description}</Text>
 
       {/* Optional CTA */}
-      {actionLabel && onActionPress && (
+      {!!actionLabel && onActionPress && (
         <PrimaryButton
           label={actionLabel}
           variant="outline"

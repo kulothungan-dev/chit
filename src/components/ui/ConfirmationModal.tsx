@@ -297,7 +297,7 @@ export const ConfirmationModal = memo<ConfirmationModalProps>(({
               accessibilityLabel={`${title}. ${message}`}
             >
               {/* Top Decorative Icon */}
-              {iconName && (
+              {!!iconName && (
                 <View
                   style={[
                     styles.iconContainer,
@@ -317,7 +317,7 @@ export const ConfirmationModal = memo<ConfirmationModalProps>(({
               {/* Actions Button Layout */}
               {hasButtons && (
                 <View style={styles.actionContainer}>
-                  {cancelLabel && onCancel && (
+                  {!!cancelLabel && onCancel && (
                     <TouchableOpacity
                       style={[
                         styles.btn,

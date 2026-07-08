@@ -108,7 +108,7 @@ export function AuthButton({
           <ActivityIndicator color="#FFFFFF" size="small" />
         ) : (
           <View style={styles.content}>
-            {iconName && (
+            {!!iconName && (
               <IconComponent
                 name={iconName as any}
                 size={20}
