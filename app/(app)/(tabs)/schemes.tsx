@@ -21,7 +21,6 @@ import { SchemeCard } from '@/features/schemes/components/SchemeCard';
 // ── Mock Data ─────────────────────────────────────────────────────────────────
 
 // ── State Stores ─────────────────────────────────────────────────────────────
-import { useUIStore } from '@/stores/uiStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useSchemeStore } from '@/stores/schemeStore';
 import { useTheme } from '@/hooks/useTheme';
@@ -586,9 +585,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
     }
   }, [user, triggerToast]);
 
-  const handleMenuPress = useCallback(() => {
-    useUIStore.getState().openDrawer();
-  }, []);
+
 
   const handleTabChange = useCallback((key: TabKey) => {
     setActiveTab(key);
@@ -653,10 +650,8 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
       <AppHeader
         title={t('mySchemes')}
         variant="brand"
-        showMenu
         showNotification
         notificationCount={2}
-        onMenuPress={handleMenuPress}
         onNotificationPress={() => console.log('notifs')}
       />
 

@@ -44,7 +44,6 @@ import {
 } from '../../../src/features/home/data/home.mock';
 
 // ── State Stores ─────────────────────────────────────────────────────────────
-import { useUIStore } from '../../../src/stores/uiStore';
 import { useRateStore } from '../../../src/stores/rateStore';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -95,9 +94,6 @@ export default function HomeDashboard() {
   const snapToInterval = cardWidth + cardGap;
 
   // ── Handlers ──────────────────────────────────────────────────────────────
-  const handleMenuPress = useCallback(() => {
-    useUIStore.getState().openDrawer();
-  }, []);
 
   const handleNotificationPress = useCallback(() => {
     console.log('open notifications');
@@ -131,10 +127,8 @@ export default function HomeDashboard() {
         title={t('homeTitle')}
         subtitle={t('homeSubtitle')}
         variant="brand"
-        showMenu
         showNotification
         notificationCount={2}
-        onMenuPress={handleMenuPress}
         onNotificationPress={handleNotificationPress}
       />
 

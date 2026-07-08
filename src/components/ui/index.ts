@@ -35,7 +35,6 @@ export type { EmptyStateProps } from './EmptyState';
 export { Dropdown } from './Dropdown';
 export type { DropdownProps, DropdownOption } from './Dropdown';
 
-export { SideDrawer } from './SideDrawer';
 
 export { Toggle } from './Toggle';
 export type { ToggleProps } from './Toggle';

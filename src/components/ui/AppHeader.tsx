@@ -93,7 +93,7 @@ export const AppHeader = memo<AppHeaderProps>(({
     ? StatusBar.currentHeight ?? insets.top
     : insets.top;
 
-  const hasLeftAction = showBack || showMenu;
+  const hasLeftAction = showBack;
   const hasRightAction = rightElement != null || showNotification;
 
   const clampedCount = Math.min(notificationCount, 99);
@@ -121,20 +121,6 @@ export const AppHeader = memo<AppHeaderProps>(({
             >
               <MaterialIcons
                 name="arrow-back"
-                size={Layout.iconLg}
-                color={config.iconColor}
-              />
-            </TouchableOpacity>
-          ) : showMenu ? (
-            <TouchableOpacity
-              onPress={onMenuPress}
-              style={styles.iconButton}
-              accessibilityLabel="Open menu"
-              accessibilityRole="button"
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <MaterialIcons
-                name="menu"
                 size={Layout.iconLg}
                 color={config.iconColor}
               />

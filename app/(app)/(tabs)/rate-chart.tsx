@@ -26,7 +26,6 @@ import {
 } from '@/features/rates/data/rates.mock';
 
 // ── State Stores ─────────────────────────────────────────────────────────────
-import { useUIStore } from '@/stores/uiStore';
 import { useTheme } from '@/hooks/useTheme';
 
 // ── Types & Constants ─────────────────────────────────────────────────────────
@@ -121,9 +120,7 @@ export default function RateChartScreen() {
     setSelectedDuration(duration);
   }, []);
 
-  const handleMenuPress = useCallback(() => {
-    useUIStore.getState().openDrawer();
-  }, []);
+
 
   // ── Render Header List item ──────────────────────────────────────────────────
 
@@ -188,10 +185,8 @@ export default function RateChartScreen() {
       <AppHeader
         title="Rate Chart"
         variant="brand"
-        showMenu
         showNotification
         notificationCount={2}
-        onMenuPress={handleMenuPress}
         onNotificationPress={() => console.log('notifs')}
       />
 

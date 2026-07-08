@@ -228,11 +228,13 @@ export default function ProfileScreen() {
   // KYC Status: Aadhaar & PAN are both required
   const hasAadhaar = !!user?.aadhaarNumber;
   const hasPan = !!user?.panNumber;
-  const kycStatus = (hasAadhaar && hasPan)
-    ? 'verified'
-    : (hasAadhaar || hasPan)
-      ? 'incomplete'
-      : 'pending';
+  const kycStatus = (user as any)?.kycStatus === 'rejected'
+    ? 'rejected'
+    : (hasAadhaar && hasPan)
+      ? 'verified'
+      : (hasAadhaar || hasPan)
+        ? 'incomplete'
+        : 'pending';
 
   // Nominee Status: Nominee Name & Relationship are both required
   const hasNomineeName = !!user?.nomineeName;
@@ -380,9 +382,6 @@ export default function ProfileScreen() {
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
-  const handleMenuPress = useCallback(() => {
-    useUIStore.getState().openDrawer();
-  }, []);
 
   const handleNavigate = useCallback(
     (path: string) => {
@@ -411,10 +410,8 @@ export default function ProfileScreen() {
       <AppHeader
         title={t('profile')}
         variant="brand"
-        showMenu
         showNotification
         notificationCount={2}
-        onMenuPress={handleMenuPress}
         onNotificationPress={() => console.log('notifs')}
       />
 
@@ -474,12 +471,19 @@ export default function ProfileScreen() {
 
           {/* ── User info ── */}
           <Text style={styles.userName}>{user?.name ?? 'Welcome, Guest'}</Text>
+
+          {/* ── Membership Badge ── */}
+          <View style={styles.badgeGoldContainer}>
+            <MaterialCommunityIcons name="crown" size={12} color="#FFFFFF" style={{ marginRight: 4 }} />
+            <Text style={styles.badgeGoldText}>Gold Member since 2024</Text>
+          </View>
+
           {user ? (
             getDisplayPhone() ? (
-              <Text style={styles.userPhone}>{getDisplayPhone()}</Text>
+              <Text style={[styles.userPhone, { marginTop: Spacing[2] }]}>{getDisplayPhone()}</Text>
             ) : null
           ) : (
-            <Text style={styles.userPhone}>Sign in to access options</Text>
+            <Text style={[styles.userPhone, { marginTop: Spacing[2] }]}>Sign in to access options</Text>
           )}
 
           {user?.city && (
@@ -643,6 +647,11 @@ export default function ProfileScreen() {
                       <Text style={styles.badgeVerifiedText}>Verified</Text>
                     </View>
                   )}
+                  {kycStatus === 'rejected' && (
+                    <View style={styles.badgeRejected}>
+                      <Text style={styles.badgeRejectedText}>Rejected</Text>
+                    </View>
+                  )}
                   <MaterialCommunityIcons
                     name={expandedSection === 'kyc' ? 'chevron-up' : 'chevron-down'}
                     size={20}
@@ -768,24 +777,33 @@ export default function ProfileScreen() {
         </View>
 
 
-        {/* ── Settings: Account Preferences ── */}
+        {/* ── 2. My Money ── */}
         <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>{t('accountPreferences')}</Text>
+          <Text style={styles.sectionTitle}>My Money</Text>
           <Card variant="default" style={styles.menuCard}>
             <MenuItem
               label={t('paymentHistory')}
-              subtitle="View all transactions"
+              subtitle="View all transactions & gold credits"
               icon={{ name: 'receipt', library: 'MI' }}
               onPress={() => setIsLedgerModalVisible(true)}
               showDivider
             />
             <MenuItem
-              label={t('selectLanguage')}
-              subtitle={language}
-              icon={{ name: 'translate', library: 'MI' }}
-              onPress={() => setIsLanguageModalVisible(true)}
-              showDivider
+              label="Scheme Certificates & Receipts"
+              subtitle="View digital certificates for your schemes"
+              icon={{ name: 'file-certificate-outline', library: 'MCI' }}
+              onPress={() => {
+                // TODO: Implement backend integration for Scheme Certificates & Receipts.
+                Alert.alert("Coming Soon", "Scheme Certificates & Receipts will be available in a future update.");
+              }}
             />
+          </Card>
+        </View>
+
+        {/* ── 3. Security & Access ── */}
+        <View style={styles.sectionContainer}>
+          <Text style={styles.sectionTitle}>Security & Access</Text>
+          <Card variant="default" style={styles.menuCard}>
             <MenuItem
               label={t('updateSecurityPin')}
               subtitle="Change your login MPIN"
@@ -793,7 +811,6 @@ export default function ProfileScreen() {
               onPress={() => handleNavigate('/change-pin')}
               showDivider
             />
-            {/* Fingerprint Toggle Row */}
             <MenuItem
               label={t('enableFingerprint')}
               subtitle="Enable Fingerprint unlock"
@@ -806,11 +823,54 @@ export default function ProfileScreen() {
                   onValueChange={setIsFingerprintEnabled}
                 />
               }
+              showDivider
+            />
+            <MenuItem
+              label={t('selectLanguage')}
+              subtitle={language}
+              icon={{ name: 'translate', library: 'MI' }}
+              onPress={() => setIsLanguageModalVisible(true)}
             />
           </Card>
         </View>
 
-        {/* ── Settings: Legal & Info ── */}
+        {/* ── 4. Support ── */}
+        <View style={styles.sectionContainer}>
+          <Text style={styles.sectionTitle}>Support</Text>
+          <Card variant="default" style={styles.menuCard}>
+            <MenuItem
+              label="Help & FAQs"
+              subtitle="Read frequently asked questions"
+              icon={{ name: 'help-circle-outline', library: 'MCI' }}
+              onPress={() => {
+                // TODO: Implement FAQ screen navigation.
+                Alert.alert("Coming Soon", "Help & FAQs section is coming soon.");
+              }}
+              showDivider
+            />
+            <MenuItem
+              label="Contact Support"
+              subtitle="Call or message branch customer care"
+              icon={{ name: 'phone-outline', library: 'MCI' }}
+              onPress={() => {
+                // TODO: Integrate calling support number or branch mapping.
+                Linking.openURL('tel:1234567890');
+              }}
+              showDivider
+            />
+            <MenuItem
+              label="Track Complaint"
+              subtitle="Submit or check status of raised complaints"
+              icon={{ name: 'alert-decagram-outline', library: 'MCI' }}
+              onPress={() => {
+                // TODO: Implement complaint ticketing system screen.
+                Alert.alert("Coming Soon", "Complaint tracking will be available in a future update.");
+              }}
+            />
+          </Card>
+        </View>
+
+        {/* ── 5. Legal & Info ── */}
         <View style={styles.sectionContainer}>
           <Text style={styles.sectionTitle}>{t('legalInfo')}</Text>
           <Card variant="default" style={styles.menuCard}>
@@ -840,7 +900,7 @@ export default function ProfileScreen() {
           </Card>
         </View>
 
-        {/* ── Account Management: Log Out & Delete ── */}
+        {/* ── 6. Account Control ── */}
         <View style={styles.sectionContainer}>
           <Text style={styles.sectionTitle}>Account Control</Text>
           <Card variant="default" style={styles.menuCard}>
@@ -1331,6 +1391,25 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     color: colors.brand.primary,
   },
   // ── My Details inline badges ─────────────────────────────────────────────
+  badgeGoldContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.brand.primary,
+    paddingHorizontal: Spacing[2.5],
+    paddingVertical: Spacing[0.5],
+    borderRadius: Radius.full,
+    marginTop: 4,
+    borderWidth: 1,
+    borderColor: '#C89B3C',
+  },
+  badgeGoldText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+    color: '#FFFFFF',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
   badgePending: {
     backgroundColor: '#FFF3E0',
     borderWidth: 1,
@@ -1386,6 +1465,20 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     fontSize: 10,
     fontWeight: FontWeight.bold,
     color: '#2E7D32',
+  },
+  badgeRejected: {
+    backgroundColor: '#FFEBEE',
+    borderWidth: 1,
+    borderColor: '#D32F2F',
+    borderRadius: Radius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  badgeRejectedText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+    color: '#C62828',
   },
   badgeIncomplete: {
     backgroundColor: '#FFFDE7',
