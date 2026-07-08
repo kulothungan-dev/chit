@@ -6,10 +6,12 @@
  */
 
 import React, { useState, useCallback, useMemo, useRef } from 'react';
-import { View, FlatList, StyleSheet, TouchableOpacity, Text, Modal, useWindowDimensions, Platform, Share, Alert } from 'react-native';
+import { View, FlatList, StyleSheet, TouchableOpacity, Text, Modal, useWindowDimensions, Platform, Share, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { File, Paths } from 'expo-file-system';
+import { Asset, Album, usePermissions } from 'expo-media-library';
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
 import { AppHeader, EmptyState, TabSelector, ConfirmationModal } from '@/components/ui';
@@ -30,6 +32,7 @@ import { useTranslation } from '@/utils/i18n';
 import { SchemeStatus, Scheme } from '@/types';
 import { Colors, Spacing, Radius, FontFamily, FontSize, FontWeight, LetterSpacing } from '@/constants';
 import { resolveSchemeRule, calculateNextDueDate } from '@/utils/schemeRules';
+import { showSuccess, showError, showWarning, showInfo } from '@/utils/toast';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -103,10 +106,11 @@ export default function MySchemesScreen() {
   const [selectedSchemeForReceipts, setSelectedSchemeForReceipts] = useState<Scheme | null>(null);
   const [selectedReceipt, setSelectedReceipt] = useState<(TransactionItem & { receiptNo?: string }) | null>(null);
 
-  // Toast notifications for Download / Share actions
-  const [isToastVisible, setIsToastVisible] = useState(false);
-  const [toastTitle, setToastTitle] = useState('');
-  const [toastMessage, setToastMessage] = useState('');
+  /* Toast states removed */
+
+  // Media Library permissions & downloading state
+  const [permissionResponse, requestPermission] = usePermissions();
+  const [isDownloading, setIsDownloading] = useState(false);
 
   // Close modals when screen loses focus (user navigates away to another tab)
   useFocusEffect(
@@ -304,21 +308,149 @@ export default function MySchemesScreen() {
     setSelectedSchemeForReceipts(scheme);
   }, []);
 
-  const triggerToast = useCallback((title: string, message: string) => {
-    setToastTitle(title);
-    setToastMessage(message);
-    setIsToastVisible(true);
-    setTimeout(() => {
-      setIsToastVisible(false);
-    }, 2000);
-  }, []);
+  /* triggerToast callback removed */
+
+  const generateReceiptPDF = useCallback(async (receipt: TransactionItem & { receiptNo?: string }): Promise<string> => {
+    const userName = user?.name || 'Valued Member';
+    const isSuccess = receipt.status === 'Success';
+    
+    let PrintModule: any;
+    try {
+      PrintModule = require('expo-print');
+    } catch (e) {
+      console.warn('Print module missing.', e);
+      throw new Error('PDF generation module is missing.');
+    }
+
+    const htmlContent = `
+      <html>
+        <head>
+          <style>
+            body {
+              font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+              padding: 24px;
+              color: #333;
+              background-color: #fff;
+            }
+            .header {
+              text-align: center;
+              margin-bottom: 20px;
+            }
+            .title {
+              font-size: 24px;
+              font-weight: bold;
+              letter-spacing: 1px;
+              color: #1a1a1a;
+            }
+            .subtitle {
+              font-size: 14px;
+              color: #666;
+              margin-top: 4px;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+            }
+            .dashed {
+              border-top: 2px dashed #ccc;
+              margin: 16px 0;
+            }
+            .details-grid {
+              margin: 12px 0;
+            }
+            .row {
+              display: flex;
+              justify-content: space-between;
+              margin: 8px 0;
+              font-size: 14px;
+            }
+            .label {
+              font-weight: bold;
+            }
+            .footer {
+              text-align: center;
+              font-size: 12px;
+              color: #888;
+              margin-top: 30px;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="title">AGS THANGAMALIGAI</div>
+            <div class="subtitle">${isSuccess ? 'Official Gold Saving Chit Receipt' : 'Transaction Failure Report'}</div>
+          </div>
+          <div class="dashed"></div>
+          <div class="details-grid">
+            <div class="row">
+              <span>${isSuccess ? 'Receipt No:' : 'Transaction ID:'}</span>
+              <span class="label">${isSuccess ? receipt.receiptNo : receipt.id}</span>
+            </div>
+            <div class="row">
+              <span>Date &amp; Time:</span>
+              <span>${receipt.date.includes(',') ? receipt.date : `${receipt.date}, 04:30 PM`}</span>
+            </div>
+            <div class="row">
+              <span>Scheme Name:</span>
+              <span>${receipt.scheme}</span>
+            </div>
+            <div class="row">
+              <span>Customer:</span>
+              <span>${userName}</span>
+            </div>
+          </div>
+          <div class="dashed"></div>
+          <div class="details-grid">
+            <div class="row">
+              <span>Dues Paid:</span>
+              <span>${isSuccess ? '1 Month' : '0 Month (Failed)'}</span>
+            </div>
+            <div class="row">
+              <span>Gold Rate:</span>
+              <span>Rs. ${(receipt.goldRatePerGram || 7200).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / g</span>
+            </div>
+            <div class="row">
+              <span>Gold Saved:</span>
+              <span class="label">${isSuccess ? receipt.weight : '--'}</span>
+            </div>
+          </div>
+          <div class="dashed"></div>
+          <div class="details-grid">
+            <div class="row" style="font-size: 18px; font-weight: bold;">
+              <span>${isSuccess ? 'Amount Paid:' : 'Attempted Amt:'}</span>
+              <span>${receipt.amount}</span>
+            </div>
+            <div class="row">
+              <span>Payment Mode:</span>
+              <span>${receipt.method}</span>
+            </div>
+            <div class="row">
+              <span>Status:</span>
+              <span style="color: ${isSuccess ? '#1b8a3c' : '#c92a2a'}; font-weight: bold;">${receipt.status.toUpperCase()}</span>
+            </div>
+          </div>
+          <div class="dashed"></div>
+          <div class="footer">
+            ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contact customer support.'}
+          </div>
+        </body>
+      </html>
+    `;
+
+    const { uri: tempUri } = await PrintModule.printToFileAsync({ html: htmlContent });
+    const fileName = `${receipt.receiptNo || receipt.id}.pdf`;
+
+    const tempFile = new File(tempUri);
+    const destFile = new File(Paths.document, fileName);
+    await tempFile.copy(destFile, { overwrite: true });
+
+    return destFile.uri;
+  }, [user]);
 
   const handleDownloadPDF = useCallback(async (receipt: TransactionItem & { receiptNo?: string }) => {
     try {
-      const userName = user?.name || 'Valued Member';
       const isSuccess = receipt.status === 'Success';
       
       if (Platform.OS === 'web') {
+        const userName = user?.name || 'Valued Member';
         const content = 
 `AGS THANGAMALIGAI
 ${isSuccess ? 'OFFICIAL CHIT RECEIPT' : 'TRANSACTION FAILURE REPORT'}
@@ -338,18 +470,15 @@ Status       : ${receipt.status.toUpperCase()}
 
 ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contact support.'}`;
 
-        // Generate minimal valid PDF bytes
         const pdfHeader = "%PDF-1.4\n";
         const pdfCatalog = "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
         const pdfPages = "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n";
         const pdfPage = "3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 595.28 841.89] /Contents 5 0 R >>\nendobj\n";
         const pdfFont = "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>\nendobj\n";
         
-        // Escape brackets in text for PDF string safety
         const escapedText = content.replace(/[()]/g, '\\$&');
         const lines = escapedText.split('\n');
         
-        // Construct the PDF stream content
         let streamContent = "BT\n/F1 12 Tf\n18 TL\n50 780 Td\n";
         for (const line of lines) {
           streamContent += `(${line}) Tj T*\n`;
@@ -370,192 +499,101 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `${receipt.receiptNo}.pdf`;
+        link.download = `${receipt.receiptNo || receipt.id}.pdf`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
         
-        triggerToast('PDF Downloaded', 'Receipt PDF has been saved to your device.');
-      } else {
-        // Dynamically load native modules at runtime to avoid crash on startup
-        let PrintModule: any;
-        let FileSystemModule: any;
-        let SharingModule: any;
-        try {
-          PrintModule = require('expo-print');
-          FileSystemModule = require('expo-file-system/legacy');
-          SharingModule = require('expo-sharing');
-        } catch (e) {
-          console.warn('Native modules missing.', e);
-          triggerToast('Download Failed', 'PDF download module is missing in this build.');
+        showSuccess('Receipt PDF has been saved to your device.', 'PDF Downloaded');
+        return;
+      }
+
+      setIsDownloading(true);
+
+      const pdfUri = await generateReceiptPDF(receipt);
+
+      if (Platform.OS === 'android') {
+        let perm = permissionResponse;
+        if (!perm || perm.status !== 'granted') {
+          perm = await requestPermission();
+        }
+        if (perm.status !== 'granted') {
+          showWarning('Storage permission is required to save the receipt PDF.', 'Permission Denied');
+          setIsDownloading(false);
           return;
         }
 
-        const isSuccess = receipt.status === 'Success';
-        const htmlContent = `
-          <html>
-            <head>
-              <style>
-                body {
-                  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-                  padding: 24px;
-                  color: #333;
-                  background-color: #fff;
-                }
-                .header {
-                  text-align: center;
-                  margin-bottom: 20px;
-                }
-                .title {
-                  font-size: 24px;
-                  font-weight: bold;
-                  letter-spacing: 1px;
-                  color: #1a1a1a;
-                }
-                .subtitle {
-                  font-size: 14px;
-                  color: #666;
-                  margin-top: 4px;
-                  text-transform: uppercase;
-                  letter-spacing: 0.5px;
-                }
-                .dashed {
-                  border-top: 2px dashed #ccc;
-                  margin: 16px 0;
-                }
-                .details-grid {
-                  margin: 12px 0;
-                }
-                .row {
-                  display: flex;
-                  justify-content: space-between;
-                  margin: 8px 0;
-                  font-size: 14px;
-                }
-                .label {
-                  font-weight: bold;
-                }
-                .footer {
-                  text-align: center;
-                  font-size: 12px;
-                  color: #888;
-                  margin-top: 30px;
-                }
-              </style>
-            </head>
-            <body>
-              <div class="header">
-                <div class="title">AGS THANGAMALIGAI</div>
-                <div class="subtitle">${isSuccess ? 'Official Gold Saving Chit Receipt' : 'Transaction Failure Report'}</div>
-              </div>
-              <div class="dashed"></div>
-              <div class="details-grid">
-                <div class="row">
-                  <span>${isSuccess ? 'Receipt No:' : 'Transaction ID:'}</span>
-                  <span class="label">${isSuccess ? receipt.receiptNo : receipt.id}</span>
-                </div>
-                <div class="row">
-                  <span>Date &amp; Time:</span>
-                  <span>${receipt.date.includes(',') ? receipt.date : `${receipt.date}, 04:30 PM`}</span>
-                </div>
-                <div class="row">
-                  <span>Scheme Name:</span>
-                  <span>${receipt.scheme}</span>
-                </div>
-                <div class="row">
-                  <span>Customer:</span>
-                  <span>${userName}</span>
-                </div>
-              </div>
-              <div class="dashed"></div>
-              <div class="details-grid">
-                <div class="row">
-                  <span>Dues Paid:</span>
-                  <span>${isSuccess ? '1 Month' : '0 Month (Failed)'}</span>
-                </div>
-                <div class="row">
-                  <span>Gold Rate:</span>
-                  <span>Rs. ${(receipt.goldRatePerGram || 7200).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / g</span>
-                </div>
-                <div class="row">
-                  <span>Gold Saved:</span>
-                  <span class="label">${isSuccess ? receipt.weight : '--'}</span>
-                </div>
-              </div>
-              <div class="dashed"></div>
-              <div class="details-grid">
-                <div class="row" style="font-size: 18px; font-weight: bold;">
-                  <span>${isSuccess ? 'Amount Paid:' : 'Attempted Amt:'}</span>
-                  <span>${receipt.amount}</span>
-                </div>
-                <div class="row">
-                  <span>Payment Mode:</span>
-                  <span>${receipt.method}</span>
-                </div>
-                <div class="row">
-                  <span>Status:</span>
-                  <span style="color: ${isSuccess ? '#1b8a3c' : '#c92a2a'}; font-weight: bold;">${receipt.status.toUpperCase()}</span>
-                </div>
-              </div>
-              <div class="dashed"></div>
-              <div class="footer">
-                ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contact customer support.'}
-              </div>
-            </body>
-          </html>
-        `;
+        const asset = await Asset.create(pdfUri);
 
-        // Step 1: Generate PDF to a temp cache file via expo-print
-        const { uri: tempUri } = await PrintModule.printToFileAsync({ html: htmlContent });
-        const fileName = `${receipt.receiptNo || receipt.id}.pdf`;
+        let album = await Album.get('Download');
+        if (album) {
+          await album.add(asset);
+        } else {
+          await Album.create('Download', [asset]);
+        }
 
-        // Step 2: Copy temp file to documentDirectory with the proper filename
-        const destUri = `${FileSystemModule.documentDirectory}${fileName}`;
-        await FileSystemModule.copyAsync({ from: tempUri, to: destUri });
+        showSuccess('Receipt PDF has been saved to your Download folder.', 'PDF Downloaded');
+      } else if (Platform.OS === 'ios') {
+        let SharingModule: any;
+        try {
+          SharingModule = require('expo-sharing');
+        } catch (e) {
+          console.warn('Sharing module missing.', e);
+          showError('PDF sharing module is missing in this build.', 'Download Failed');
+          setIsDownloading(false);
+          return;
+        }
 
-        // Step 3: Use expo-sharing if available, or fall back to StorageAccessFramework on Android
         const isSharingAvailable = SharingModule && (await SharingModule.isAvailableAsync());
         if (isSharingAvailable) {
-          await SharingModule.shareAsync(destUri, {
+          await SharingModule.shareAsync(pdfUri, {
             mimeType: 'application/pdf',
-            dialogTitle: 'Save or Share PDF Receipt',
+            dialogTitle: 'Save PDF Receipt',
           });
-          triggerToast('PDF Shared', 'Receipt PDF is ready to share.');
-        } else if (Platform.OS === 'android') {
-          const permissions = await FileSystemModule.StorageAccessFramework.requestDirectoryPermissionsAsync();
-          if (permissions.granted) {
-            const pdfBase64 = await FileSystemModule.readAsStringAsync(destUri, {
-              encoding: FileSystemModule.EncodingType.Base64,
-            });
-            const newFileUri = await FileSystemModule.StorageAccessFramework.createFileAsync(
-              permissions.directoryUri,
-              fileName,
-              'application/pdf'
-            );
-            await FileSystemModule.writeAsStringAsync(newFileUri, pdfBase64, {
-              encoding: FileSystemModule.EncodingType.Base64,
-            });
-            triggerToast('PDF Saved', 'Receipt saved successfully.');
-          } else {
-            Alert.alert(
-              'Permission Required',
-              'Permission to access the storage directory was denied. The PDF could not be saved.'
-            );
-          }
         } else {
-          triggerToast('PDF Saved', 'Receipt saved to device storage.');
+          showError('Sharing is not available on this device.', 'Download Failed');
         }
       }
     } catch (error) {
-      console.error('Error generating PDF:', error);
-      Alert.alert(
-        'Download Failed',
-        'An error occurred while generating or saving the receipt PDF. Please try again.'
-      );
-      triggerToast('Download Failed', 'Could not generate PDF receipt.');
+      console.error('Error downloading PDF receipt:', error);
+      showError('An error occurred while generating or saving the receipt PDF. Please try again.', 'Download Failed');
+    } finally {
+      setIsDownloading(false);
     }
-  }, [user, triggerToast]);
+  }, [user, permissionResponse, requestPermission, generateReceiptPDF]);
+
+  const handleShareReceiptPDF = useCallback(async (receipt: TransactionItem & { receiptNo?: string }) => {
+    try {
+      if (Platform.OS === 'web') {
+        showWarning('Sharing is not supported on web.', 'Share Failed');
+        return;
+      }
+
+      let SharingModule: any;
+      try {
+        SharingModule = require('expo-sharing');
+      } catch (e) {
+        console.warn('Sharing module missing.', e);
+        showError('PDF sharing module is missing in this build.', 'Share Failed');
+        return;
+      }
+
+      const pdfUri = await generateReceiptPDF(receipt);
+      const isSharingAvailable = SharingModule && (await SharingModule.isAvailableAsync());
+      if (isSharingAvailable) {
+        await SharingModule.shareAsync(pdfUri, {
+          mimeType: 'application/pdf',
+          dialogTitle: 'Share PDF Receipt',
+        });
+      } else {
+        showError('Sharing is not available on this device.', 'Share Failed');
+      }
+    } catch (error) {
+      console.error('Error sharing PDF receipt:', error);
+      showError('Could not share PDF receipt.', 'Share Failed');
+    }
+  }, [generateReceiptPDF]);
 
   const handleShareReceipt = useCallback(async (receipt: TransactionItem & { receiptNo?: string }) => {
     try {
@@ -581,9 +619,9 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
       });
     } catch (error) {
       console.error('Error sharing receipt:', error);
-      triggerToast('Share Failed', 'Could not open share provision.');
+      showError('Could not open share provision.', 'Share Failed');
     }
-  }, [user, triggerToast]);
+  }, [user]);
 
 
 
@@ -963,19 +1001,30 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
               {/* Action buttons row */}
               <View style={styles.receiptActionsRow}>
                 <TouchableOpacity
-                  style={[styles.receiptActionButton, { backgroundColor: colors.background.elevated, borderColor: colors.border.default, borderWidth: 1 }]}
-                  onPress={() => handleDownloadPDF(selectedReceipt)}
+                  style={[
+                    styles.receiptActionButton,
+                    { backgroundColor: colors.background.elevated, borderColor: colors.border.default, borderWidth: 1 },
+                    isDownloading && { opacity: 0.6 }
+                  ]}
+                  onPress={() => selectedReceipt && handleDownloadPDF(selectedReceipt)}
                   activeOpacity={0.7}
+                  disabled={isDownloading}
                   accessibilityRole="button"
                   accessibilityLabel="Download Receipt PDF"
                 >
-                  <MaterialCommunityIcons name="download" size={18} color={colors.text.primary} style={{ marginRight: 6 }} />
-                  <Text style={[styles.receiptActionButtonText, { color: colors.text.primary }]}>Download</Text>
+                  {isDownloading ? (
+                    <ActivityIndicator size="small" color={colors.text.primary} style={{ marginRight: 6 }} />
+                  ) : (
+                    <MaterialCommunityIcons name="download" size={18} color={colors.text.primary} style={{ marginRight: 6 }} />
+                  )}
+                  <Text style={[styles.receiptActionButtonText, { color: colors.text.primary }]}>
+                    {isDownloading ? 'Saving...' : 'Download'}
+                  </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   style={[styles.receiptActionButton, { backgroundColor: colors.brand.primary }]}
-                  onPress={() => handleShareReceipt(selectedReceipt)}
+                  onPress={() => selectedReceipt && handleShareReceiptPDF(selectedReceipt)}
                   activeOpacity={0.7}
                   accessibilityRole="button"
                   accessibilityLabel="Share Receipt"
@@ -1000,17 +1049,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
         )}
       </Modal>
 
-      {/* ── Toast Confirmation Banner ── */}
-      <ConfirmationModal
-        visible={isToastVisible}
-        title={toastTitle}
-        message={toastMessage}
-        confirmVariant="success"
-        iconName="check"
-        isToast
-        showConfirmButton={false}
-        onCancel={() => setIsToastVisible(false)}
-      />
+      {/* Toast banner removed */}
     </SafeAreaView>
   );
 }

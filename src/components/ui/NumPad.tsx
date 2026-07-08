@@ -39,84 +39,6 @@ const ROWS = [
   ['7', '8', '9'],
 ];
 
-export interface NumPadProps {
-  /** Called when a digit key (0-9) is pressed */
-  onPress: (digit: string) => void;
-  /** Called when backspace key is pressed */
-  onBackspace: () => void;
-  /**
-   * Optional custom element for the bottom-left key slot.
-   * Defaults to a fingerprint icon (decorative, non-functional).
-   */
-  leftKeyIcon?: string;
-  onLeftKeyPress?: () => void;
-}
-
-export function NumPad({
-  onPress,
-  onBackspace,
-  leftKeyIcon = 'hand-pointing-right',
-  onLeftKeyPress,
-}: NumPadProps) {
-
-  const renderKey = (
-    content: React.ReactNode,
-    onPressKey: () => void,
-    style?: object
-  ) => (
-    <TouchableOpacity
-      style={[styles.key, style]}
-      onPress={onPressKey}
-      activeOpacity={0.65}
-    >
-      {content}
-    </TouchableOpacity>
-  );
-
-  return (
-    <View style={styles.wrapper}>
-      {/* Rows 1–3: digit rows */}
-      {ROWS.map((row, rowIdx) => (
-        <View key={rowIdx} style={styles.row}>
-          {row.map((digit) =>
-            renderKey(
-              <Text style={styles.keyText}>{digit}</Text>,
-              () => onPress(digit)
-            )
-          )}
-        </View>
-      ))}
-
-      {/* Row 4: left key / 0 / backspace */}
-      <View style={styles.row}>
-        {/* Left key — decorative fingerprint icon */}
-        {renderKey(
-          <MaterialCommunityIcons
-            name={leftKeyIcon as any}
-            size={24}
-            color={GOLD}
-          />,
-          onLeftKeyPress ?? (() => {}),
-          styles.keyGhost
-        )}
-
-        {/* 0 */}
-        {renderKey(
-          <Text style={styles.keyText}>0</Text>,
-          () => onPress('0')
-        )}
-
-        {/* Backspace */}
-        {renderKey(
-          <MaterialCommunityIcons name="backspace-outline" size={22} color="#555555" />,
-          onBackspace,
-          styles.keyGhost
-        )}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   wrapper: {
     width: '100%',
@@ -161,3 +83,83 @@ const styles = StyleSheet.create({
     color: '#1A1A1A',
   },
 });
+
+export interface NumPadProps {
+  /** Called when a digit key (0-9) is pressed */
+  onPress: (digit: string) => void;
+  /** Called when backspace key is pressed */
+  onBackspace: () => void;
+  /**
+   * Optional custom element for the bottom-left key slot.
+   * Defaults to a fingerprint icon (decorative, non-functional).
+   */
+  leftKeyIcon?: string;
+  onLeftKeyPress?: () => void;
+}
+
+export function NumPad({
+  onPress,
+  onBackspace,
+  leftKeyIcon,
+  onLeftKeyPress,
+}: NumPadProps) {
+
+  const renderKey = (
+    content: React.ReactNode,
+    onPressKey: () => void,
+    style?: object
+  ) => (
+    <TouchableOpacity
+      style={[styles.key, style]}
+      onPress={onPressKey}
+      activeOpacity={0.65}
+    >
+      {content}
+    </TouchableOpacity>
+  );
+
+  return (
+    <View style={styles.wrapper}>
+      {/* Rows 1–3: digit rows */}
+      {ROWS.map((row, rowIdx) => (
+        <View key={rowIdx} style={styles.row}>
+          {row.map((digit) =>
+            renderKey(
+              <Text style={styles.keyText}>{digit}</Text>,
+              () => onPress(digit)
+            )
+          )}
+        </View>
+      ))}
+
+      {/* Row 4: left key / 0 / backspace */}
+      <View style={styles.row}>
+        {/* Left key — decorative fingerprint icon */}
+        {renderKey(
+          leftKeyIcon ? (
+            <MaterialCommunityIcons
+              name={leftKeyIcon as any}
+              size={24}
+              color={GOLD}
+            />
+          ) : null,
+          onLeftKeyPress ?? (() => {}),
+          styles.keyGhost
+        )}
+
+        {/* 0 */}
+        {renderKey(
+          <Text style={styles.keyText}>0</Text>,
+          () => onPress('0')
+        )}
+
+        {/* Backspace */}
+        {renderKey(
+          <MaterialCommunityIcons name="backspace-outline" size={22} color="#555555" />,
+          onBackspace,
+          styles.keyGhost
+        )}
+      </View>
+    </View>
+  );
+}

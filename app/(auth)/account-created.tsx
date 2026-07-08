@@ -23,12 +23,21 @@ export default function AccountCreatedScreen() {
   const storeLogin = useAuthStore((s) => s.login);
 
   const handleContinue = () => {
-    // TODO: replace stub token with real JWT from API response
+    // Get details entered during signup/personal details/KYC
+    const draftUser = useAuthStore.getState().user;
     storeLogin('stub-token', {
       id: '1',
-      name: 'New User',
-      phone: '',
-      email: '',
+      name: draftUser?.name || 'New User',
+      phone: draftUser?.phone || '',
+      email: draftUser?.email || '',
+      address: draftUser?.address || '',
+      city: draftUser?.city || '',
+      state: draftUser?.state || '',
+      pincode: draftUser?.pincode || '',
+      dob: draftUser?.dob || '',
+      anniversaryDate: draftUser?.anniversaryDate || '',
+      aadhaarNumber: draftUser?.aadhaarNumber || '',
+      panNumber: draftUser?.panNumber || '',
     });
     router.replace('/(app)/(tabs)' as Href);
   };

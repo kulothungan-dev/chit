@@ -25,14 +25,17 @@ export interface AuthFormHeaderProps {
   title: string;
   /** Optional descriptive subtitle below the title */
   subtitle?: string;
+  /** Text alignment: 'left' or 'center' (defaults to 'left') */
+  align?: 'left' | 'center';
 }
 
-export function AuthFormHeader({ badge, title, subtitle }: AuthFormHeaderProps) {
+export function AuthFormHeader({ badge, title, subtitle, align = 'left' }: AuthFormHeaderProps) {
+  const isCenter = align === 'center';
   return (
-    <View style={styles.wrapper}>
-      {badge ? <Text style={styles.badge}>{badge}</Text> : null}
-      <Text style={styles.title}>{title}</Text>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+    <View style={[styles.wrapper, isCenter && styles.wrapperCenter]}>
+      {badge ? <Text style={[styles.badge, isCenter && styles.textCenter]}>{badge}</Text> : null}
+      <Text style={[styles.title, isCenter && styles.textCenter]}>{title}</Text>
+      {subtitle ? <Text style={[styles.subtitle, isCenter && styles.textCenter]}>{subtitle}</Text> : null}
     </View>
   );
 }
@@ -40,6 +43,12 @@ export function AuthFormHeader({ badge, title, subtitle }: AuthFormHeaderProps) 
 const styles = StyleSheet.create({
   wrapper: {
     marginBottom: Spacing[7],
+  },
+  wrapperCenter: {
+    alignItems: 'center',
+  },
+  textCenter: {
+    textAlign: 'center',
   },
   badge: {
     fontFamily: FontFamily.semiBold,

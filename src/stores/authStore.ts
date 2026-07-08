@@ -53,7 +53,7 @@ export const useAuthStore = create<AuthState>()(
       logout: () => set({ token: null, user: null }),
       updateUser: (profile) =>
         set((state) => ({
-          user: state.user ? { ...state.user, ...profile } : null,
+          user: state.user ? { ...state.user, ...profile } : (profile as UserProfile),
         })),
       completeOnboarding: () => set({ isOnboardingCompleted: true }),
       resetOnboarding: () => set({ isOnboardingCompleted: false }),

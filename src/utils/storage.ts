@@ -7,27 +7,39 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as SecureStore from 'expo-secure-store';
+import type { MMKV } from 'react-native-mmkv';
 import { Platform } from 'react-native';
 
 /**
- * Check if SecureStore is available on the current platform.
- * It is generally not available on the Web.
+ * Initialize MMKV storage for auth details.
+ * Falls back to AsyncStorage on Web or if initialization fails.
  */
-const isSecureStoreAvailable = Platform.OS !== 'web';
+let mmkv: MMKV | null = null;
+let appMmkv: MMKV | null = null;
+try {
+  if (Platform.OS !== 'web') {
+    const { createMMKV } = require('react-native-mmkv');
+    mmkv = createMMKV({
+      id: 'ags-auth-storage',
+    });
+    appMmkv = createMMKV({
+      id: 'ags-app-storage',
+    });
+  }
+} catch (error) {
+  console.warn('Failed to initialize MMKV, falling back to AsyncStorage:', error);
+}
 
 // ─── Secure Storage (Sensitive Data) ──────────────────────────────────────────
 
 /**
  * Securely saves a string value.
- * Falls back to AsyncStorage on Web.
+ * Uses MMKV if available, otherwise falls back to AsyncStorage.
  */
 export async function saveSecureItem(key: string, value: string): Promise<void> {
   try {
-    if (isSecureStoreAvailable) {
-      await SecureStore.setItemAsync(key, value, {
-        keychainAccessible: SecureStore.WHEN_UNLOCKED,
-      });
+    if (mmkv) {
+      mmkv.set(key, value);
     } else {
       await AsyncStorage.setItem(key, value);
     }
@@ -39,12 +51,12 @@ export async function saveSecureItem(key: string, value: string): Promise<void> 
 
 /**
  * Retrieves a securely saved string value.
- * Falls back to AsyncStorage on Web.
+ * Uses MMKV if available, otherwise falls back to AsyncStorage.
  */
 export async function getSecureItem(key: string): Promise<string | null> {
   try {
-    if (isSecureStoreAvailable) {
-      return await SecureStore.getItemAsync(key);
+    if (mmkv) {
+      return mmkv.getString(key) ?? null;
     } else {
       return await AsyncStorage.getItem(key);
     }
@@ -56,12 +68,12 @@ export async function getSecureItem(key: string): Promise<string | null> {
 
 /**
  * Deletes a securely saved item.
- * Falls back to AsyncStorage on Web.
+ * Uses MMKV if available, otherwise falls back to AsyncStorage.
  */
 export async function deleteSecureItem(key: string): Promise<void> {
   try {
-    if (isSecureStoreAvailable) {
-      await SecureStore.deleteItemAsync(key);
+    if (mmkv) {
+      mmkv.remove(key);
     } else {
       await AsyncStorage.removeItem(key);
     }
@@ -79,7 +91,11 @@ export async function deleteSecureItem(key: string): Promise<void> {
 export async function setItem<T>(key: string, value: T): Promise<void> {
   try {
     const stringValue = JSON.stringify(value);
-    await AsyncStorage.setItem(key, stringValue);
+    if (appMmkv) {
+      appMmkv.set(key, stringValue);
+    } else {
+      await AsyncStorage.setItem(key, stringValue);
+    }
   } catch (error) {
     console.error(`Error setting item [${key}]:`, error);
     throw error;
@@ -91,7 +107,12 @@ export async function setItem<T>(key: string, value: T): Promise<void> {
  */
 export async function getItem<T>(key: string): Promise<T | null> {
   try {
-    const stringValue = await AsyncStorage.getItem(key);
+    let stringValue: string | null = null;
+    if (appMmkv) {
+      stringValue = appMmkv.getString(key) ?? null;
+    } else {
+      stringValue = await AsyncStorage.getItem(key);
+    }
     if (stringValue === null) {
       return null;
     }
@@ -107,7 +128,11 @@ export async function getItem<T>(key: string): Promise<T | null> {
  */
 export async function removeItem(key: string): Promise<void> {
   try {
-    await AsyncStorage.removeItem(key);
+    if (appMmkv) {
+      appMmkv.remove(key);
+    } else {
+      await AsyncStorage.removeItem(key);
+    }
   } catch (error) {
     console.error(`Error removing item [${key}]:`, error);
     throw error;
@@ -115,30 +140,45 @@ export async function removeItem(key: string): Promise<void> {
 }
 
 /**
- * Clears all standard AsyncStorage data (excluding SecureStore).
+ * Clears all standard storage data.
  */
 export async function clearAll(): Promise<void> {
   try {
-    await AsyncStorage.clear();
+    if (appMmkv) {
+      appMmkv.clearAll();
+    } else {
+      await AsyncStorage.clear();
+    }
   } catch (error) {
-    console.error('Error clearing AsyncStorage:', error);
+    console.error('Error clearing storage:', error);
     throw error;
   }
 }
 
 /**
  * Custom storage adapter for Zustand persistence.
- * Permits using AsyncStorage easily with Zustand's persist middleware.
+ * Permits using MMKV easily with Zustand's persist middleware.
  */
 export const zustandAsyncStorage = {
   getItem: async (name: string): Promise<string | null> => {
+    if (appMmkv) {
+      return appMmkv.getString(name) ?? null;
+    }
     return await AsyncStorage.getItem(name);
   },
   setItem: async (name: string, value: string): Promise<void> => {
-    await AsyncStorage.setItem(name, value);
+    if (appMmkv) {
+      appMmkv.set(name, value);
+    } else {
+      await AsyncStorage.setItem(name, value);
+    }
   },
   removeItem: async (name: string): Promise<void> => {
-    await AsyncStorage.removeItem(name);
+    if (appMmkv) {
+      appMmkv.remove(name);
+    } else {
+      await AsyncStorage.removeItem(name);
+    }
   },
 };
 

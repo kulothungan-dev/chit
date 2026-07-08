@@ -7,12 +7,12 @@
  *
  * Components used:
  *   <AuthFormHeader />  — "WELCOME BACK" badge + title
- *   <PhoneInputField /> — mobile number with 🇮🇳 +91 prefix
- *   <Input />           — secure 4-digit MPIN field
+ *   Custom Mobile input — flag + +91 prefix
+ *   Custom MPIN input   — secure 4-digit MPIN field with visibility toggle
  *   <AuthButton />      — gold "Login" CTA
  */
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -23,6 +23,10 @@ import {
   Platform,
   ScrollView,
   StatusBar,
+  Image,
+  Modal,
+  FlatList,
+  TouchableWithoutFeedback,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, Href } from 'expo-router';
@@ -30,23 +34,42 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 import { FontFamily, FontSize, Spacing, Radius } from '@/constants';
 import { useAuthStore } from '@/stores/authStore';
+import { useUIStore } from '@/stores/uiStore';
+import { useTranslation } from '@/utils/i18n';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
-import { PhoneInputField } from '@/components/ui/PhoneInputField';
-import { Input } from '@/components/ui/Input';
 import { AuthButton } from '@/components/ui/AuthButton';
+import { getSecureItem } from '@/utils/storage';
 
 const GOLD      = '#C89B3C';
-const GOLD_MUTE = 'rgba(200,155,60,0.50)';
+const GOLD_MUTE = '#E2C396'; // soft beige/gold matching mockup inactive state
 
 export default function LoginScreen() {
   const router      = useRouter();
   const storeLogin  = useAuthStore((s) => s.login);
   const mpinRef     = useRef<TextInput>(null);
 
+  const { t, language } = useTranslation();
+  const setLanguage = useUIStore((state) => state.setLanguage);
+  const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
+
   const [phone, setPhone]   = useState('');
   const [mpin, setMpin]     = useState('');
   const [errors, setErrors] = useState<{ phone?: string; mpin?: string }>({});
   const [loading, setLoading] = useState(false);
+
+  const [isMpinVisible, setIsMpinVisible] = useState(false);
+  const [isPhoneFocused, setIsPhoneFocused] = useState(false);
+  const [isMpinFocused, setIsMpinFocused] = useState(false);
+
+  const [storedMpin, setStoredMpin] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadMpin = async () => {
+      const pin = await getSecureItem('user_mpin');
+      setStoredMpin(pin);
+    };
+    loadMpin();
+  }, []);
 
   const isReady = phone.length === 10 && mpin.length === 4;
 
@@ -58,15 +81,25 @@ export default function LoginScreen() {
 
   const validate = () => {
     const e: typeof errors = {};
-    if (phone.length !== 10) e.phone = 'Enter a valid 10-digit mobile number';
-    if (mpin.length !== 4)   e.mpin  = 'Enter your 4-digit MPIN';
+    if (phone.length !== 10) e.phone = t('errorPhoneInvalid');
+    if (mpin.length !== 4)   e.mpin  = t('errorMpinRequired');
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
   const handleLogin = () => {
-    if (!validate()) return;
+    if (!validate()) {
+      return;
+    }
     setLoading(true);
+
+    const targetPin = storedMpin || '1234';
+    if (mpin !== targetPin) {
+      setErrors((e) => ({ ...e, mpin: 'Incorrect MPIN. Please try again.' }));
+      setLoading(false);
+      return;
+    }
+
     // TODO: authenticate via API — replace stub token with real JWT
     setTimeout(() => {
       storeLogin('stub-token', {
@@ -84,6 +117,15 @@ export default function LoginScreen() {
     <SafeAreaView style={styles.root}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
+      {/* Settings / Language Button */}
+      <TouchableOpacity
+        style={styles.settingsBtn}
+        onPress={() => setIsLanguageModalVisible(true)}
+        activeOpacity={0.7}
+      >
+        <MaterialCommunityIcons name="cog-outline" size={22} color="#9CA3AF" />
+      </TouchableOpacity>
+
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -93,45 +135,120 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* ── Brand icon ── */}
+          {/* ── Brand logo ── */}
           <View style={styles.iconBox}>
-            <MaterialCommunityIcons name="star-four-points" size={32} color="#FFFFFF" />
+            <Image
+              source={require('../../assets/icon.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
           </View>
 
           {/* ── Header ── */}
           <AuthFormHeader
-            badge="WELCOME BACK"
-            title={'Login to\nAGS Thangamaligai'}
-            subtitle={undefined}
+            badge={t('welcomeBack')}
+            title={t('loginToAgs')}
+            align="center"
           />
 
           {/* ── Mobile number ── */}
-          <PhoneInputField
-            label="MOBILE NUMBER"
-            placeholder="98765 43210"
-            value={phone}
-            onChangeText={handlePhoneChange}
-            error={errors.phone}
-          />
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>{t('mobileNumber').toUpperCase()}</Text>
+            <View style={[styles.customInputContainer, isPhoneFocused && styles.customInputFocused, !!errors.phone && styles.customInputError]}>
+              <View style={styles.phonePrefixContainer}>
+                <MaterialCommunityIcons
+                  name="cellphone"
+                  size={20}
+                  color="#9CA3AF"
+                  style={styles.phoneIcon}
+                />
+                <View style={styles.dividerLine} />
+                <Text style={styles.prefixCode}>+91</Text>
+              </View>
+              <TextInput
+                style={styles.customTextInput}
+                placeholder={t('phonePlaceholder')}
+                placeholderTextColor="#C4C4C4"
+                keyboardType="number-pad"
+                maxLength={10}
+                value={phone}
+                onChangeText={handlePhoneChange}
+                onFocus={() => setIsPhoneFocused(true)}
+                onBlur={() => setIsPhoneFocused(false)}
+                autoCorrect={false}
+                autoComplete="tel"
+              />
+            </View>
+            {!!errors.phone && <Text style={styles.errorText}>{errors.phone}</Text>}
+          </View>
 
           {/* ── 4-digit MPIN ── */}
-          <View style={styles.mpinWrapper}>
-            <Input
-              ref={mpinRef}
-              label="4-DIGIT MPIN"
-              placeholder="••••"
-              value={mpin}
-              onChangeText={(v) => {
-                setMpin(v.replace(/\D/g, '').slice(0, 4));
-                if (errors.mpin) setErrors((e) => ({ ...e, mpin: '' }));
-              }}
-              leftIcon="lock-outline"
-              leftIconLibrary="MCI"
-              secureTextEntry
-              keyboardType="number-pad"
-              maxLength={4}
-              error={errors.mpin}
-            />
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>{t('securityMpin').toUpperCase()}</Text>
+            <View style={[styles.customInputContainer, isMpinFocused && styles.customInputFocused, !!errors.mpin && styles.customInputError]}>
+              <MaterialCommunityIcons
+                name="lock-outline"
+                size={20}
+                color="#9CA3AF"
+                style={styles.inputLeftIcon}
+              />
+              <View style={{ flex: 1, height: '100%', justifyContent: 'center', position: 'relative' }}>
+                <Text
+                  style={[
+                    styles.customTextInput,
+                    {
+                      color: mpin ? '#1A1A1A' : '#C4C4C4',
+                      textAlignVertical: 'center',
+                      lineHeight: 56,
+                    }
+                  ]}
+                  pointerEvents="none"
+                >
+                  {mpin
+                    ? (!isMpinVisible ? '\u2022'.repeat(mpin.length) : mpin)
+                    : t('mpinPlaceholder')}
+                </Text>
+                <TextInput
+                  ref={mpinRef}
+                  style={[
+                    styles.customTextInput,
+                    {
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      opacity: 0,
+                    }
+                  ]}
+                  placeholder=""
+                  placeholderTextColor="transparent"
+                  keyboardType="number-pad"
+                  maxLength={4}
+                  secureTextEntry={false}
+                  value={mpin}
+                  onChangeText={(v) => {
+                    setMpin(v.replace(/\D/g, '').slice(0, 4));
+                    if (errors.mpin) setErrors((e) => ({ ...e, mpin: '' }));
+                  }}
+                  onFocus={() => setIsMpinFocused(true)}
+                  onBlur={() => setIsMpinFocused(false)}
+                  autoCorrect={false}
+                />
+              </View>
+              <TouchableOpacity
+                onPress={() => setIsMpinVisible(!isMpinVisible)}
+                style={styles.inputRightIconBtn}
+                activeOpacity={0.7}
+              >
+                <MaterialCommunityIcons
+                  name={isMpinVisible ? 'eye-outline' : 'eye-off-outline'}
+                  size={20}
+                  color="#9CA3AF"
+                />
+              </TouchableOpacity>
+            </View>
+            {!!errors.mpin && <Text style={styles.errorText}>{errors.mpin}</Text>}
 
             {/* Forgot MPIN link — right-aligned */}
             <TouchableOpacity
@@ -139,32 +256,103 @@ export default function LoginScreen() {
               onPress={() => router.push('/(auth)/forgot-mpin' as Href)}
               activeOpacity={0.7}
             >
-              <Text style={styles.forgotText}>Forgot MPIN?</Text>
+              <Text style={styles.forgotText}>{t('forgotMpin')}</Text>
             </TouchableOpacity>
           </View>
 
           {/* ── Login button ── */}
           <AuthButton
-            label="Login"
+            label={t('signIn')}
             onPress={handleLogin}
             loading={loading}
             backgroundColor={isReady ? GOLD : GOLD_MUTE}
-            shadowColor={isReady ? '#9B7520' : 'transparent'}
+            shadowColor="transparent"
             style={styles.loginBtn}
           />
 
           {/* ── Signup link ── */}
           <View style={styles.signupRow}>
-            <Text style={styles.signupText}>New to AGS? </Text>
+            <Text style={styles.signupText}>{t('newToAgs')} </Text>
             <TouchableOpacity
               onPress={() => router.push('/(auth)/signup' as Href)}
               activeOpacity={0.7}
             >
-              <Text style={styles.signupLink}>Create Account</Text>
+              <Text style={styles.signupLink}>{t('createAccount')}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* ── Language Selection Modal ── */}
+      <Modal
+        visible={isLanguageModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setIsLanguageModalVisible(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setIsLanguageModalVisible(false)}>
+          <View style={styles.backdrop}>
+            <TouchableWithoutFeedback>
+              <View style={styles.sheetContent}>
+                {/* Header */}
+                <View style={styles.sheetHeader}>
+                  <Text style={styles.sheetTitle}>{t('selectLanguage')}</Text>
+                  <TouchableOpacity
+                    onPress={() => setIsLanguageModalVisible(false)}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <MaterialCommunityIcons name="close" size={22} color="#666666" />
+                  </TouchableOpacity>
+                </View>
+
+                {/* Options List */}
+                <FlatList
+                  data={[
+                    { label: 'English', value: 'English' },
+                    { label: 'Tamil (தமிழ்)', value: 'Tamil' },
+                    { label: 'Malayalam (മലയാളം)', value: 'Malayalam' },
+                    { label: 'Hindi (हिन्दी)', value: 'Hindi' },
+                    { label: 'Telugu (తెలుగు)', value: 'Telugu' },
+                  ]}
+                  keyExtractor={(item) => item.value}
+                  renderItem={({ item }) => {
+                    const isSelected = item.value === language;
+                    return (
+                      <TouchableOpacity
+                        onPress={() => {
+                          setLanguage(item.value);
+                          setIsLanguageModalVisible(false);
+                        }}
+                        style={[
+                          styles.optionItem,
+                          isSelected && styles.selectedOptionItem,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.optionText,
+                            isSelected && styles.selectedOptionText,
+                          ]}
+                        >
+                          {item.label}
+                        </Text>
+                        {isSelected && (
+                          <MaterialCommunityIcons
+                            name="check"
+                            size={20}
+                            color={GOLD}
+                          />
+                        )}
+                      </TouchableOpacity>
+                    );
+                  }}
+                  contentContainerStyle={styles.listContent}
+                />
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -185,37 +373,129 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // Brand icon — gold rounded square
+  // Settings Button
+  settingsBtn: {
+    position: 'absolute',
+    top: Spacing[8] + 20, // Align vertically with center of the brand logo
+    right: Spacing[6],
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+
+  // Brand logo — white container with gold border
   iconBox: {
-    width: 68,
-    height: 68,
-    borderRadius: 18,
-    backgroundColor: GOLD,
+    width: 80,
+    height: 80,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: GOLD,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing[6],
     shadowColor: '#9B7520',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.28,
-    shadowRadius: 10,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
     alignSelf: 'center',
   },
-
-  // MPIN section
-  mpinWrapper: {
-    width: '100%',
+  logoImage: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
   },
+
+  // Custom Input Styles matching mockup
+  inputGroup: {
+    width: '100%',
+    marginBottom: Spacing[4],
+  },
+  inputLabel: {
+    fontFamily: FontFamily.semiBold,
+    fontSize: FontSize.xs - 1, // 11px
+    fontWeight: '600',
+    color: '#8E9AA6',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    marginBottom: Spacing[1.5],
+  },
+  customInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 56,
+    borderWidth: 1,
+    borderColor: '#E5D5C5', // warm beige border matching mockup
+    borderRadius: 14, // rounded corners matching mockup
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: Spacing[4],
+  },
+  customInputFocused: {
+    borderColor: GOLD,
+    borderWidth: 1.5,
+  },
+  customInputError: {
+    borderColor: '#E53935',
+    borderWidth: 1.5,
+  },
+  phonePrefixContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  phoneIcon: {
+    marginRight: Spacing[2],
+  },
+  dividerLine: {
+    width: 1,
+    height: 20,
+    backgroundColor: '#E5D5C5',
+    marginRight: Spacing[3],
+  },
+  prefixCode: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    fontWeight: 'bold',
+    color: '#1A1A1A',
+    marginRight: Spacing[3],
+  },
+  customTextInput: {
+    flex: 1,
+    height: '100%',
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.md,
+    color: '#1A1A1A',
+    letterSpacing: 1.2,
+  },
+  inputLeftIcon: {
+    marginRight: Spacing[3],
+  },
+  inputRightIconBtn: {
+    padding: Spacing[1],
+  },
+  errorText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+    color: '#E53935',
+    marginTop: Spacing[1],
+    paddingLeft: Spacing[1],
+  },
+
+  // Forgot MPIN button and text
   forgotBtn: {
     alignSelf: 'flex-end',
-    marginTop: -Spacing[2],
+    marginTop: Spacing[2.5],
     marginBottom: Spacing[5],
-    paddingVertical: Spacing[1],
   },
   forgotText: {
-    fontFamily: FontFamily.semiBold,
+    fontFamily: FontFamily.bold,
     fontSize: FontSize.sm,
     color: GOLD,
+    fontWeight: 'bold',
   },
 
   // Login button
@@ -233,11 +513,67 @@ const styles = StyleSheet.create({
   signupText: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.sm,
-    color: '#888888',
+    color: '#8E9AA6',
   },
   signupLink: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.sm,
+    color: GOLD,
+    fontWeight: 'bold',
+  },
+
+  // Modal / Language Sheet Styles
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  sheetContent: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    paddingTop: Spacing[4],
+    paddingBottom: Spacing[6],
+    maxHeight: '50%',
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: Spacing[5],
+    paddingBottom: Spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+  sheetTitle: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.lg,
+    fontWeight: 'bold',
+    color: '#1F2937',
+  },
+  listContent: {
+    paddingVertical: Spacing[2],
+  },
+  optionItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: Spacing[4],
+    paddingHorizontal: Spacing[5],
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+  },
+  selectedOptionItem: {
+    backgroundColor: 'rgba(0, 0, 0, 0.02)',
+  },
+  optionText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.md,
+    color: '#4B5563',
+  },
+  selectedOptionText: {
+    fontFamily: FontFamily.bold,
+    fontWeight: 'bold',
     color: GOLD,
   },
 });

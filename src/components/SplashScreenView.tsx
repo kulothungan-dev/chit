@@ -1,7 +1,7 @@
 /**
  * AGS Thangamaligai — Component: Animated Splash Screen
  *
- * Gold gradient background, diamond gem mark reveal, brand title + subtitle,
+ * Gold gradient background, AGS brand logo reveal, brand title + subtitle,
  * and a three-dot bouncing loader. Matches the premium brand identity.
  */
 
@@ -13,6 +13,7 @@ import {
   Animated,
   Dimensions,
   StatusBar,
+  Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FontFamily, FontWeight } from '@/constants';
@@ -26,20 +27,6 @@ const GOLD_BOTTOM = '#A67C24';   // deep rich gold (bottom)
 
 interface SplashScreenViewProps {
   onFinish: () => void;
-}
-
-// ─── Diamond / gem SVG rendered via View shapes ────────────────────────────────
-function DiamondMark({ opacity, scale }: { opacity: Animated.Value; scale: Animated.Value }) {
-  return (
-    <Animated.View style={[styles.diamondWrapper, { opacity, transform: [{ scale }] }]}>
-      {/* Top triangle (inverted) */}
-      <View style={styles.diamondTop} />
-      {/* Bottom triangle */}
-      <View style={styles.diamondBottom} />
-      {/* Inner highlight */}
-      <View style={styles.diamondHighlight} />
-    </Animated.View>
-  );
 }
 
 // ─── Three-dot bouncing loader ─────────────────────────────────────────────────
@@ -82,8 +69,8 @@ function DotLoader({ visible }: { visible: Animated.Value }) {
 // ─── Main splash ───────────────────────────────────────────────────────────────
 export default function SplashScreenView({ onFinish }: SplashScreenViewProps) {
   const containerOpacity  = useRef(new Animated.Value(1)).current;
-  const gemScale          = useRef(new Animated.Value(0.2)).current;
-  const gemOpacity        = useRef(new Animated.Value(0)).current;
+  const logoScale         = useRef(new Animated.Value(0.2)).current;
+  const logoOpacity       = useRef(new Animated.Value(0)).current;
   const titleOpacity      = useRef(new Animated.Value(0)).current;
   const titleY            = useRef(new Animated.Value(24)).current;
   const subtitleOpacity   = useRef(new Animated.Value(0)).current;
@@ -92,15 +79,15 @@ export default function SplashScreenView({ onFinish }: SplashScreenViewProps) {
 
   useEffect(() => {
     Animated.sequence([
-      // Phase 1 — gem drops in
+      // Phase 1 — logo drops in
       Animated.parallel([
-        Animated.spring(gemScale, {
+        Animated.spring(logoScale, {
           toValue: 1,
           friction: 5,
           tension: 60,
           useNativeDriver: true,
         }),
-        Animated.timing(gemOpacity, {
+        Animated.timing(logoOpacity, {
           toValue: 1,
           duration: 500,
           useNativeDriver: true,
@@ -146,8 +133,19 @@ export default function SplashScreenView({ onFinish }: SplashScreenViewProps) {
 
       {/* ── Content centred in upper-half ── */}
       <View style={styles.content}>
-        {/* Diamond gem mark */}
-        <DiamondMark opacity={gemOpacity} scale={gemScale} />
+        {/* Brand logo container */}
+        <Animated.View
+          style={[
+            styles.iconBox,
+            { opacity: logoOpacity, transform: [{ scale: logoScale }] },
+          ]}
+        >
+          <Image
+            source={require('../../assets/icon.png')}
+            style={styles.logoImage}
+            resizeMode="contain"
+          />
+        </Animated.View>
 
         {/* Brand name */}
         <Animated.Text
@@ -171,9 +169,6 @@ export default function SplashScreenView({ onFinish }: SplashScreenViewProps) {
 }
 
 // ─── Styles ────────────────────────────────────────────────────────────────────
-const DIAMOND_W = 56;
-const DIAMOND_H = 28;
-
 const styles = StyleSheet.create({
   root: {
     position: 'absolute',
@@ -194,55 +189,33 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 245, 200, 0.18)',
   },
 
-  // Main content column (gem + title + subtitle)
+  // Main content column (logo + title + subtitle)
   content: {
     alignItems: 'center',
     marginBottom: 40,
   },
 
-  // ── Diamond gem ──
-  diamondWrapper: {
-    width: DIAMOND_W,
-    height: DIAMOND_W,
+  // Brand logo — white container with gold border
+  iconBox: {
+    width: 96,
+    height: 96,
+    borderRadius: 26,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#C89B3C',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 28,
+    marginBottom: 24,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    elevation: 5,
   },
-  // Top half — flat-bottomed triangle pointing up
-  diamondTop: {
-    width: 0,
-    height: 0,
-    borderLeftWidth: DIAMOND_W / 2,
-    borderRightWidth: DIAMOND_W / 2,
-    borderBottomWidth: DIAMOND_H,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderBottomColor: 'rgba(255,255,255,0.95)',
-    position: 'absolute',
-    top: 0,
-  },
-  // Bottom half — triangle pointing down
-  diamondBottom: {
-    width: 0,
-    height: 0,
-    borderLeftWidth: DIAMOND_W / 2,
-    borderRightWidth: DIAMOND_W / 2,
-    borderTopWidth: DIAMOND_H + 4,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderTopColor: 'rgba(255,255,255,0.75)',
-    position: 'absolute',
-    bottom: 0,
-  },
-  // Tiny inner facet highlight
-  diamondHighlight: {
-    position: 'absolute',
-    top: DIAMOND_H * 0.2,
-    left: DIAMOND_W * 0.3,
-    width: DIAMOND_W * 0.18,
-    height: DIAMOND_H * 0.4,
-    backgroundColor: 'rgba(255,255,255,0.5)',
-    transform: [{ rotate: '-10deg' }],
+  logoImage: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
   },
 
   // ── Text ──

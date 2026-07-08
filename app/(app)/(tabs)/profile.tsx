@@ -29,6 +29,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { showError, showWarning, showInfo } from '@/utils/toast';
 
 // Dynamically import expo-image-picker to prevent crash when native module is not compiled in the binary
 let ImagePicker: any = null;
@@ -74,8 +75,6 @@ export default function ProfileScreen() {
   const [isPhotoModalVisible, setIsPhotoModalVisible] = useState(false);
   const [isLedgerModalVisible, setIsLedgerModalVisible] = useState(false);
   const [isLogoutModalVisible, setIsLogoutModalVisible] = useState(false);
-  const [isPhotoSuccessModalVisible, setIsPhotoSuccessModalVisible] = useState(false);
-  const [isProfileUpdatedToastVisible, setIsProfileUpdatedToastVisible] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionItem | null>(null);
   const [isClearDataModalVisible, setIsClearDataModalVisible] = useState(false);
 
@@ -209,20 +208,20 @@ export default function ProfileScreen() {
     return resolvedSchemes.reduce((sum, s) => sum + s.totalWeightSaved, 0);
   }, [resolvedSchemes]);
 
-  // Helper to get formatted display phone (hides country code if local number is missing)
   const getDisplayPhone = useCallback(() => {
     if (!user?.phone) return '';
     const trimmed = user.phone.trim();
     if (trimmed === '' || trimmed === '+91') {
       return '';
     }
-    if (trimmed.startsWith('+91')) {
-      const localPart = trimmed.slice(3).trim();
-      if (localPart === '') {
-        return '';
+    if (trimmed.startsWith('+')) {
+      if (trimmed.startsWith('+91')) {
+        const localPart = trimmed.slice(3).trim();
+        return localPart === '' ? '' : `+91 ${localPart}`;
       }
+      return trimmed;
     }
-    return trimmed;
+    return `+91 ${trimmed}`;
   }, [user?.phone]);
 
   // KYC Status: Aadhaar & PAN are both required
@@ -254,16 +253,6 @@ export default function ProfileScreen() {
     : (hasBankHolder || hasBankAcc || hasBankIfsc)
       ? 'incomplete'
       : 'pending';
-
-  // ── Show success toast when navigated back from edit-profile ─────────────
-  const { updated } = useLocalSearchParams<{ updated?: string }>();
-  useEffect(() => {
-    if (updated === '1') {
-      setIsProfileUpdatedToastVisible(true);
-      const t = setTimeout(() => setIsProfileUpdatedToastVisible(false), 2200);
-      return () => clearTimeout(t);
-    }
-  }, [updated]);
 
   // ── Profile card press animation ─────────────────────────────────────────
   const profileCardScale = useRef(new Animated.Value(1)).current;
@@ -341,14 +330,14 @@ export default function ProfileScreen() {
 
   const handlePickImage = useCallback(async () => {
     if (!ImagePicker) {
-      alert('Image Picker native module not found. Please rebuild the app (e.g. run "npm run android" or "npm run ios") to register native modules.');
+      showError('Image Picker native module not found. Please rebuild the app.');
       return;
     }
     try {
       const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permissionResult.granted) {
-        alert('Permission to access camera roll is required!');
+        showWarning('Permission to access camera roll is required!');
         return;
       }
 
@@ -366,17 +355,13 @@ export default function ProfileScreen() {
       const uri = pickerResult.assets[0].uri;
       try {
         await uploadToCloudinary(uri);
-        setIsPhotoSuccessModalVisible(true);
-        setTimeout(() => {
-          setIsPhotoSuccessModalVisible(false);
-        }, 2200);
       } catch (uploadErr) {
         console.error('Cloudinary upload error:', uploadErr);
-        alert('Failed to upload image. Please try again.');
+        showError('Failed to upload image. Please try again.');
       }
     } catch (err) {
       console.error('Error selecting image:', err);
-      alert('Failed to select image');
+      showError('Failed to select image.');
     }
   }, []);
 
@@ -412,7 +397,7 @@ export default function ProfileScreen() {
         variant="brand"
         showNotification
         notificationCount={2}
-        onNotificationPress={() => console.log('notifs')}
+        onNotificationPress={() => showInfo('You have no new notifications.', 'Notifications')}
       />
 
       <ScrollView
@@ -472,11 +457,7 @@ export default function ProfileScreen() {
           {/* ── User info ── */}
           <Text style={styles.userName}>{user?.name ?? 'Welcome, Guest'}</Text>
 
-          {/* ── Membership Badge ── */}
-          <View style={styles.badgeGoldContainer}>
-            <MaterialCommunityIcons name="crown" size={12} color="#FFFFFF" style={{ marginRight: 4 }} />
-            <Text style={styles.badgeGoldText}>Gold Member since 2024</Text>
-          </View>
+
 
           {user ? (
             getDisplayPhone() ? (
@@ -793,8 +774,7 @@ export default function ProfileScreen() {
               subtitle="View digital certificates for your schemes"
               icon={{ name: 'file-certificate-outline', library: 'MCI' }}
               onPress={() => {
-                // TODO: Implement backend integration for Scheme Certificates & Receipts.
-                Alert.alert("Coming Soon", "Scheme Certificates & Receipts will be available in a future update.");
+                showInfo('Scheme Certificates & Receipts will be available in a future update.', 'Coming Soon');
               }}
             />
           </Card>
@@ -834,41 +814,7 @@ export default function ProfileScreen() {
           </Card>
         </View>
 
-        {/* ── 4. Support ── */}
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>Support</Text>
-          <Card variant="default" style={styles.menuCard}>
-            <MenuItem
-              label="Help & FAQs"
-              subtitle="Read frequently asked questions"
-              icon={{ name: 'help-circle-outline', library: 'MCI' }}
-              onPress={() => {
-                // TODO: Implement FAQ screen navigation.
-                Alert.alert("Coming Soon", "Help & FAQs section is coming soon.");
-              }}
-              showDivider
-            />
-            <MenuItem
-              label="Contact Support"
-              subtitle="Call or message branch customer care"
-              icon={{ name: 'phone-outline', library: 'MCI' }}
-              onPress={() => {
-                // TODO: Integrate calling support number or branch mapping.
-                Linking.openURL('tel:1234567890');
-              }}
-              showDivider
-            />
-            <MenuItem
-              label="Track Complaint"
-              subtitle="Submit or check status of raised complaints"
-              icon={{ name: 'alert-decagram-outline', library: 'MCI' }}
-              onPress={() => {
-                // TODO: Implement complaint ticketing system screen.
-                Alert.alert("Coming Soon", "Complaint tracking will be available in a future update.");
-              }}
-            />
-          </Card>
-        </View>
+
 
         {/* ── 5. Legal & Info ── */}
         <View style={styles.sectionContainer}>
@@ -1025,30 +971,6 @@ export default function ProfileScreen() {
         onCancel={() => setIsLogoutModalVisible(false)}
       />
 
-      {/* ── Photo Success Confirmation Modal (Buttonless Toast) ── */}
-      <ConfirmationModal
-        visible={isPhotoSuccessModalVisible}
-        title="Success!"
-        message="Profile updated successfully."
-        confirmVariant="success"
-        iconName="check"
-        isToast
-        showConfirmButton={false}
-      />
-
-      {/* ── Profile Update Success Toast (from edit-profile wizard) ── */}
-      <ConfirmationModal
-        visible={isProfileUpdatedToastVisible}
-        title="Profile Updated!"
-        message="Your profile has been saved successfully."
-        confirmVariant="success"
-        iconName="check"
-        iconLibrary="MI"
-        isToast
-        showConfirmButton={false}
-      />
-
-
       {/* ── Delete Confirmation Modal ── */}
       <ConfirmationModal
         visible={isDeleteModalVisible}
@@ -1076,7 +998,6 @@ export default function ProfileScreen() {
           setIsClearDataModalVisible(false);
           useSchemeStore.getState().resetPayments();
           useAuthStore.getState().resetOnboarding();
-          Alert.alert("Success", "All scheme progress, payment history, and onboarding settings have been successfully cleared.");
         }}
         onCancel={() => setIsClearDataModalVisible(false)}
       />

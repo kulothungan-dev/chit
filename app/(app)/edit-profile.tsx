@@ -33,7 +33,6 @@ import { CalendarPicker } from '@/components/ui/CalendarPicker';
 import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/hooks/useTheme';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius, Layout } from '@/constants';
-
 // ─── Options ──────────────────────────────────────────────────────────────────
 
 export const RELATIONSHIP_OPTIONS = [
@@ -336,10 +335,13 @@ export default function EditProfileScreen() {
       }
 
       const cleanPan = pan.trim().toUpperCase();
+      const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
       if (!cleanPan) {
         newErrors.pan = 'PAN Card Number is required';
       } else if (cleanPan.length !== 10) {
         newErrors.pan = 'PAN must be exactly 10 characters';
+      } else if (!panRegex.test(cleanPan)) {
+        newErrors.pan = 'Enter a valid 10-character PAN (e.g. ABCDE1234F)';
       }
     } else if (currentStep === 3) {
       if (!nomineeName.trim()) newErrors.nomineeName = 'Nominee Name is required';
@@ -497,7 +499,7 @@ export default function EditProfileScreen() {
 
             <FormInput
               label="Full Name"
-              placeholder="e.g. Venkatesh Prasad"
+              placeholder="Enter your name"
               value={name}
               onChangeText={setName}
               error={errors.name}
@@ -796,6 +798,7 @@ export default function EditProfileScreen() {
             label={step === 3 ? 'Finish' : 'Next'}
             variant="primary"
             onPress={handleNext}
+            disabled={step === 2 && !(aadhaar.replace(/\s/g, '').length === 12 && pan.trim().length === 10)}
             style={styles.nextBtn}
           />
         </View>

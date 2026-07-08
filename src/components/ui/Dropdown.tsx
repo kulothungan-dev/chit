@@ -38,6 +38,8 @@ export interface DropdownProps<T extends string = string> {
   options: DropdownOption<T>[];
   onValueChange: (value: T) => void;
   style?: ViewStyle;
+  triggerStyle?: ViewStyle;
+  leftIcon?: string;
   searchable?: boolean;
   searchPlaceholder?: string;
   required?: boolean;
@@ -51,6 +53,8 @@ export const Dropdown = memo(<T extends string = string>({
   options,
   onValueChange,
   style,
+  triggerStyle,
+  leftIcon,
   searchable = false,
   searchPlaceholder = 'Search...',
   required = false,
@@ -130,11 +134,21 @@ export const Dropdown = memo(<T extends string = string>({
       <TouchableOpacity
         onPress={() => setVisible(true)}
         activeOpacity={0.8}
-        style={styles.trigger}
+        style={[styles.trigger, triggerStyle]}
         accessibilityRole="combobox"
         accessibilityState={{ expanded: visible }}
       >
-        <Text style={styles.triggerText}>{selectedOption?.label ?? 'Select option'}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+          {!!leftIcon && (
+            <MaterialCommunityIcons
+              name={leftIcon as any}
+              size={20}
+              color="#9CA3AF"
+              style={{ marginRight: 12 }}
+            />
+          )}
+          <Text style={styles.triggerText}>{selectedOption?.label ?? 'Select option'}</Text>
+        </View>
         <MaterialCommunityIcons name="chevron-down" size={20} color={colors.text.primary} />
       </TouchableOpacity>
 

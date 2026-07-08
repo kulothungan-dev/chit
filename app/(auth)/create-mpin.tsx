@@ -31,6 +31,8 @@ import { MpinDots } from '@/components/ui/MpinDots';
 import { NumPad } from '@/components/ui/NumPad';
 import { AuthButton } from '@/components/ui/AuthButton';
 
+import { saveSecureItem } from '@/utils/storage';
+
 const GOLD      = '#C89B3C';
 const MPIN_LEN  = 4;
 
@@ -80,8 +82,12 @@ export default function CreateMpinScreen() {
       return;
     }
     setLoading(true);
-    // TODO: save MPIN + complete registration via API
-    setTimeout(() => {
+    setTimeout(async () => {
+      try {
+        await saveSecureItem('user_mpin', mpin);
+      } catch (err) {
+        console.error('Failed to save MPIN:', err);
+      }
       setLoading(false);
       router.replace('/(auth)/account-created' as Href);
     }, 1000);

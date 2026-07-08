@@ -25,6 +25,7 @@ import {
   Animated,
   Platform,
   Dimensions,
+  KeyboardAvoidingView,
 } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
@@ -166,97 +167,102 @@ export function OtpVerifyModal({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      {/* Backdrop */}
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.backdrop} />
-      </TouchableWithoutFeedback>
-
-      {/* Slide-up Sheet */}
-      <Animated.View
-        style={[
-          styles.sheet,
-          { transform: [{ translateY: slideAnim }] },
-        ]}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardAvoid}
       >
-        {/* Handle */}
-        <View style={styles.handle} />
+        {/* Backdrop */}
+        <TouchableWithoutFeedback onPress={onClose}>
+          <View style={styles.backdrop} />
+        </TouchableWithoutFeedback>
 
-        {/* Close button */}
-        <TouchableOpacity
-          style={styles.closeBtn}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Close OTP verification"
+        {/* Slide-up Sheet */}
+        <Animated.View
+          style={[
+            styles.sheet,
+            { transform: [{ translateY: slideAnim }] },
+          ]}
         >
-          <MaterialCommunityIcons name="close" size={20} color="#999" />
-        </TouchableOpacity>
+          {/* Handle */}
+          <View style={styles.handle} />
 
-        {/* Header */}
-        <View style={styles.header}>
-          {/* OTP icon badge */}
-          <View style={styles.iconBadge}>
-            <MaterialCommunityIcons name="shield-key-outline" size={32} color={BRAND_RED} />
+          {/* Close button */}
+          <TouchableOpacity
+            style={styles.closeBtn}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close OTP verification"
+          >
+            <MaterialCommunityIcons name="close" size={20} color="#999" />
+          </TouchableOpacity>
+
+          {/* Header */}
+          <View style={styles.header}>
+            {/* OTP icon badge */}
+            <View style={styles.iconBadge}>
+              <MaterialCommunityIcons name="shield-key-outline" size={32} color={BRAND_RED} />
+            </View>
+
+            <Text style={styles.title}>OTP Verification</Text>
+            <Text style={styles.subtitle}>
+              We've sent a 6-digit code to
+            </Text>
+            <Text style={styles.maskedPhone}>
+              +91 {maskedPhone}
+            </Text>
           </View>
 
-          <Text style={styles.title}>OTP Verification</Text>
-          <Text style={styles.subtitle}>
-            We've sent a 6-digit code to
-          </Text>
-          <Text style={styles.maskedPhone}>
-            +91 {maskedPhone}
-          </Text>
-        </View>
+          {/* Gold divider */}
+          <View style={styles.goldDivider} />
 
-        {/* Gold divider */}
-        <View style={styles.goldDivider} />
+          {/* OTP Input */}
+          <View style={styles.otpWrapper}>
+            <OtpInputField
+              ref={otpRef}
+              length={6}
+              onChange={setOtp}
+              onComplete={setOtp}
+              error={error}
+              disabled={loading}
+            />
+          </View>
 
-        {/* OTP Input */}
-        <View style={styles.otpWrapper}>
-          <OtpInputField
-            ref={otpRef}
-            length={6}
-            onChange={setOtp}
-            onComplete={setOtp}
-            error={error}
-            disabled={loading}
-          />
-        </View>
-
-        {/* Timer / Resend row */}
-        <View style={styles.resendRow}>
-          {canResend ? (
-            <TouchableOpacity onPress={handleResend} accessibilityRole="button">
-              <Text style={styles.resendActive}>
-                <MaterialCommunityIcons name="refresh" size={13} color={BRAND_RED} />
-                {' '}Resend OTP
+          {/* Timer / Resend row */}
+          <View style={styles.resendRow}>
+            {canResend ? (
+              <TouchableOpacity onPress={handleResend} accessibilityRole="button">
+                <Text style={styles.resendActive}>
+                  <MaterialCommunityIcons name="refresh" size={13} color={BRAND_RED} />
+                  {' '}Resend OTP
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <Text style={styles.timerText}>
+                Resend OTP in{' '}
+                <Text style={styles.timerCount}>{timerText}</Text>
               </Text>
-            </TouchableOpacity>
-          ) : (
-            <Text style={styles.timerText}>
-              Resend OTP in{' '}
-              <Text style={styles.timerCount}>{timerText}</Text>
+            )}
+          </View>
+
+          {/* Verify Button */}
+          <AuthButton
+            label="Verify OTP"
+            onPress={handleVerify}
+            loading={loading}
+            disabled={otp.length < 6 || loading}
+            iconName="shield-check-outline"
+            style={styles.verifyBtn}
+          />
+
+          {/* Security note */}
+          <View style={styles.securityNote}>
+            <MaterialCommunityIcons name="lock-outline" size={12} color="#AAAAAA" />
+            <Text style={styles.securityText}>
+              Don't share this OTP with anyone. AGS will never ask for it.
             </Text>
-          )}
-        </View>
-
-        {/* Verify Button */}
-        <AuthButton
-          label="Verify OTP"
-          onPress={handleVerify}
-          loading={loading}
-          disabled={otp.length < 6 || loading}
-          iconName="shield-check-outline"
-          style={styles.verifyBtn}
-        />
-
-        {/* Security note */}
-        <View style={styles.securityNote}>
-          <MaterialCommunityIcons name="lock-outline" size={12} color="#AAAAAA" />
-          <Text style={styles.securityText}>
-            Don't share this OTP with anyone. AGS will never ask for it.
-          </Text>
-        </View>
-      </Animated.View>
+          </View>
+        </Animated.View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -265,8 +271,15 @@ export function OtpVerifyModal({
 
 const styles = StyleSheet.create({
   backdrop: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  },
+  keyboardAvoid: {
+    flex: 1,
   },
   sheet: {
     position: 'absolute',

@@ -3,18 +3,19 @@
  *
  * Route: /(auth)/personal-details
  *
- * Collects the user's full name, address, and email address.
- * All fields are grouped inside a card with a subtle border.
+ * Collects the user's basic profile details matching the profile edit screen:
+ * Full Name, Email Address, Address, City, State, Pincode, Date of Birth,
+ * and Anniversary Date (Optional).
  *
- * Components used:
- *   <StepProgressHeader /> — "STEP 1 OF 3" + title + subtitle
- *   <Input />              — each form field with icon
- *   <AuthButton />         — "Continue" gold CTA
+ * Adopts the premium gold branding layout (flat, centered logo, beige border inputs).
  */
 
 import React, { useState } from 'react';
 import {
   View,
+  Text,
+  TextInput,
+  Image,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
@@ -26,37 +27,191 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, Href } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-import { FontFamily, Spacing, Radius } from '@/constants';
-import { StepProgressHeader } from '@/components/ui/StepProgressHeader';
-import { Input } from '@/components/ui/Input';
+import { FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
+import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
 import { AuthButton } from '@/components/ui/AuthButton';
+import { Dropdown } from '@/components/ui/Dropdown';
+import { CalendarPicker } from '@/components/ui/CalendarPicker';
+import { INDIAN_STATES } from '../(app)/edit-profile';
+import { useAuthStore } from '@/stores/authStore';
 
 const GOLD = '#C89B3C';
+
+interface CustomInputProps {
+  label: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  placeholder: string;
+  leftIcon: string;
+  keyboardType?: 'default' | 'email-address' | 'number-pad';
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  autoCorrect?: boolean;
+  error?: string;
+  isFocused: boolean;
+  onFocus: () => void;
+  onBlur: () => void;
+  maxLength?: number;
+  editable?: boolean;
+  isDatePicker?: boolean;
+  onPress?: () => void;
+  required?: boolean;
+}
+
+function CustomInput({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  leftIcon,
+  keyboardType = 'default',
+  autoCapitalize = 'none',
+  autoCorrect = true,
+  error,
+  isFocused,
+  onFocus,
+  onBlur,
+  maxLength,
+  editable = true,
+  isDatePicker = false,
+  onPress,
+  required = false,
+}: CustomInputProps) {
+  const renderContainer = () => (
+    <View
+      style={[
+        styles.customInputContainer,
+        isFocused && styles.customInputFocused,
+        !!error && styles.customInputError,
+        !editable && { backgroundColor: '#F9FAFB', borderColor: '#EBEBEB' }
+      ]}
+      pointerEvents={isDatePicker ? 'none' : 'auto'}
+    >
+      <MaterialCommunityIcons
+        name={leftIcon as any}
+        size={20}
+        color="#9CA3AF"
+        style={styles.inputLeftIcon}
+      />
+      <TextInput
+        style={styles.customTextInput}
+        placeholder={placeholder}
+        placeholderTextColor="#C4C4C4"
+        value={value}
+        onChangeText={onChangeText}
+        keyboardType={keyboardType}
+        autoCapitalize={autoCapitalize}
+        autoCorrect={autoCorrect}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        maxLength={maxLength}
+        editable={editable}
+      />
+      {isDatePicker && (
+        <MaterialCommunityIcons
+          name="calendar"
+          size={20}
+          color="#9CA3AF"
+          style={{ marginLeft: 8 }}
+        />
+      )}
+    </View>
+  );
+
+  return (
+    <View style={styles.inputGroup}>
+      <Text style={styles.inputLabel}>
+        {label.toUpperCase()}
+        {required && <Text style={{ color: '#E53935' }}> *</Text>}
+      </Text>
+      {isDatePicker ? (
+        <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={{ width: '100%' }}>
+          {renderContainer()}
+        </TouchableOpacity>
+      ) : (
+        renderContainer()
+      )}
+      {!!error && <Text style={styles.errorText}>{error}</Text>}
+    </View>
+  );
+}
 
 export default function PersonalDetailsScreen() {
   const router = useRouter();
 
-  const [fullName, setFullName]   = useState('');
-  const [address, setAddress]     = useState('');
-  const [email, setEmail]         = useState('');
-  const [errors, setErrors]       = useState<Record<string, string>>({});
-  const [loading, setLoading]     = useState(false);
+  // State variables for basic details
+  const [fullName, setFullName]                 = useState('');
+  const [email, setEmail]                       = useState('');
+  const [address, setAddress]                   = useState('');
+  const [city, setCity]                         = useState('');
+  const [state, setState]                       = useState('');
+  const [pincode, setPincode]                   = useState('');
+  const [dob, setDob]                           = useState('');
+  const [anniversaryDate, setAnniversaryDate]   = useState('');
+
+  // Date Pickers visibility
+  const [isDobPickerVisible, setIsDobPickerVisible]                 = useState(false);
+  const [isAnniversaryPickerVisible, setIsAnniversaryPickerVisible] = useState(false);
+
+  // Focus states
+  const [isNameFocused, setIsNameFocused]               = useState(false);
+  const [isEmailFocused, setIsEmailFocused]             = useState(false);
+  const [isAddressFocused, setIsAddressFocused]         = useState(false);
+  const [isCityFocused, setIsCityFocused]               = useState(false);
+  const [isPincodeFocused, setIsPincodeFocused]         = useState(false);
+  const [isDobFocused, setIsDobFocused]                 = useState(false);
+  const [isAnniversaryFocused, setIsAnniversaryFocused] = useState(false);
+
+  const [errors, setErrors]   = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(false);
 
   const validate = () => {
     const e: Record<string, string> = {};
-    if (!fullName.trim())  e.fullName = 'Full name is required';
-    if (!address.trim())   e.address  = 'Address is required';
-    if (!email.trim())     e.email    = 'Email address is required';
-    else if (!/\S+@\S+\.\S+/.test(email)) e.email = 'Enter a valid email address';
+    if (!fullName.trim())         e.fullName = 'Full name is required';
+    if (!address.trim())          e.address  = 'Address is required';
+    if (!city.trim())             e.city     = 'City is required';
+    if (!state.trim())            e.state    = 'State selection is required';
+    
+    if (!pincode.trim()) {
+      e.pincode = 'Pincode is required';
+    } else if (pincode.length !== 6 || isNaN(Number(pincode))) {
+      e.pincode = 'Pincode must be exactly 6 digits';
+    }
+
+    if (!email.trim()) {
+      e.email = 'Email address is required';
+    } else if (!/\S+@\S+\.\S+/.test(email)) {
+      e.email = 'Enter a valid email address';
+    }
+
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
+  const isFormValid =
+    fullName.trim().length > 0 &&
+    email.trim().length > 0 &&
+    address.trim().length > 0 &&
+    city.trim().length > 0 &&
+    state.trim().length > 0 &&
+    pincode.trim().length > 0;
+
   const handleContinue = () => {
-    if (!validate()) return;
+    if (!validate()) {
+      return;
+    }
     setLoading(true);
     setTimeout(() => {
       setLoading(false);
+      useAuthStore.getState().updateUser({
+        name: fullName,
+        email: email,
+        address: address,
+        city: city,
+        state: state,
+        pincode: pincode,
+        dob: dob,
+        anniversaryDate: anniversaryDate || undefined,
+      });
       router.push('/(auth)/kyc-details' as Href);
     }, 800);
   };
@@ -72,64 +227,185 @@ export default function PersonalDetailsScreen() {
         activeOpacity={0.7}
         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       >
-        <MaterialCommunityIcons name="arrow-left" size={22} color="#444444" />
+        <MaterialCommunityIcons name="arrow-left" size={24} color="#C89B3C" />
       </TouchableOpacity>
 
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
       >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {/* ── Brand logo ── */}
+          <View style={styles.iconBox}>
+            <Image
+              source={require('../../assets/icon.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
+          </View>
+
           {/* ── Step header ── */}
-          <StepProgressHeader
-            step={1}
-            total={3}
-            title={'Tell us about\nyourself'}
+          <AuthFormHeader
+            badge="STEP 1 OF 3"
+            title="Tell us about yourself"
             subtitle="Your basic details for account creation."
+            align="center"
           />
 
-          {/* ── Form card ── */}
-          <View style={styles.card}>
-            <Input
-              label="FULL NAME"
-              placeholder="Enter full name"
+          {/* ── Form container ── */}
+          <View style={styles.form}>
+            <CustomInput
+              label="Full Name"
+              placeholder="Enter your name"
               value={fullName}
               onChangeText={(v) => { setFullName(v); setErrors((e) => ({ ...e, fullName: '' })); }}
               leftIcon="account-outline"
-              leftIconLibrary="MCI"
               autoCapitalize="words"
               error={errors.fullName}
-              containerStyle={styles.fieldLast}
+              isFocused={isNameFocused}
+              onFocus={() => setIsNameFocused(true)}
+              onBlur={() => setIsNameFocused(false)}
+              required
             />
 
-            <Input
-              label="ADDRESS"
-              placeholder="House no, street, city"
-              value={address}
-              onChangeText={(v) => { setAddress(v); setErrors((e) => ({ ...e, address: '' })); }}
-              leftIcon="map-marker-outline"
-              leftIconLibrary="MCI"
-              autoCapitalize="sentences"
-              error={errors.address}
-              containerStyle={styles.fieldLast}
-            />
-
-            <Input
-              label="EMAIL ADDRESS"
-              placeholder="you@email.com"
+            {/* Email Address */}
+            <CustomInput
+              label="Email Address"
+              placeholder="e.g. name@example.com"
               value={email}
               onChangeText={(v) => { setEmail(v); setErrors((e) => ({ ...e, email: '' })); }}
               leftIcon="email-outline"
-              leftIconLibrary="MCI"
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
               error={errors.email}
-              containerStyle={styles.fieldNoMargin}
+              isFocused={isEmailFocused}
+              onFocus={() => setIsEmailFocused(true)}
+              onBlur={() => setIsEmailFocused(false)}
+              required
+            />
+
+            {!email.includes('@') && email.trim().length > 0 && (
+              <View style={styles.suggestionRow}>
+                {['@gmail.com', '@yahoo.com', '@outlook.com', '@hotmail.com', '@icloud.com'].map((domain) => (
+                  <TouchableOpacity
+                    key={domain}
+                    style={[styles.suggestionChip, { backgroundColor: '#F3F4F6' }]}
+                    onPress={() => {
+                      setEmail((prev) => prev.trim() + domain);
+                      setErrors((e) => ({ ...e, email: '' }));
+                    }}
+                  >
+                    <Text style={[styles.suggestionChipText, { color: '#6B7280' }]}>
+                      {domain}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+
+            {/* Address */}
+            <CustomInput
+              label="Address"
+              placeholder="Door No, Street Name"
+              value={address}
+              onChangeText={(v) => { setAddress(v); setErrors((e) => ({ ...e, address: '' })); }}
+              leftIcon="map-marker-outline"
+              autoCapitalize="sentences"
+              error={errors.address}
+              isFocused={isAddressFocused}
+              onFocus={() => setIsAddressFocused(true)}
+              onBlur={() => setIsAddressFocused(false)}
+              required
+            />
+
+            {/* City */}
+            <CustomInput
+              label="City"
+              placeholder="e.g. Chennai"
+              value={city}
+              onChangeText={(v) => { setCity(v); setErrors((e) => ({ ...e, city: '' })); }}
+              leftIcon="office-building-outline"
+              autoCapitalize="words"
+              error={errors.city}
+              isFocused={isCityFocused}
+              onFocus={() => setIsCityFocused(true)}
+              onBlur={() => setIsCityFocused(false)}
+              required
+            />
+
+            {/* State */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>
+                STATE
+                <Text style={{ color: '#E53935' }}> *</Text>
+              </Text>
+              <Dropdown
+                value={state}
+                options={INDIAN_STATES}
+                onValueChange={(val) => {
+                  setState(val);
+                  setErrors((e) => ({ ...e, state: '' }));
+                }}
+                searchable
+                searchPlaceholder="Search State..."
+                leftIcon="map-legend"
+                triggerStyle={styles.customDropdownTrigger}
+              />
+              {!!errors.state && <Text style={styles.errorText}>{errors.state}</Text>}
+            </View>
+
+            {/* Pincode */}
+            <CustomInput
+              label="Pincode"
+              placeholder="6-digit Pincode"
+              value={pincode}
+              onChangeText={(v) => { setPincode(v.replace(/\D/g, '').slice(0, 6)); setErrors((e) => ({ ...e, pincode: '' })); }}
+              leftIcon="mailbox-outline"
+              keyboardType="number-pad"
+              maxLength={6}
+              error={errors.pincode}
+              isFocused={isPincodeFocused}
+              onFocus={() => setIsPincodeFocused(true)}
+              onBlur={() => setIsPincodeFocused(false)}
+              required
+            />
+
+            {/* Date of Birth */}
+            <CustomInput
+              label="Date of Birth (Optional)"
+              placeholder="YYYY-MM-DD"
+              value={dob}
+              onChangeText={() => {}}
+              leftIcon="calendar-month-outline"
+              error={errors.dob}
+              isFocused={isDobFocused}
+              onFocus={() => setIsDobFocused(true)}
+              onBlur={() => setIsDobFocused(false)}
+              editable={false}
+              isDatePicker={true}
+              onPress={() => setIsDobPickerVisible(true)}
+            />
+
+            {/* Anniversary Date */}
+            <CustomInput
+              label="Anniversary Date (Optional)"
+              placeholder="YYYY-MM-DD"
+              value={anniversaryDate}
+              onChangeText={() => {}}
+              leftIcon="calendar-heart"
+              error={errors.anniversaryDate}
+              isFocused={isAnniversaryFocused}
+              onFocus={() => setIsAnniversaryFocused(true)}
+              onBlur={() => setIsAnniversaryFocused(false)}
+              editable={false}
+              isDatePicker={true}
+              onPress={() => setIsAnniversaryPickerVisible(true)}
             />
           </View>
 
@@ -138,10 +414,33 @@ export default function PersonalDetailsScreen() {
             label="Continue"
             onPress={handleContinue}
             loading={loading}
+            disabled={!isFormValid}
             style={styles.continueBtn}
           />
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Date Pickers */}
+      <CalendarPicker
+        visible={isDobPickerVisible}
+        value={dob}
+        onClose={() => setIsDobPickerVisible(false)}
+        onChange={(val) => {
+          setDob(val);
+          setErrors((e) => ({ ...e, dob: '' }));
+        }}
+        title="Select Date of Birth"
+        disableFutureDates={true}
+      />
+
+      <CalendarPicker
+        visible={isAnniversaryPickerVisible}
+        value={anniversaryDate}
+        onClose={() => setIsAnniversaryPickerVisible(false)}
+        onChange={setAnniversaryDate}
+        title="Select Anniversary Date"
+        disableFutureDates={true}
+      />
     </SafeAreaView>
   );
 }
@@ -164,40 +463,119 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
 
+  // Brand logo
+  iconBox: {
+    width: 80,
+    height: 80,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#C89B3C',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+    alignSelf: 'center',
+  },
+  logoImage: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+  },
+
   // Scroll
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: Spacing[5],
-    paddingTop: Spacing[5],
-    paddingBottom: Spacing[10],
+    paddingHorizontal: Spacing[6],
+    paddingTop: Spacing[4],
+    paddingBottom: Spacing[12],
+    alignItems: 'center',
   },
 
-  // Card wrapping the form fields
-  card: {
-    borderWidth: 1,
-    borderColor: '#EBEBEB',
-    borderRadius: Radius.lg,
-    padding: Spacing[4],
-    backgroundColor: '#FFFFFF',
-    // Subtle shadow
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-    marginBottom: Spacing[6],
+  // Form container
+  form: {
+    flex: 1,
+    width: '100%',
+    marginTop: Spacing[4],
   },
 
-  // Field spacing inside card
-  fieldLast: {
+  // Field spacing inside form
+  inputGroup: {
     marginBottom: Spacing[4],
   },
-  fieldNoMargin: {
-    marginBottom: 0,
+  inputLabel: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.xs,
+    fontWeight: 'bold',
+    color: '#888888',
+    marginBottom: Spacing[2],
+    letterSpacing: 0.5,
+  },
+  customInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 56,
+    borderWidth: 1.5,
+    borderColor: '#E5D5C5',
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: Spacing[4],
+  },
+  customInputFocused: {
+    borderColor: GOLD,
+    borderWidth: 1.5,
+  },
+  customInputError: {
+    borderColor: '#E53935',
+    borderWidth: 1.5,
+  },
+  customTextInput: {
+    flex: 1,
+    height: '100%',
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.md,
+    color: '#1A1A1A',
+    letterSpacing: 0.5,
+  },
+  inputLeftIcon: {
+    marginRight: Spacing[3],
+  },
+  customDropdownTrigger: {
+    height: 56,
+    borderWidth: 1.5,
+    borderColor: '#E5D5C5',
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: Spacing[4],
+  },
+
+  errorText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+    color: '#E53935',
+    marginTop: Spacing[1],
+    paddingLeft: Spacing[1],
+  },
+
+  suggestionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing[2],
+    marginTop: Spacing[2],
+    marginBottom: Spacing[1],
+  },
+  suggestionChip: {
+    paddingVertical: 6,
+    paddingHorizontal: Spacing[3],
+    borderRadius: Radius.full,
+  },
+  suggestionChipText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
   },
 
   // Continue button
   continueBtn: {
-    borderRadius: Radius.lg,
+    marginTop: Spacing[4],
+    width: '100%',
   },
 });

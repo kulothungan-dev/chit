@@ -42,6 +42,7 @@ import {
   Spacing,
   Layout,
 } from '@/constants';
+import { showSuccess, showError } from '@/utils/toast';
 
 export default function PayScreen() {
   const router = useRouter();
@@ -64,8 +65,6 @@ export default function PayScreen() {
   const [customGoldRate, setCustomGoldRate] = useState<number>(7200);
   const [isConfirmVisible, setIsConfirmVisible] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [isFailure, setIsFailure] = useState(false);
   const [simulateFailure, setSimulateFailure] = useState(false);
 
   const { recordPaymentAttempt } = useSchemeStore();
@@ -99,6 +98,8 @@ export default function PayScreen() {
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
 
+  const formattedCustomAmount = `₹${customAmount.toLocaleString('en-IN')}`;
+
   const handleConfirmPay = useCallback(async () => {
     setIsConfirmVisible(false);
     setIsPaying(true);
@@ -113,22 +114,12 @@ export default function PayScreen() {
     
     setIsPaying(false);
     if (simulateFailure) {
-      setIsFailure(true);
+      showError(`Your payment of ${formattedCustomAmount} for ${schemeName} could not be processed.`, 'Payment Failed');
     } else {
-      setIsSuccess(true);
+      showSuccess(`Payment of ${formattedCustomAmount} was successful!`, 'Payment Successful');
+      router.back();
     }
-  }, [recordPaymentAttempt, schemeId, simulateFailure, customAmount, customGoldRate, liveGoldRate, idempotencyKey]);
-
-  const handleSuccessDone = useCallback(() => {
-    setIsSuccess(false);
-    router.back();
-  }, [router]);
-
-  const handleFailureDone = useCallback(() => {
-    setIsFailure(false);
-  }, []);
-
-  const formattedCustomAmount = `₹${customAmount.toLocaleString('en-IN')}`;
+  }, [recordPaymentAttempt, schemeId, simulateFailure, customAmount, customGoldRate, liveGoldRate, idempotencyKey, formattedCustomAmount, schemeName, router]);
 
   return (
     <SafeAreaView
@@ -191,29 +182,6 @@ export default function PayScreen() {
         onCancel={() => setIsConfirmVisible(false)}
       />
 
-      {/* ── Payment Success Modal ───────────────────────────────────────────── */}
-      <ConfirmationModal
-        visible={isSuccess}
-        title="Payment Successful!"
-        message={`Your payment of ${formattedCustomAmount} for ${schemeName} has been processed successfully. Your next due date is now ${formatFriendlyDate(rule.nextDueDate)}.`}
-        confirmLabel="Done"
-        confirmVariant="success"
-        iconName="check-circle-outline"
-        onConfirm={handleSuccessDone}
-        onCancel={handleSuccessDone}
-      />
-
-      {/* ── Payment Failure Modal ───────────────────────────────────────────── */}
-      <ConfirmationModal
-        visible={isFailure}
-        title="Payment Failed"
-        message={`Your payment of ${formattedCustomAmount} for ${schemeName} could not be processed. Please check your account or try again.`}
-        confirmLabel="Try Again"
-        confirmVariant="destructive"
-        iconName="alert-circle-outline"
-        onConfirm={handleFailureDone}
-        onCancel={handleFailureDone}
-      />
     </SafeAreaView>
   );
 }

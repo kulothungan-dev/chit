@@ -22,6 +22,8 @@ import {
 } from '@expo-google-fonts/playfair-display';
 import { useAuthStore } from '@/stores/authStore';
 import SplashScreenView from '@/components/SplashScreenView';
+import Toast from 'react-native-toast-message';
+import { toastConfig } from '@/utils/toast';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -114,6 +116,7 @@ export default function RootLayout() {
         {showSplash && (
           <SplashScreenView onFinish={() => setShowSplash(false)} />
         )}
+        <Toast config={toastConfig} />
       </QueryClientProvider>
     </SafeAreaProvider>
   );

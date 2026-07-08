@@ -8,7 +8,7 @@
  *
  * Components used:
  *   <AuthFormHeader />  — badge + title + subtitle
- *   <PhoneInputField /> — flag+91 input with gold focus border
+ *   Custom Mobile input — flag+91 input with gold focus border
  *   <AuthButton />      — gold CTA button
  */
 
@@ -23,26 +23,39 @@ import {
   Platform,
   ScrollView,
   StatusBar,
+  Image,
+  Modal,
+  FlatList,
+  TouchableWithoutFeedback,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, Href } from 'expo-router';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-import { FontFamily, FontSize, Spacing } from '@/constants';
+import { FontFamily, FontSize, Spacing, Radius } from '@/constants';
+import { useUIStore } from '@/stores/uiStore';
+import { useTranslation } from '@/utils/i18n';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
-import { PhoneInputField } from '@/components/ui/PhoneInputField';
 import { AuthButton } from '@/components/ui/AuthButton';
 import { OtpVerifyModal } from '@/components/ui/OtpVerifyModal';
 
+import { useAuthStore } from '@/stores/authStore';
+
 const GOLD      = '#C89B3C';
-const GOLD_MUTE = 'rgba(200,155,60,0.55)'; // disabled button tint
+const GOLD_MUTE = '#E2C396'; // soft beige/gold matching mockup inactive state
 
 export default function SignupScreen() {
   const router = useRouter();
   const phoneRef = useRef<TextInput>(null);
 
+  const { t, language } = useTranslation();
+  const setLanguage = useUIStore((state) => state.setLanguage);
+  const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
+
   const [phone, setPhone]     = useState('');
   const [error, setError]     = useState('');
   const [loading, setLoading] = useState(false);
+  const [isPhoneFocused, setIsPhoneFocused] = useState(false);
 
   // OTP Modal states
   const [isOtpVisible, setIsOtpVisible] = useState(false);
@@ -54,7 +67,7 @@ export default function SignupScreen() {
 
   const handleSendOtp = async () => {
     if (!isValid) {
-      setError('Enter a valid 10-digit number to continue');
+      setError(t('enterValid10Digit'));
       return;
     }
     setError('');
@@ -77,6 +90,7 @@ export default function SignupScreen() {
       } else {
         setOtpLoading(false);
         setIsOtpVisible(false);
+        useAuthStore.getState().updateUser({ phone });
         router.push('/(auth)/personal-details' as Href);
       }
     }, 1200);
@@ -97,6 +111,15 @@ export default function SignupScreen() {
     <SafeAreaView style={styles.root}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
+      {/* Settings / Language Button */}
+      <TouchableOpacity
+        style={styles.settingsBtn}
+        onPress={() => setIsLanguageModalVisible(true)}
+        activeOpacity={0.7}
+      >
+        <MaterialCommunityIcons name="cog-outline" size={22} color="#9CA3AF" />
+      </TouchableOpacity>
+
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -107,49 +130,81 @@ export default function SignupScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {/* ── Brand logo ── */}
+          <View style={styles.iconBox}>
+            <Image
+              source={require('../../assets/icon.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
+          </View>
+
           {/* ── Header ── */}
           <AuthFormHeader
-            badge="GET STARTED"
-            title={"Create your\nAGS account"}
-            subtitle="Enter your mobile number to receive a verification code."
+            badge={t('getStarted')}
+            title={t('createYourAccount')}
+            subtitle={t('enterMobileOtpDesc')}
+            align="center"
           />
 
           {/* ── Phone input ── */}
-          <PhoneInputField
-            label="MOBILE NUMBER"
-            placeholder="98765 43210"
-            value={phone}
-            onChangeText={handleChange}
-            ref={phoneRef}
-            error={error}
-          />
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>{t('mobileNumber').toUpperCase()}</Text>
+            <View style={[styles.customInputContainer, isPhoneFocused && styles.customInputFocused, !!error && styles.customInputError]}>
+              <View style={styles.phonePrefixContainer}>
+                <MaterialCommunityIcons
+                  name="cellphone"
+                  size={20}
+                  color="#9CA3AF"
+                  style={styles.phoneIcon}
+                />
+                <View style={styles.dividerLine} />
+                <Text style={styles.prefixCode}>+91</Text>
+              </View>
+              <TextInput
+                ref={phoneRef}
+                style={styles.customTextInput}
+                placeholder={t('phonePlaceholder')}
+                placeholderTextColor="#C4C4C4"
+                keyboardType="number-pad"
+                maxLength={10}
+                value={phone}
+                onChangeText={handleChange}
+                onFocus={() => setIsPhoneFocused(true)}
+                onBlur={() => setIsPhoneFocused(false)}
+                autoCorrect={false}
+                autoComplete="tel"
+              />
+            </View>
+            {!!error && <Text style={styles.errorText}>{error}</Text>}
+          </View>
 
           {/* ── Helper text (always visible when no error) ── */}
           {!error && (
             <Text style={styles.helperText}>
-              Enter a valid 10-digit number to continue
+              {t('enterValid10Digit')}
             </Text>
           )}
 
           {/* ── Send OTP button ── */}
           <AuthButton
-            label="Send OTP"
+            label={t('sendOtp')}
             onPress={handleSendOtp}
             loading={loading}
             disabled={false}
             backgroundColor={isValid ? GOLD : GOLD_MUTE}
-            shadowColor={isValid ? '#9B7520' : 'transparent'}
+            shadowColor="transparent"
             style={styles.btn}
           />
 
           {/* ── Login link ── */}
           <View style={styles.loginRow}>
-            <Text style={styles.loginText}>Already have an account? </Text>
+            <Text style={styles.loginText}>{t('alreadyHaveAccount')} </Text>
             <TouchableOpacity
               onPress={() => router.replace('/(auth)/login')}
               activeOpacity={0.7}
             >
-              <Text style={styles.loginLink}>Login</Text>
+              <Text style={styles.loginLink}>{t('signIn')}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -165,6 +220,77 @@ export default function SignupScreen() {
         error={otpError}
         resetKey={otpResetKey}
       />
+
+      {/* ── Language Selection Modal ── */}
+      <Modal
+        visible={isLanguageModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setIsLanguageModalVisible(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setIsLanguageModalVisible(false)}>
+          <View style={styles.backdrop}>
+            <TouchableWithoutFeedback>
+              <View style={styles.sheetContent}>
+                {/* Header */}
+                <View style={styles.sheetHeader}>
+                  <Text style={styles.sheetTitle}>{t('selectLanguage')}</Text>
+                  <TouchableOpacity
+                    onPress={() => setIsLanguageModalVisible(false)}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <MaterialCommunityIcons name="close" size={22} color="#666666" />
+                  </TouchableOpacity>
+                </View>
+
+                {/* Options List */}
+                <FlatList
+                  data={[
+                    { label: 'English', value: 'English' },
+                    { label: 'Tamil (தமிழ்)', value: 'Tamil' },
+                    { label: 'Malayalam (മലയാളം)', value: 'Malayalam' },
+                    { label: 'Hindi (हिन्दी)', value: 'Hindi' },
+                    { label: 'Telugu (తెలుగు)', value: 'Telugu' },
+                  ]}
+                  keyExtractor={(item) => item.value}
+                  renderItem={({ item }) => {
+                    const isSelected = item.value === language;
+                    return (
+                      <TouchableOpacity
+                        onPress={() => {
+                          setLanguage(item.value);
+                          setIsLanguageModalVisible(false);
+                        }}
+                        style={[
+                          styles.optionItem,
+                          isSelected && styles.selectedOptionItem,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.optionText,
+                            isSelected && styles.selectedOptionText,
+                          ]}
+                        >
+                          {item.label}
+                        </Text>
+                        {isSelected && (
+                          <MaterialCommunityIcons
+                            name="check"
+                            size={20}
+                            color={GOLD}
+                          />
+                        )}
+                      </TouchableOpacity>
+                    );
+                  }}
+                  contentContainerStyle={styles.listContent}
+                />
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -181,8 +307,114 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: Spacing[6],
-    paddingTop: Spacing[10],
+    paddingTop: Spacing[8],
     paddingBottom: Spacing[8],
+  },
+
+  // Settings Button
+  settingsBtn: {
+    position: 'absolute',
+    top: Spacing[8] + 20, // Align vertically with center of the brand logo
+    right: Spacing[6],
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+
+  // Brand logo — white container with gold border
+  iconBox: {
+    width: 80,
+    height: 80,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: GOLD,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing[6],
+    shadowColor: '#9B7520',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
+    alignSelf: 'center',
+  },
+  logoImage: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+  },
+
+  // Custom Input Styles matching mockup
+  inputGroup: {
+    width: '100%',
+    marginBottom: Spacing[4],
+  },
+  inputLabel: {
+    fontFamily: FontFamily.semiBold,
+    fontSize: FontSize.xs - 1, // 11px
+    fontWeight: '600',
+    color: '#8E9AA6',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    marginBottom: Spacing[1.5],
+  },
+  customInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 56,
+    borderWidth: 1,
+    borderColor: '#E5D5C5', // warm beige border matching mockup
+    borderRadius: 14, // rounded corners matching mockup
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: Spacing[4],
+  },
+  customInputFocused: {
+    borderColor: GOLD,
+    borderWidth: 1.5,
+  },
+  customInputError: {
+    borderColor: '#E53935',
+    borderWidth: 1.5,
+  },
+  phonePrefixContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  phoneIcon: {
+    marginRight: Spacing[2],
+  },
+  dividerLine: {
+    width: 1,
+    height: 20,
+    backgroundColor: '#E5D5C5',
+    marginRight: Spacing[3],
+  },
+  prefixCode: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    fontWeight: 'bold',
+    color: '#1A1A1A',
+    marginRight: Spacing[3],
+  },
+  customTextInput: {
+    flex: 1,
+    height: '100%',
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.md,
+    color: '#1A1A1A',
+    letterSpacing: 1.2,
+  },
+  errorText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+    color: '#E53935',
+    marginTop: Spacing[1],
+    paddingLeft: Spacing[1],
   },
 
   // Helper text
@@ -215,6 +447,61 @@ const styles = StyleSheet.create({
   loginLink: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.sm,
+    color: GOLD,
+  },
+
+  // Modal / Language Sheet Styles
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  sheetContent: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    paddingTop: Spacing[4],
+    paddingBottom: Spacing[6],
+    maxHeight: '50%',
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: Spacing[5],
+    paddingBottom: Spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+  sheetTitle: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.lg,
+    fontWeight: 'bold',
+    color: '#1F2937',
+  },
+  listContent: {
+    paddingVertical: Spacing[2],
+  },
+  optionItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: Spacing[4],
+    paddingHorizontal: Spacing[5],
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+  },
+  selectedOptionItem: {
+    backgroundColor: 'rgba(0, 0, 0, 0.02)',
+  },
+  optionText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.md,
+    color: '#4B5563',
+  },
+  selectedOptionText: {
+    fontFamily: FontFamily.bold,
+    fontWeight: 'bold',
     color: GOLD,
   },
 });

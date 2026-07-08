@@ -44,7 +44,15 @@
           "supportsOpeningDocumentsInPlace": true
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to save receipts to your device.",
+          "savePhotosPermission": "Allow $(PRODUCT_NAME) to save receipts to your device.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ]
     ]
   }
 }

@@ -10,456 +10,265 @@ import {
   View,
   Text,
   StyleSheet,
-  TextInput,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-  TouchableOpacity,
+  StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { AppHeader, PrimaryButton, Card, ConfirmationModal } from '@/components/ui';
-import { useTheme } from '@/hooks/useTheme';
-import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 
-const BlinkingCursor = () => {
-  const { colors } = useTheme();
-  const [visible, setVisible] = useState(true);
+import { FontFamily, FontSize, Spacing, Radius } from '@/constants';
+import { AppHeader } from '@/components/ui';
+import { MpinDots } from '@/components/ui/MpinDots';
+import { NumPad } from '@/components/ui/NumPad';
+import { AuthButton } from '@/components/ui/AuthButton';
+import { showSuccess } from '@/utils/toast';
+import { getSecureItem, saveSecureItem } from '@/utils/storage';
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setVisible((v) => !v);
-    }, 500);
-    return () => clearInterval(interval);
-  }, []);
+const GOLD = '#C89B3C';
+const MPIN_LEN = 4;
 
-  return (
-    <View
-      style={{
-        width: 2,
-        height: 18,
-        backgroundColor: visible ? colors.brand.primary : 'transparent',
-        marginLeft: 2,
-      }}
-    />
-  );
-};
+type Phase = 'current' | 'new' | 'confirm';
 
 export default function ChangePinScreen() {
   const router = useRouter();
-  const { colors, isDark } = useTheme();
 
+  const [phase, setPhase] = useState<Phase>('current');
   const [currentMpin, setCurrentMpin] = useState('');
   const [newMpin, setNewMpin] = useState('');
   const [confirmMpin, setConfirmMpin] = useState('');
-  
-  const [isCurrentSecure, setIsCurrentSecure] = useState(true);
-  const [isNewSecure, setIsNewSecure] = useState(true);
-  const [isConfirmSecure, setIsConfirmSecure] = useState(true);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [storedMpin, setStoredMpin] = useState<string | null>(null);
 
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
+  useEffect(() => {
+    const loadMpin = async () => {
+      const pin = await getSecureItem('user_mpin');
+      setStoredMpin(pin);
+    };
+    loadMpin();
+  }, []);
 
-  const [isCurrentFocused, setIsCurrentFocused] = useState(false);
-  const [isNewFocused, setIsNewFocused] = useState(false);
-  const [isConfirmFocused, setIsConfirmFocused] = useState(false);
+  // Current digit string based on phase
+  const current =
+    phase === 'current' ? currentMpin :
+    phase === 'new' ? newMpin : confirmMpin;
 
-  const validateForm = (): boolean => {
-    const newErrors: Record<string, string> = {};
-
-    if (!currentMpin) {
-      newErrors.currentMpin = 'Current MPIN is required';
-    } else if (currentMpin.length !== 4) {
-      newErrors.currentMpin = 'MPIN must be exactly 4 digits';
-    }
-
-    if (!newMpin) {
-      newErrors.newMpin = 'New MPIN is required';
-    } else if (newMpin.length !== 4) {
-      newErrors.newMpin = 'MPIN must be exactly 4 digits';
-    }
-
-    if (!confirmMpin) {
-      newErrors.confirmMpin = 'Confirm New MPIN is required';
-    } else if (newMpin !== confirmMpin) {
-      newErrors.confirmMpin = 'New MPINs do not match';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const setCurrent = (val: string) => {
+    if (phase === 'current') setCurrentMpin(val);
+    else if (phase === 'new') setNewMpin(val);
+    else setConfirmMpin(val);
   };
 
-  const handleUpdateMpin = () => {
-    if (!validateForm()) return;
+  const handleDigit = (digit: string) => {
+    if (current.length >= MPIN_LEN) return;
+    setError('');
+    const next = current + digit;
+    setCurrent(next);
 
-    setIsLoading(true);
-
-    // Simulate API update request
-    setTimeout(() => {
-      setIsLoading(false);
-      setIsSuccessModalVisible(true);
-    }, 1200);
+    if (next.length === MPIN_LEN) {
+      if (phase === 'current') {
+        const targetPin = storedMpin || '1234'; // Default fallback
+        if (next !== targetPin) {
+          setError('Incorrect current MPIN. Please try again.');
+          setCurrentMpin('');
+        } else {
+          // Transition to enter new mpin after short delay
+          setTimeout(() => setPhase('new'), 300);
+        }
+      } else if (phase === 'new') {
+        // Transition to confirm new mpin after short delay
+        setTimeout(() => setPhase('confirm'), 300);
+      }
+    }
   };
 
-  const styles = getStyles(colors, isDark);
+  const handleBackspace = () => {
+    setError('');
+    if (current.length === 0) {
+      if (phase === 'confirm') {
+        setPhase('new');
+      } else if (phase === 'new') {
+        setPhase('current');
+      }
+      return;
+    }
+    setCurrent(current.slice(0, -1));
+  };
+
+  const handleUpdate = () => {
+    if (currentMpin.length < MPIN_LEN) {
+      setError('Please enter your 4-digit current MPIN.');
+      setPhase('current');
+      return;
+    }
+    if (newMpin.length < MPIN_LEN) {
+      setError('Please enter your 4-digit new MPIN.');
+      setPhase('new');
+      return;
+    }
+    if (confirmMpin.length < MPIN_LEN) {
+      setError('Please confirm your new 4-digit MPIN.');
+      return;
+    }
+    if (newMpin !== confirmMpin) {
+      setError('New MPINs do not match. Please try again.');
+      setConfirmMpin('');
+      setPhase('confirm');
+      return;
+    }
+
+    setLoading(true);
+    setTimeout(async () => {
+      try {
+        await saveSecureItem('user_mpin', confirmMpin);
+      } catch (err) {
+        console.error('Failed to save updated MPIN:', err);
+      }
+      setLoading(false);
+      showSuccess('Security MPIN updated successfully!', 'Success');
+      router.back();
+    }, 1000);
+  };
+
+  const allFilled = phase === 'confirm' && confirmMpin.length === MPIN_LEN;
+
+  // Header Title & Subtitle based on active phase
+  const getHeaderInfo = () => {
+    switch (phase) {
+      case 'current':
+        return {
+          title: 'Enter current\nMPIN',
+          subtitle: 'Enter your current 4-digit Security MPIN.',
+        };
+      case 'new':
+        return {
+          title: 'Enter new\nMPIN',
+          subtitle: 'Enter a new 4-digit MPIN for future logins.',
+        };
+      case 'confirm':
+        return {
+          title: 'Confirm new\nMPIN',
+          subtitle: 'Re-enter the new 4-digit MPIN to confirm.',
+        };
+    }
+  };
+
+  const headerInfo = getHeaderInfo();
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
+    <SafeAreaView style={styles.root} edges={['left', 'right']}>
       <AppHeader
         title="Change Security MPIN"
         variant="brand"
         showBack
         onBackPress={() => router.back()}
       />
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
-      >
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <Card variant="default" style={styles.card}>
-            <Text style={styles.sectionHeading}>Update MPIN</Text>
-            <Text style={styles.sectionSubheading}>
-              Your Security MPIN is used to log in and authorize transactions.
-            </Text>
+      <View style={styles.inner}>
+        {/* ── Lock icon ── */}
+        <View style={styles.iconBox}>
+          <MaterialCommunityIcons name="lock-outline" size={36} color={GOLD} />
+        </View>
 
-            {/* Current MPIN */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>
-                Current MPIN<Text style={{ color: colors.text.negative }}> *</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View
-                  style={[
-                    styles.textInputContainer,
-                    {
-                      backgroundColor: colors.background.elevated,
-                      borderColor: errors.currentMpin 
-                        ? colors.text.negative 
-                        : (isCurrentFocused ? colors.brand.primary : colors.border.default),
-                    },
-                  ]}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    {isCurrentFocused && !currentMpin && <BlinkingCursor />}
-                    {currentMpin ? (
-                      <Text
-                        style={[
-                          styles.visualText,
-                          {
-                            color: colors.text.primary,
-                            fontFamily: isCurrentSecure ? (Platform.OS === 'android' ? 'monospace' : 'Courier') : FontFamily.medium,
-                            fontWeight: isCurrentSecure ? 'bold' : 'normal',
-                          },
-                        ]}
-                      >
-                        {isCurrentSecure ? '\u2022'.repeat(currentMpin.length) : currentMpin}
-                      </Text>
-                    ) : (
-                      <Text style={[styles.placeholderText, { color: colors.text.muted }]}>
-                        Enter current 4-digit MPIN
-                      </Text>
-                    )}
-                    {isCurrentFocused && currentMpin.length > 0 && <BlinkingCursor />}
-                  </View>
-                  <TextInput
-                    style={styles.hiddenTextInput}
-                    value={currentMpin}
-                    onChangeText={(txt) => setCurrentMpin(txt.replace(/[^0-9]/g, ''))}
-                    keyboardType="number-pad"
-                    maxLength={4}
-                    secureTextEntry={false}
-                    onFocus={() => setIsCurrentFocused(true)}
-                    onBlur={() => setIsCurrentFocused(false)}
-                  />
-                </View>
-                <TouchableOpacity
-                  style={styles.eyeButton}
-                  onPress={() => setIsCurrentSecure(!isCurrentSecure)}
-                  accessibilityRole="button"
-                  accessibilityLabel={isCurrentSecure ? "Show current MPIN" : "Hide current MPIN"}
-                >
-                  <MaterialCommunityIcons
-                    name={isCurrentSecure ? 'eye-off' : 'eye'}
-                    size={20}
-                    color={colors.text.secondary}
-                  />
-                </TouchableOpacity>
-              </View>
-              {errors.currentMpin && (
-                <Text style={styles.inputError}>{errors.currentMpin}</Text>
-              )}
-            </View>
+        {/* ── Title ── */}
+        <Text style={styles.title}>{headerInfo.title}</Text>
 
-            {/* New MPIN */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>
-                New MPIN<Text style={{ color: colors.text.negative }}> *</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View
-                  style={[
-                    styles.textInputContainer,
-                    {
-                      backgroundColor: colors.background.elevated,
-                      borderColor: errors.newMpin 
-                        ? colors.text.negative 
-                        : (isNewFocused ? colors.brand.primary : colors.border.default),
-                    },
-                  ]}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    {isNewFocused && !newMpin && <BlinkingCursor />}
-                    {newMpin ? (
-                      <Text
-                        style={[
-                          styles.visualText,
-                          {
-                            color: colors.text.primary,
-                            fontFamily: isNewSecure ? (Platform.OS === 'android' ? 'monospace' : 'Courier') : FontFamily.medium,
-                            fontWeight: isNewSecure ? 'bold' : 'normal',
-                          },
-                        ]}
-                      >
-                        {isNewSecure ? '\u2022'.repeat(newMpin.length) : newMpin}
-                      </Text>
-                    ) : (
-                      <Text style={[styles.placeholderText, { color: colors.text.muted }]}>
-                        Enter new 4-digit MPIN
-                      </Text>
-                    )}
-                    {isNewFocused && newMpin.length > 0 && <BlinkingCursor />}
-                  </View>
-                  <TextInput
-                    style={styles.hiddenTextInput}
-                    value={newMpin}
-                    onChangeText={(txt) => setNewMpin(txt.replace(/[^0-9]/g, ''))}
-                    keyboardType="number-pad"
-                    maxLength={4}
-                    secureTextEntry={false}
-                    onFocus={() => setIsNewFocused(true)}
-                    onBlur={() => setIsNewFocused(false)}
-                  />
-                </View>
-                <TouchableOpacity
-                  style={styles.eyeButton}
-                  onPress={() => setIsNewSecure(!isNewSecure)}
-                  accessibilityRole="button"
-                  accessibilityLabel={isNewSecure ? "Show new MPIN" : "Hide new MPIN"}
-                >
-                  <MaterialCommunityIcons
-                    name={isNewSecure ? 'eye-off' : 'eye'}
-                    size={20}
-                    color={colors.text.secondary}
-                  />
-                </TouchableOpacity>
-              </View>
-              {errors.newMpin && (
-                <Text style={styles.inputError}>{errors.newMpin}</Text>
-              )}
-            </View>
+        {/* ── Subtitle ── */}
+        <Text style={styles.subtitle}>{headerInfo.subtitle}</Text>
 
-            {/* Confirm New MPIN */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>
-                Confirm New MPIN<Text style={{ color: colors.text.negative }}> *</Text>
-              </Text>
-              <View style={styles.inputWrapper}>
-                <View
-                  style={[
-                    styles.textInputContainer,
-                    {
-                      backgroundColor: colors.background.elevated,
-                      borderColor: errors.confirmMpin 
-                        ? colors.text.negative 
-                        : (isConfirmFocused ? colors.brand.primary : colors.border.default),
-                    },
-                  ]}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    {isConfirmFocused && !confirmMpin && <BlinkingCursor />}
-                    {confirmMpin ? (
-                      <Text
-                        style={[
-                          styles.visualText,
-                          {
-                            color: colors.text.primary,
-                            fontFamily: isConfirmSecure ? (Platform.OS === 'android' ? 'monospace' : 'Courier') : FontFamily.medium,
-                            fontWeight: isConfirmSecure ? 'bold' : 'normal',
-                          },
-                        ]}
-                      >
-                        {isConfirmSecure ? '\u2022'.repeat(confirmMpin.length) : confirmMpin}
-                      </Text>
-                    ) : (
-                      <Text style={[styles.placeholderText, { color: colors.text.muted }]}>
-                        Re-enter new 4-digit MPIN
-                      </Text>
-                    )}
-                    {isConfirmFocused && confirmMpin.length > 0 && <BlinkingCursor />}
-                  </View>
-                  <TextInput
-                    style={styles.hiddenTextInput}
-                    value={confirmMpin}
-                    onChangeText={(txt) => setConfirmMpin(txt.replace(/[^0-9]/g, ''))}
-                    keyboardType="number-pad"
-                    maxLength={4}
-                    secureTextEntry={false}
-                    onFocus={() => setIsConfirmFocused(true)}
-                    onBlur={() => setIsConfirmFocused(false)}
-                  />
-                </View>
-                <TouchableOpacity
-                  style={styles.eyeButton}
-                  onPress={() => setIsConfirmSecure(!isConfirmSecure)}
-                  accessibilityRole="button"
-                  accessibilityLabel={isConfirmSecure ? "Show confirm MPIN" : "Hide confirm MPIN"}
-                >
-                  <MaterialCommunityIcons
-                    name={isConfirmSecure ? 'eye-off' : 'eye'}
-                    size={20}
-                    color={colors.text.secondary}
-                  />
-                </TouchableOpacity>
-              </View>
-              {errors.confirmMpin && (
-                <Text style={styles.inputError}>{errors.confirmMpin}</Text>
-              )}
-            </View>
-          </Card>
-        </ScrollView>
+        {/* ── MPIN dots ── */}
+        <MpinDots
+          length={MPIN_LEN}
+          filled={current.length}
+          hasError={!!error}
+        />
 
-        {/* Footer Actions */}
-        <View style={styles.footer}>
-          <PrimaryButton
-            label="Update MPIN"
-            onPress={handleUpdateMpin}
-            loading={isLoading}
-            variant="primary"
+        {/* ── Error ── */}
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+        {/* ── Numpad ── */}
+        <View style={styles.padWrapper}>
+          <NumPad
+            onPress={handleDigit}
+            onBackspace={handleBackspace}
           />
         </View>
-      </KeyboardAvoidingView>
 
-      <ConfirmationModal
-        visible={isSuccessModalVisible}
-        title="Success"
-        message="Security MPIN updated successfully!"
-        confirmLabel="OK"
-        confirmVariant="success"
-        iconName="check-circle-outline"
-        onConfirm={() => {
-          setIsSuccessModalVisible(false);
-          router.back();
-        }}
-      />
+        {/* ── CTA button ── */}
+        <View style={styles.btnWrapper}>
+          <AuthButton
+            label="Update MPIN"
+            onPress={handleUpdate}
+            loading={loading}
+            disabled={!allFilled}
+            backgroundColor={allFilled ? GOLD : 'rgba(200,155,60,0.45)'}
+            shadowColor={GOLD}
+          />
+        </View>
+      </View>
     </SafeAreaView>
   );
 }
 
-const getStyles = (colors: any, isDark: boolean) =>
-  StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: colors.background.app,
-    },
-    keyboardView: {
-      flex: 1,
-    },
-    scroll: {
-      flex: 1,
-    },
-    scrollContent: {
-      padding: Spacing[4],
-      paddingBottom: Spacing[8],
-    },
-    card: {
-      borderColor: colors.border.muted,
-      borderWidth: 1,
-      borderRadius: Radius.lg,
-      padding: Spacing[5],
-      backgroundColor: colors.background.card,
-    },
-    sectionHeading: {
-      fontFamily: FontFamily.bold,
-      fontSize: FontSize.lg,
-      fontWeight: FontWeight.bold,
-      color: colors.text.primary,
-      marginBottom: Spacing[1],
-    },
-    sectionSubheading: {
-      fontFamily: FontFamily.regular,
-      fontSize: FontSize.sm,
-      color: colors.text.secondary,
-      marginBottom: Spacing[5],
-      lineHeight: 18,
-    },
-    inputGroup: {
-      marginBottom: Spacing[4],
-    },
-    inputLabel: {
-      fontFamily: FontFamily.semiBold,
-      fontSize: FontSize.sm,
-      fontWeight: FontWeight.semiBold,
-      color: colors.text.secondary,
-      marginBottom: Spacing[2],
-    },
-    inputWrapper: {
-      position: 'relative',
-      justifyContent: 'center',
-    },
-    textInputContainer: {
-      height: 48,
-      borderWidth: 1,
-      borderRadius: Radius.md,
-      paddingLeft: Spacing[4],
-      paddingRight: Spacing[12],
-      justifyContent: 'center',
-    },
-    visualText: {
-      fontSize: FontSize.md,
-      letterSpacing: 12,
-    },
-    placeholderText: {
-      fontSize: FontSize.md,
-      letterSpacing: 0,
-    },
-    hiddenTextInput: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      opacity: 0,
-      paddingLeft: Spacing[4],
-      paddingRight: Spacing[12],
-      fontSize: FontSize.md,
-    },
-    eyeButton: {
-      position: 'absolute',
-      right: Spacing[3],
-      height: 48,
-      justifyContent: 'center',
-      paddingHorizontal: Spacing[2],
-    },
-    inputError: {
-      fontFamily: FontFamily.medium,
-      fontSize: FontSize.xs,
-      color: colors.text.negative,
-      marginTop: Spacing[1.5],
-      paddingLeft: Spacing[1],
-    },
-    footer: {
-      padding: Spacing[4],
-      borderTopWidth: 1,
-      borderTopColor: colors.border.default,
-      backgroundColor: colors.background.card,
-    },
-  });
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  inner: {
+    flex: 1,
+    alignItems: 'center',
+    paddingTop: Spacing[10],
+    paddingBottom: Spacing[6],
+  },
+  iconBox: {
+    width: 72,
+    height: 72,
+    borderRadius: 20,
+    backgroundColor: '#FBF3E0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing[5],
+    shadowColor: GOLD,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  title: {
+    fontFamily: FontFamily.bold,
+    fontSize: 26,
+    color: '#1A1A1A',
+    textAlign: 'center',
+    lineHeight: 34,
+    marginBottom: Spacing[2],
+  },
+  subtitle: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.sm,
+    color: '#888888',
+    textAlign: 'center',
+    paddingHorizontal: Spacing[8],
+    marginBottom: Spacing[5],
+  },
+  errorText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+    color: '#E53935',
+    textAlign: 'center',
+    marginTop: Spacing[2],
+    paddingHorizontal: Spacing[6],
+  },
+  padWrapper: {
+    width: '100%',
+    marginTop: Spacing[6],
+    flex: 1,
+    justifyContent: 'center',
+  },
+  btnWrapper: {
+    width: '100%',
+    paddingHorizontal: Spacing[6],
+    marginTop: Spacing[4],
+  },
+});
