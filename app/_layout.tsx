@@ -42,9 +42,12 @@ function AuthProtectedRoot() {
   const router = useRouter();
 
   useEffect(() => {
-    const inAuthGroup = segments[0] === '(auth)';
+    const inAuthGroup    = segments[0] === '(auth)';
     const isPublicStatic = segments[0] === 'static';
-    const isOnboarding = segments[0] === 'onboarding';
+    const isOnboarding   = segments[0] === 'onboarding';
+    // Screens inside (auth) that are safe even after a token is present
+    // (e.g. account-created shows a success splash before pushing to app)
+    const isPostSignupScreen = segments[1] === 'account-created';
 
     // Delay redirection to next tick to ensure navigation context is fully mounted/ready
     const timer = setTimeout(() => {
@@ -61,10 +64,11 @@ function AuthProtectedRoot() {
             router.replace('/(auth)/login');
           }
         } else if (!token && !inAuthGroup && !isPublicStatic) {
-          // User is not authenticated and trying to access app screens -> redirect to login
+          // Unauthenticated user trying to access app screens → login
           router.replace('/(auth)/login');
-        } else if (token && inAuthGroup) {
-          // User is authenticated and trying to access login -> redirect to app dashboard
+        } else if (token && inAuthGroup && !isPostSignupScreen) {
+          // Authenticated user inside auth group → push to dashboard
+          // (except account-created which navigates itself after animation)
           router.replace('/(app)/(tabs)');
         }
       }

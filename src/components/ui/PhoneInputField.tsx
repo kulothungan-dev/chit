@@ -50,8 +50,8 @@ export const PhoneInputField = forwardRef<TextInput, PhoneInputFieldProps>(
     const borderColor = error
       ? '#E53935'
       : isFocused
-      ? AuthTheme.red
-      : '#D8D8D8';
+      ? '#C89B3C'
+      : '#E0E0E0';
 
     return (
       <View style={[styles.wrapper, containerStyle]}>

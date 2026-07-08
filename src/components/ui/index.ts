@@ -76,3 +76,30 @@ export type { OtpInputFieldProps, OtpInputFieldRef } from './OtpInputField';
 
 export { OtpVerifyModal } from './OtpVerifyModal';
 export type { OtpVerifyModalProps } from './OtpVerifyModal';
+
+export { default as OnboardingSlide } from './OnboardingSlide';
+export type { } from './OnboardingSlide';
+
+export { WelcomeCard } from './WelcomeCard';
+export type { WelcomeCardProps } from './WelcomeCard';
+
+export { AuthFormHeader } from './AuthFormHeader';
+export type { AuthFormHeaderProps } from './AuthFormHeader';
+
+export { ResendTimer } from './ResendTimer';
+export type { ResendTimerProps } from './ResendTimer';
+
+export { StepProgressHeader } from './StepProgressHeader';
+export type { StepProgressHeaderProps } from './StepProgressHeader';
+
+export { DocumentUploadBox } from './DocumentUploadBox';
+export type { DocumentUploadBoxProps, PickedFile } from './DocumentUploadBox';
+
+export { MpinDots } from './MpinDots';
+export type { MpinDotsProps } from './MpinDots';
+
+export { NumPad } from './NumPad';
+export type { NumPadProps } from './NumPad';
+
+export { SuccessCard } from './SuccessCard';
+export type { SuccessCardProps } from './SuccessCard';

@@ -201,18 +201,18 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   cellFocused: {
-    borderColor: AuthTheme.red,
+    borderColor: '#C89B3C',
     borderWidth: 2,
-    backgroundColor: '#FFF5F7',
-    shadowColor: AuthTheme.red,
+    backgroundColor: '#FBF3E0',
+    shadowColor: '#C89B3C',
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.18,
     shadowRadius: 6,
     elevation: 2,
   },
   cellFilled: {
-    borderColor: AuthTheme.red,
-    backgroundColor: '#FFF0F3',
+    borderColor: '#C89B3C',
+    backgroundColor: '#FBF3E0',
   },
   cellError: {
     borderColor: '#E53935',
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   cellInputFilled: {
-    color: AuthTheme.red,
+    color: '#C89B3C',
   },
   errorText: {
     fontFamily: FontFamily.regular,

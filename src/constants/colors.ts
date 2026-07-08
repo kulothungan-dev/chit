@@ -7,17 +7,17 @@
 
 // ─── Brand / Primary ─────────────────────────────────────────────────────────
 export const BrandColors = {
-  /** Deep crimson — headers, active tabs, primary buttons */
-  primary: '#C0001E',
-  /** Darker maroon — app header bar background */
-  primaryDark: '#8B0000',
+  /** Gold — headers, active tabs, primary buttons */
+  primary: '#C89B3C',
+  /** Darker gold — app header bar background */
+  primaryDark: '#9B7520',
   /** Deepest shade — pressed states, overlays */
-  primaryDeep: '#6B0000',
-  /** Lighter crimson — hover, focus rings */
-  primaryLight: '#E5001F',
+  primaryDeep: '#7A5C10',
+  /** Lighter gold — hover, focus rings */
+  primaryLight: '#DEB84E',
   /** Translucent primary for overlays */
-  primaryAlpha12: 'rgba(192, 0, 30, 0.12)',
-  primaryAlpha24: 'rgba(192, 0, 30, 0.24)',
+  primaryAlpha12: 'rgba(200, 155, 60, 0.12)',
+  primaryAlpha24: 'rgba(200, 155, 60, 0.24)',
 } as const;
 
 // ─── Gold (Metal) ─────────────────────────────────────────────────────────────
@@ -92,13 +92,13 @@ export const TextColors = {
   /** Text on dark backgrounds */
   inverse: '#FFFFFF',
   /** Brand-colored text — links, labels */
-  brand: '#C0001E',
+  brand: '#C89B3C',
   /** Gold-colored text — rate values */
-  gold: '#C9920A',
+  gold: '#C89B3C',
   /** Positive change values */
   positive: '#1E7E34',
   /** Negative change values */
-  negative: '#C0001E',
+  negative: '#C89B3C',
 } as const;
 
 // ─── Semantic / Status ───────────────────────────────────────────────────────
@@ -110,10 +110,10 @@ export const SemanticColors = {
   successBorder: '#A5D6A7',
 
   // Error
-  error: '#C0001E',
-  errorLight: '#E53935',
-  errorSurface: '#FFEBEE',
-  errorBorder: '#EF9A9A',
+  error: '#C89B3C',
+  errorLight: '#DEB84E',
+  errorSurface: '#FDF6E7',
+  errorBorder: '#E8C96A',
 
   // Warning
   warning: '#E65100',
@@ -133,15 +133,15 @@ export const BorderColors = {
   default: '#E0E0E0',
   muted: '#EEEEEE',
   strong: '#BDBDBD',
-  brand: '#C0001E',
-  gold: '#E8C96A',
+  brand: '#C89B3C',
+  gold: '#C89B3C',
   dark: '#333333',
 } as const;
 
 // ─── Chart / Data Visualization ──────────────────────────────────────────────
 export const ChartColors = {
-  line: '#C0001E',
-  lineArea: 'rgba(192, 0, 30, 0.10)',
+  line: '#C89B3C',
+  lineArea: 'rgba(200, 155, 60, 0.10)',
   positive: '#00C853',
   negative: '#E53935',
   neutral: '#9E9E9E',

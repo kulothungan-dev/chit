@@ -176,6 +176,7 @@ export const MCI = {
   fingerprintOff: 'fingerprint-off',
   shieldCheck: 'shield-check',
   shieldOutline: 'shield-outline',
+  shieldLockOutline: 'shield-lock-outline',
   keyVariant: 'key-variant',
 
   // Misc

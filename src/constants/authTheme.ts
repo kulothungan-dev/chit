@@ -7,17 +7,17 @@
  * To change the auth-screen colour scheme, edit ONLY this file.
  */
 
-// ─── Core Auth Brand ──────────────────────────────────────────────────────────
-export const AUTH_TEAL        = '#0A4D56';  // Primary action colour
-export const AUTH_TEAL_DARK   = '#063840';  // Gradient darker stop / shadow
-export const AUTH_TEAL_LIGHT  = '#0E6171';  // Hover / focus tint
-export const AUTH_GOLD        = '#E3A82C';  // Accent (dividers, badges, links)
+// ─── Core Auth Brand (Gold) ────────────────────────────────────────────────────
+export const AUTH_TEAL        = '#C89B3C';  // Primary action colour (gold)
+export const AUTH_TEAL_DARK   = '#9B7520';  // Gradient darker stop / shadow
+export const AUTH_TEAL_LIGHT  = '#DEB84E';  // Hover / focus tint
+export const AUTH_GOLD        = '#C89B3C';  // Accent (dividers, badges, links)
 
-// ─── AGS Red Brand (Login / Header) ──────────────────────────────────────────
-/** Vibrant red — primary header & CTA colour matching AGS Jewellers branding */
-export const AGS_RED          = '#C8102E';
-export const AGS_RED_DARK     = '#A00D24';  // Darker gradient stop
-export const AGS_RED_LIGHT    = '#E01535';  // Lighter tint
+// ─── AGS Gold Brand (Login / Header) ──────────────────────────────────────────
+/** Vibrant gold — primary header & CTA colour matching AGS Jewellers branding */
+export const AGS_RED          = '#C89B3C';
+export const AGS_RED_DARK     = '#9B7520';  // Darker gradient stop
+export const AGS_RED_LIGHT    = '#DEB84E';  // Lighter tint
 
 // ─── Derived Semantic Tokens ───────────────────────────────────────────────────
 /** Button background (fills, active lang pill, etc.) */
@@ -42,12 +42,12 @@ export const AUTH_PILL_BG     = '#EAEAEA';
 
 // ─── Composed object (optional single import) ─────────────────────────────────
 export const AuthTheme = {
-  // Legacy teal tokens (used by mpin-login, forgot-mpin)
+  // Gold primary tokens (used by all auth screens)
   teal:        AUTH_TEAL,
   tealDark:    AUTH_TEAL_DARK,
   tealLight:   AUTH_TEAL_LIGHT,
   gold:        AUTH_GOLD,
-  // Red brand tokens (login header, OTP, signup CTA)
+  // Brand tokens (login header, OTP, signup CTA)
   red:         AGS_RED,
   redDark:     AGS_RED_DARK,
   redLight:    AGS_RED_LIGHT,

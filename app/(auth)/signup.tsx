@@ -1,129 +1,220 @@
 /**
- * AGS Thangamaligai — Screen: Signup
+ * AGS Thangamaligai — Screen: Sign Up
  *
  * Route: /(auth)/signup
  *
- * New member registration screen. Shows a contact-branch message
- * since AGS accounts are created in-store. Uses same AuthTheme.
+ * Clean white form screen for new user registration.
+ * Collects mobile number and sends OTP.
+ *
+ * Components used:
+ *   <AuthFormHeader />  — badge + title + subtitle
+ *   <PhoneInputField /> — flag+91 input with gold focus border
+ *   <AuthButton />      — gold CTA button
  */
 
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { StatusBar } from 'react-native';
-import { AuthLayoutWrapper } from '@/components/ui/AuthLayoutWrapper';
+import React, { useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StatusBar,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter, Href } from 'expo-router';
+
+import { FontFamily, FontSize, Spacing } from '@/constants';
+import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
+import { PhoneInputField } from '@/components/ui/PhoneInputField';
 import { AuthButton } from '@/components/ui/AuthButton';
-import { FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
-import { AuthTheme } from '@/constants/authTheme';
+import { OtpVerifyModal } from '@/components/ui/OtpVerifyModal';
 
-const BRAND_RED  = AuthTheme.red;
-const BRAND_GOLD = AuthTheme.gold;
-
-const SHOWROOMS = [
-  { icon: 'map-marker-outline', text: 'Coimbatore — RS Puram Showroom' },
-  { icon: 'map-marker-outline', text: 'Coimbatore — Gandhipuram Showroom' },
-  { icon: 'map-marker-outline', text: 'Pollachi — Main Road Showroom' },
-];
+const GOLD      = '#C89B3C';
+const GOLD_MUTE = 'rgba(200,155,60,0.55)'; // disabled button tint
 
 export default function SignupScreen() {
   const router = useRouter();
+  const phoneRef = useRef<TextInput>(null);
+
+  const [phone, setPhone]     = useState('');
+  const [error, setError]     = useState('');
+  const [loading, setLoading] = useState(false);
+
+  // OTP Modal states
+  const [isOtpVisible, setIsOtpVisible] = useState(false);
+  const [otpError, setOtpError]         = useState('');
+  const [otpLoading, setOtpLoading]     = useState(false);
+  const [otpResetKey, setOtpResetKey]   = useState(0);
+
+  const isValid = phone.length === 10;
+
+  const handleSendOtp = async () => {
+    if (!isValid) {
+      setError('Enter a valid 10-digit number to continue');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    // TODO: call OTP API
+    setTimeout(() => {
+      setLoading(false);
+      setIsOtpVisible(true);
+    }, 800);
+  };
+
+  const handleVerifyOtp = async (otpCode: string) => {
+    setOtpLoading(true);
+    setOtpError('');
+    // TODO: verify OTP via API
+    setTimeout(() => {
+      if (otpCode === '000000') {
+        setOtpError('Invalid OTP code. Please try again.');
+        setOtpLoading(false);
+      } else {
+        setOtpLoading(false);
+        setIsOtpVisible(false);
+        router.push('/(auth)/personal-details' as Href);
+      }
+    }, 1200);
+  };
+
+  const handleResendOtp = () => {
+    setOtpError('');
+    setOtpResetKey((k) => k + 1);
+    // TODO: call resend OTP API
+  };
+
+  const handleChange = (val: string) => {
+    setPhone(val);
+    if (error) setError('');
+  };
 
   return (
-    <>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      <AuthLayoutWrapper showBackButton onBackPress={() => router.back()}>
+    <SafeAreaView style={styles.root}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-        {/* Header */}
-        <View style={styles.welcomeSection}>
-          <Text style={styles.title}>New Member</Text>
-          <Text style={styles.subtitle}>
-            AGS Jewellers accounts are created at our showrooms
-          </Text>
-        </View>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* ── Header ── */}
+          <AuthFormHeader
+            badge="GET STARTED"
+            title={"Create your\nAGS account"}
+            subtitle="Enter your mobile number to receive a verification code."
+          />
 
-        <View style={styles.goldDivider} />
+          {/* ── Phone input ── */}
+          <PhoneInputField
+            label="MOBILE NUMBER"
+            placeholder="98765 43210"
+            value={phone}
+            onChangeText={handleChange}
+            ref={phoneRef}
+            error={error}
+          />
 
-        {/* Icon badge */}
-        <View style={styles.iconBadge}>
-          <MaterialCommunityIcons name="account-tie-outline" size={40} color={BRAND_RED} />
-        </View>
+          {/* ── Helper text (always visible when no error) ── */}
+          {!error && (
+            <Text style={styles.helperText}>
+              Enter a valid 10-digit number to continue
+            </Text>
+          )}
 
-        {/* Description */}
-        <Text style={styles.description}>
-          To become an AGS Jewellers member and start your gold savings scheme,
-          please visit any of our showrooms. Our relationship managers will help
-          you set up your account with your KYC documents.
-        </Text>
+          {/* ── Send OTP button ── */}
+          <AuthButton
+            label="Send OTP"
+            onPress={handleSendOtp}
+            loading={loading}
+            disabled={false}
+            backgroundColor={isValid ? GOLD : GOLD_MUTE}
+            shadowColor={isValid ? '#9B7520' : 'transparent'}
+            style={styles.btn}
+          />
 
-        {/* Showroom list */}
-        <View style={styles.showroomCard}>
-          <Text style={styles.showroomTitle}>Our Showrooms</Text>
-          {SHOWROOMS.map((s, i) => (
-            <View key={i} style={styles.showroomRow}>
-              <MaterialCommunityIcons name={s.icon as any} size={14} color={BRAND_RED} />
-              <Text style={styles.showroomText}>{s.text}</Text>
-            </View>
-          ))}
-        </View>
+          {/* ── Login link ── */}
+          <View style={styles.loginRow}>
+            <Text style={styles.loginText}>Already have an account? </Text>
+            <TouchableOpacity
+              onPress={() => router.replace('/(auth)/login')}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.loginLink}>Login</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
-        {/* CTA */}
-        <AuthButton
-          label="Back to Login"
-          onPress={() => router.replace('/(auth)/login')}
-          iconName="arrow-left"
-          style={styles.button}
-        />
-
-        {/* Help line */}
-        <View style={styles.helpRow}>
-          <MaterialCommunityIcons name="phone-outline" size={14} color="#BBBBBB" />
-          <Text style={styles.helpText}>
-            Call us: <Text style={styles.helpLink}>1800-XXX-XXXX</Text> (Toll Free)
-          </Text>
-        </View>
-      </AuthLayoutWrapper>
-    </>
+      <OtpVerifyModal
+        visible={isOtpVisible}
+        onClose={() => setIsOtpVisible(false)}
+        maskedPhone={`XXXXXX${phone.slice(6)}`}
+        onVerify={handleVerifyOtp}
+        onResend={handleResendOtp}
+        loading={otpLoading}
+        error={otpError}
+        resetKey={otpResetKey}
+      />
+    </SafeAreaView>
   );
 }
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  welcomeSection: { marginBottom: Spacing[4], marginTop: Spacing[2] },
-  title: {
-    fontFamily: FontFamily.displayBold,
-    fontSize: FontSize['4xl'],
-    fontWeight: FontWeight.bold,
-    color: AuthTheme.headline,
-    letterSpacing: -0.5,
+  root: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: Spacing[6],
+    paddingTop: Spacing[10],
+    paddingBottom: Spacing[8],
+  },
+
+  // Helper text
+  helperText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.xs,
+    color: '#AAAAAA',
+    marginTop: Spacing[2],
     marginBottom: Spacing[1],
+    paddingLeft: Spacing[1],
   },
-  subtitle: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: AuthTheme.subtitle, lineHeight: 18 },
-  goldDivider: { height: 2, width: 40, backgroundColor: BRAND_GOLD, borderRadius: 1, marginBottom: Spacing[5], opacity: 0.8 },
-  iconBadge: {
-    width: 88, height: 88, borderRadius: 44,
-    backgroundColor: '#FFF0F3',
-    borderWidth: 2, borderColor: 'rgba(200, 16, 46, 0.15)',
-    alignItems: 'center', justifyContent: 'center',
-    alignSelf: 'center', marginBottom: Spacing[5],
+
+  // Button spacing
+  btn: {
+    marginTop: Spacing[5],
   },
-  description: {
-    fontFamily: FontFamily.regular, fontSize: FontSize.sm,
-    color: '#666666', lineHeight: 20, textAlign: 'center',
-    marginBottom: Spacing[5],
+
+  // Login link row
+  loginRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: Spacing[5],
   },
-  showroomCard: {
-    borderWidth: 1, borderColor: 'rgba(227, 168, 44, 0.3)',
-    backgroundColor: '#FFF8F0', borderRadius: Radius.md,
-    padding: Spacing[4], marginBottom: Spacing[5],
+  loginText: {
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.sm,
+    color: '#888888',
   },
-  showroomTitle: {
-    fontFamily: FontFamily.semiBold, fontSize: FontSize.sm,
-    color: '#555555', marginBottom: Spacing[3], letterSpacing: 0.3,
+  loginLink: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.sm,
+    color: GOLD,
   },
-  showroomRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2], marginBottom: Spacing[2] },
-  showroomText: { fontFamily: FontFamily.regular, fontSize: FontSize.sm, color: '#666666' },
-  button: { marginBottom: Spacing[4] },
-  helpRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[1.5] },
-  helpText: { fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: '#AAAAAA' },
-  helpLink: { fontFamily: FontFamily.semiBold, color: BRAND_RED },
 });
