@@ -27,6 +27,7 @@ import {
   Modal,
   FlatList,
   TouchableWithoutFeedback,
+  Keyboard,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, Href } from 'expo-router';
@@ -253,7 +254,10 @@ export default function LoginScreen() {
             {/* Forgot MPIN link — right-aligned */}
             <TouchableOpacity
               style={styles.forgotBtn}
-              onPress={() => router.push('/(auth)/forgot-mpin' as Href)}
+              onPress={() => {
+                Keyboard.dismiss();
+                router.push('/(auth)/forgot-mpin' as Href);
+              }}
               activeOpacity={0.7}
             >
               <Text style={styles.forgotText}>{t('forgotMpin')}</Text>
@@ -353,6 +357,7 @@ export default function LoginScreen() {
           </View>
         </TouchableWithoutFeedback>
       </Modal>
+
     </SafeAreaView>
   );
 }

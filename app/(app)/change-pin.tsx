@@ -203,7 +203,7 @@ export default function ChangePinScreen() {
             loading={loading}
             disabled={!allFilled}
             backgroundColor={allFilled ? GOLD : 'rgba(200,155,60,0.45)'}
-            shadowColor={GOLD}
+            shadowColor={allFilled ? GOLD : 'transparent'}
           />
         </View>
       </View>

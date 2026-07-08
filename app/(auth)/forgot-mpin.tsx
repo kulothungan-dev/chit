@@ -3,11 +3,12 @@
  *
  * Route: /(auth)/forgot-mpin
  *
- * Allows users to reset their 4-digit login Security MPIN:
- *   1. Enter registered mobile number and verify via OTP.
- *   2. Enter new 4-digit MPIN.
- *   3. Confirm the new MPIN.
- *   4. Show success page and navigate to login.
+ * Multi-step flow to reset the user's login Security MPIN:
+ *   1. Enter registered mobile number → trigger OTP
+ *   2. Verify OTP (OtpVerifyModal bottom sheet)
+ *   3. Enter new 4-digit MPIN
+ *   4. Confirm new MPIN → save securely
+ *   5. Show success and navigate back to login
  */
 
 import React, { useState, useRef } from 'react';
@@ -54,53 +55,50 @@ export default function ForgotMpinScreen() {
   const [loading, setLoading] = useState(false);
   const [isPhoneFocused, setIsPhoneFocused] = useState(false);
 
-  // OTP Modal states
+  // OTP Modal
   const [isOtpVisible, setIsOtpVisible] = useState(false);
-  const [otpError, setOtpError]         = useState('');
-  const [otpLoading, setOtpLoading]     = useState(false);
-  const [otpResetKey, setOtpResetKey]   = useState(0);
+  const [otpError, setOtpError] = useState('');
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpResetKey, setOtpResetKey] = useState(0);
 
-  // MPIN states
-  const [newMpin, setNewMpin]         = useState('');
+  // MPIN
+  const [newMpin, setNewMpin] = useState('');
   const [confirmMpin, setConfirmMpin] = useState('');
 
   const isPhoneValid = phone.length === 10;
+  const currentDigit = phase === 'mpin' ? newMpin : confirmMpin;
+  const allFilled = phase === 'confirm' && confirmMpin.length === MPIN_LEN;
 
-  const currentMpinDigit = phase === 'mpin' ? newMpin : confirmMpin;
+  // ── Handlers ────────────────────────────────────────────────────────────────
 
   const handlePhoneChange = (val: string) => {
-    setPhone(val);
+    setPhone(val.replace(/\D/g, '').slice(0, 10));
     if (error) setError('');
   };
 
-  const handleSendOtp = async () => {
+  const handleSendOtp = () => {
     if (!isPhoneValid) {
       setError(t('enterValid10Digit'));
       return;
     }
     setError('');
     setLoading(true);
-    // Simulate sending OTP API
+    // TODO: call send-OTP API
     setTimeout(() => {
       setLoading(false);
       setIsOtpVisible(true);
     }, 800);
   };
 
-  const handleVerifyOtp = async (otpCode: string) => {
+  const handleVerifyOtp = (_otp: string) => {
     setOtpLoading(true);
     setOtpError('');
-    // Simulate verifying OTP API
+    // TODO: call verify-OTP API
     setTimeout(() => {
-      if (otpCode === '000000') {
-        setOtpError('Invalid OTP code. Please try again.');
-        setOtpLoading(false);
-      } else {
-        setOtpLoading(false);
-        setIsOtpVisible(false);
-        setPhase('mpin');
-      }
-    }, 1200);
+      setOtpLoading(false);
+      setIsOtpVisible(false);
+      setPhase('mpin');
+    }, 1000);
   };
 
   const handleResendOtp = () => {
@@ -132,13 +130,14 @@ export default function ForgotMpinScreen() {
     } else if (phase === 'confirm') {
       if (confirmMpin.length === 0) {
         setPhase('mpin');
+        setNewMpin('');
       } else {
         setConfirmMpin((p) => p.slice(0, -1));
       }
     }
   };
 
-  const handleResetMpin = async () => {
+  const handleReset = () => {
     if (confirmMpin.length < MPIN_LEN) {
       setError('Please confirm your 4-digit MPIN.');
       return;
@@ -149,7 +148,6 @@ export default function ForgotMpinScreen() {
       setPhase('confirm');
       return;
     }
-
     setLoading(true);
     setTimeout(async () => {
       try {
@@ -164,32 +162,30 @@ export default function ForgotMpinScreen() {
     }, 1000);
   };
 
-  const allFilled = phase === 'confirm' && confirmMpin.length === MPIN_LEN;
-
-  // Header Title & Subtitle based on phase
-  const getHeaderInfo = () => {
-    switch (phase) {
-      case 'mobile':
-        return {
-          title: t('forgotMpinTitle'),
-          subtitle: 'Enter your registered mobile number to receive a verification OTP.',
-        };
-      case 'mpin':
-        return {
-          title: 'Set New MPIN',
-          subtitle: 'Create a new 4-digit MPIN for quick, secure login.',
-        };
-      case 'confirm':
-        return {
-          title: 'Confirm New MPIN',
-          subtitle: 'Enter the new MPIN again to confirm.',
-        };
-      default:
-        return { title: '', subtitle: '' };
-    }
+  const handleBack = () => {
+    if (phase === 'confirm') { setPhase('mpin'); setConfirmMpin(''); }
+    else if (phase === 'mpin') { setPhase('mobile'); setNewMpin(''); }
+    else router.back();
   };
 
-  const headerInfo = getHeaderInfo();
+  // ── Titles ──────────────────────────────────────────────────────────────────
+
+  const TITLES: Record<string, { title: string; subtitle: string }> = {
+    mobile: {
+      title: t('forgotMpinTitle'),
+      subtitle: 'Enter your registered mobile number to receive a verification OTP.',
+    },
+    mpin: {
+      title: 'Set New MPIN',
+      subtitle: 'Create a new 4-digit MPIN for quick, secure login.',
+    },
+    confirm: {
+      title: 'Confirm New MPIN',
+      subtitle: 'Re-enter the new 4-digit MPIN to confirm.',
+    },
+  };
+
+  // ── Success ──────────────────────────────────────────────────────────────────
 
   if (phase === 'success') {
     return (
@@ -205,68 +201,48 @@ export default function ForgotMpinScreen() {
     );
   }
 
-  return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+  // ── Mobile phase ─────────────────────────────────────────────────────────────
 
-      {/* Back button */}
-      <TouchableOpacity
-        style={styles.backBtn}
-        onPress={() => {
-          if (phase === 'confirm') {
-            setPhase('mpin');
-          } else if (phase === 'mpin') {
-            setPhase('mobile');
-          } else {
-            router.back();
-          }
-        }}
-        activeOpacity={0.7}
-        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-      >
-        <MaterialCommunityIcons name="arrow-left" size={24} color="#C89B3C" />
-      </TouchableOpacity>
+  if (phase === 'mobile') {
+    return (
+      <SafeAreaView style={styles.root}>
+        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-      {phase === 'mobile' ? (
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          keyboardVerticalOffset={0}
-        >
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
+        {/* Back */}
+        <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+          <MaterialCommunityIcons name="arrow-left" size={24} color={GOLD} />
+        </TouchableOpacity>
+
+        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+
             {/* Logo */}
             <View style={styles.logoBox}>
-              <Image
-                source={require('../../assets/icon.png')}
-                style={styles.logoImage}
-                resizeMode="contain"
-              />
+              <Image source={require('../../assets/icon.png')} style={styles.logoImage} resizeMode="contain" />
             </View>
 
-            {/* Header */}
+            {/* Badge + Title */}
             <AuthFormHeader
               badge="SECURITY RESET"
-              title={headerInfo.title}
-              subtitle={headerInfo.subtitle}
+              title={TITLES.mobile.title}
+              subtitle={TITLES.mobile.subtitle}
               align="center"
             />
 
-            {/* Mobile Input */}
+            {/* Mobile input */}
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>{t('mobileNumber').toUpperCase()}</Text>
-              <View style={[styles.customInputContainer, isPhoneFocused && styles.customInputFocused, !!error && styles.customInputError]}>
-                <View style={styles.phonePrefixContainer}>
-                  <MaterialCommunityIcons name="cellphone" size={20} color="#9CA3AF" style={styles.phoneIcon} />
-                  <View style={styles.dividerLine} />
-                  <Text style={styles.prefixCode}>+91</Text>
-                </View>
+              <View style={[
+                styles.inputContainer,
+                isPhoneFocused && styles.inputFocused,
+                !!error && styles.inputError,
+              ]}>
+                <MaterialCommunityIcons name="cellphone" size={20} color="#9CA3AF" style={{ marginRight: Spacing[2] }} />
+                <View style={styles.divider} />
+                <Text style={styles.prefix}>+91</Text>
                 <TextInput
                   ref={phoneRef}
-                  style={styles.customTextInput}
+                  style={styles.textInput}
                   placeholder={t('phonePlaceholder')}
                   placeholderTextColor="#C4C4C4"
                   keyboardType="number-pad"
@@ -282,98 +258,95 @@ export default function ForgotMpinScreen() {
               {!!error && <Text style={styles.errorText}>{error}</Text>}
             </View>
 
-            {/* Send OTP button */}
+            {/* CTA */}
             <AuthButton
               label={t('sendOtp')}
               onPress={handleSendOtp}
               loading={loading}
               disabled={false}
               backgroundColor={isPhoneValid ? GOLD : GOLD_MUTE}
-              shadowColor="transparent"
+              shadowColor={isPhoneValid ? GOLD : 'transparent'}
               style={styles.btn}
             />
 
-            {/* Help footer */}
-            <Text style={styles.helpFooter}>
-              {t('forgotMpinFooter')}
-            </Text>
+            <Text style={styles.helpFooter}>{t('forgotMpinFooter')}</Text>
           </ScrollView>
         </KeyboardAvoidingView>
-      ) : (
-        <View style={styles.inner}>
-          {/* Lock icon */}
-          <View style={styles.iconBox}>
-            <MaterialCommunityIcons name="lock-outline" size={36} color={GOLD} />
-          </View>
 
-          {/* Title */}
-          <Text style={styles.title}>{headerInfo.title}</Text>
+        {/* OTP verification sheet */}
+        <OtpVerifyModal
+          visible={isOtpVisible}
+          onClose={() => setIsOtpVisible(false)}
+          maskedPhone={`XXXXXX${phone.slice(6)}`}
+          onVerify={handleVerifyOtp}
+          onResend={handleResendOtp}
+          loading={otpLoading}
+          error={otpError}
+          resetKey={otpResetKey}
+        />
+      </SafeAreaView>
+    );
+  }
 
-          {/* Subtitle */}
-          <Text style={styles.subtitle}>{headerInfo.subtitle}</Text>
+  // ── MPIN / Confirm phase ─────────────────────────────────────────────────────
 
-          {/* MPIN Dots */}
-          <MpinDots
-            length={MPIN_LEN}
-            filled={currentMpinDigit.length}
-            hasError={!!error}
-          />
+  const headerInfo = TITLES[phase];
 
-          {/* Error */}
-          {error ? <Text style={styles.errorTextMpin}>{error}</Text> : null}
+  return (
+    <SafeAreaView style={styles.root}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-          {/* Keypad */}
-          <View style={styles.padWrapper}>
-            <NumPad
-              onPress={handleDigit}
-              onBackspace={handleBackspace}
-            />
-          </View>
+      {/* Back */}
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+        <MaterialCommunityIcons name="arrow-left" size={24} color={GOLD} />
+      </TouchableOpacity>
 
-          {/* Action button */}
-          <View style={styles.btnWrapper}>
-            <AuthButton
-              label="Reset MPIN"
-              onPress={handleResetMpin}
-              loading={loading}
-              disabled={!allFilled && phase === 'confirm'}
-              backgroundColor={allFilled || phase === 'mpin' ? GOLD : 'rgba(200,155,60,0.45)'}
-              shadowColor={GOLD}
-            />
-          </View>
+      <View style={styles.mpinInner}>
+        {/* Lock icon */}
+        <View style={styles.iconBox}>
+          <MaterialCommunityIcons name="lock-outline" size={36} color={GOLD} />
         </View>
-      )}
 
-      {/* OTP verification */}
-      <OtpVerifyModal
-        visible={isOtpVisible}
-        onClose={() => setIsOtpVisible(false)}
-        maskedPhone={`XXXXXX${phone.slice(6)}`}
-        onVerify={handleVerifyOtp}
-        onResend={handleResendOtp}
-        loading={otpLoading}
-        error={otpError}
-        resetKey={otpResetKey}
-      />
+        {/* Title */}
+        <Text style={styles.title}>{headerInfo.title}</Text>
+        <Text style={styles.subtitle}>{headerInfo.subtitle}</Text>
+
+        {/* Dots */}
+        <MpinDots length={MPIN_LEN} filled={currentDigit.length} hasError={!!error} />
+
+        {/* Error */}
+        {error ? <Text style={styles.errorTextMpin}>{error}</Text> : null}
+
+        {/* Numpad */}
+        <View style={styles.padWrapper}>
+          <NumPad onPress={handleDigit} onBackspace={handleBackspace} />
+        </View>
+
+        {/* CTA */}
+        <View style={styles.btnWrapper}>
+          <AuthButton
+            label="Reset MPIN"
+            onPress={handleReset}
+            loading={loading}
+            disabled={!allFilled}
+            backgroundColor={allFilled ? GOLD : 'rgba(200,155,60,0.45)'}
+            shadowColor={allFilled ? GOLD : 'transparent'}
+          />
+        </View>
+      </View>
     </SafeAreaView>
   );
 }
+
+// ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
-  flex: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: Spacing[6],
-    paddingTop: Spacing[8],
-    paddingBottom: Spacing[10],
-    alignItems: 'center',
-  },
+  flex: { flex: 1 },
+
   backBtn: {
     position: 'absolute',
     top: Platform.OS === 'ios' ? 60 : 20,
@@ -386,22 +359,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+
+  // ── Mobile phase ──
+  scrollContent: {
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingHorizontal: Spacing[6],
+    paddingTop: Spacing[12],
+    paddingBottom: Spacing[10],
+  },
   logoBox: {
-    width: 100,
-    height: 100,
+    width: 90,
+    height: 90,
+    marginBottom: Spacing[6],
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: Spacing[8],
-    marginBottom: Spacing[6],
   },
-  logoImage: {
-    width: '100%',
-    height: '100%',
-  },
+  logoImage: { width: '100%', height: '100%' },
   inputGroup: {
     width: '100%',
-    marginBottom: Spacing[6],
     marginTop: Spacing[4],
+    marginBottom: Spacing[6],
   },
   inputLabel: {
     fontFamily: FontFamily.semiBold,
@@ -409,7 +387,7 @@ const styles = StyleSheet.create({
     color: '#888888',
     marginBottom: Spacing[2],
   },
-  customInputContainer: {
+  inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1.5,
@@ -419,38 +397,28 @@ const styles = StyleSheet.create({
     height: 52,
     paddingHorizontal: Spacing[4],
   },
-  customInputFocused: {
+  inputFocused: {
     borderColor: GOLD,
-    backgroundColor: '#FFFFFF',
     shadowColor: GOLD,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 2,
   },
-  customInputError: {
-    borderColor: '#E53935',
-  },
-  phonePrefixContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  phoneIcon: {
-    marginRight: Spacing[2],
-  },
-  dividerLine: {
+  inputError: { borderColor: '#E53935' },
+  divider: {
     width: 1,
     height: 20,
     backgroundColor: '#E0E0E0',
-    marginRight: Spacing[2],
+    marginHorizontal: Spacing[2],
   },
-  prefixCode: {
+  prefix: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
     color: '#1A1A1A',
     marginRight: Spacing[2],
   },
-  customTextInput: {
+  textInput: {
     flex: 1,
     fontFamily: FontFamily.medium,
     fontSize: FontSize.sm,
@@ -464,11 +432,7 @@ const styles = StyleSheet.create({
     color: '#E53935',
     marginTop: Spacing[2],
   },
-  btn: {
-    width: '100%',
-    marginTop: Spacing[4],
-    marginBottom: Spacing[6],
-  },
+  btn: { width: '100%', marginTop: Spacing[2] },
   helpFooter: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,
@@ -479,11 +443,11 @@ const styles = StyleSheet.create({
     marginTop: Spacing[8],
   },
 
-  // MPIN phase styles
-  inner: {
+  // ── MPIN phase ──
+  mpinInner: {
     flex: 1,
     alignItems: 'center',
-    paddingTop: Spacing[12],
+    paddingTop: Spacing[14],
     paddingBottom: Spacing[6],
   },
   iconBox: {
@@ -505,7 +469,6 @@ const styles = StyleSheet.create({
     fontSize: 26,
     color: '#1A1A1A',
     textAlign: 'center',
-    lineHeight: 34,
     marginBottom: Spacing[2],
   },
   subtitle: {
@@ -526,9 +489,9 @@ const styles = StyleSheet.create({
   },
   padWrapper: {
     width: '100%',
-    marginTop: Spacing[6],
     flex: 1,
     justifyContent: 'center',
+    marginTop: Spacing[4],
   },
   btnWrapper: {
     width: '100%',
