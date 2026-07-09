@@ -40,9 +40,11 @@ export interface SuccessCardProps {
   ctaLabel: string;
   /** Called when the CTA is pressed */
   onCta: () => void;
+  /** Optional bottom extra note */
+  extraNote?: string;
 }
 
-export function SuccessCard({ title, subtitle, ctaLabel, onCta }: SuccessCardProps) {
+export function SuccessCard({ title, subtitle, ctaLabel, onCta, extraNote }: SuccessCardProps) {
   // Animation values
   const circleScale   = useRef(new Animated.Value(0)).current;
   const circleOpacity = useRef(new Animated.Value(0)).current;
@@ -126,6 +128,18 @@ export function SuccessCard({ title, subtitle, ctaLabel, onCta }: SuccessCardPro
             {subtitle}
           </Animated.Text>
         ) : null}
+
+        {/* Extra Note (e.g. Security note) */}
+        {extraNote ? (
+          <Animated.Text
+            style={[
+              styles.extraNoteText,
+              { opacity: textOpacity, transform: [{ translateY: textY }] },
+            ]}
+          >
+            {extraNote}
+          </Animated.Text>
+        ) : null}
       </View>
 
       {/* ── CTA button ── */}
@@ -207,6 +221,17 @@ const styles = StyleSheet.create({
     color: '#888888',
     textAlign: 'center',
     lineHeight: 22,
+    paddingHorizontal: Spacing[4],
+  },
+
+  // Extra Note Text
+  extraNoteText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+    color: '#E53935',
+    textAlign: 'center',
+    lineHeight: 18,
+    marginTop: Spacing[4],
     paddingHorizontal: Spacing[4],
   },
 

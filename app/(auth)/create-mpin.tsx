@@ -23,7 +23,7 @@ import {
   Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, Href } from 'expo-router';
+import { useRouter, Href, useLocalSearchParams } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 import { FontFamily, FontSize, Spacing, Radius } from '@/constants';
@@ -40,6 +40,7 @@ type Phase = 'create' | 'confirm';
 
 export default function CreateMpinScreen() {
   const router = useRouter();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
 
   const [phase, setPhase]       = useState<Phase>('create');
   const [mpin, setMpin]         = useState('');
@@ -89,12 +90,36 @@ export default function CreateMpinScreen() {
         console.error('Failed to save MPIN:', err);
       }
       setLoading(false);
-      router.replace('/(auth)/account-created' as Href);
+      const redirectTarget = mode === 'reset' ? '/(auth)/mpin-reset-success' : '/(auth)/account-created';
+      router.replace(redirectTarget as Href);
     }, 1000);
   };
 
   const isConfirmPhase  = phase === 'confirm';
   const allFilled       = isConfirmPhase && confirmMpin.length === MPIN_LEN;
+
+  const getTitle = () => {
+    if (mode === 'reset') {
+      return isConfirmPhase ? 'Confirm new\nMPIN' : 'Reset your\nMPIN';
+    }
+    return isConfirmPhase ? 'Confirm your\nMPIN' : 'Secure your\naccount';
+  };
+
+  const getSubtitle = () => {
+    if (mode === 'reset') {
+      return isConfirmPhase
+        ? 'Enter the new MPIN again to confirm.'
+        : 'Create a new 4-digit MPIN for quick, secure login';
+    }
+    return isConfirmPhase
+      ? 'Enter the same MPIN again to confirm.'
+      : 'Create a 4-digit MPIN for quick, secure login';
+  };
+
+  const getCtaLabel = () => {
+    if (!isConfirmPhase) return 'Continue';
+    return mode === 'reset' ? 'Reset MPIN' : 'Create Account';
+  };
 
   return (
     <SafeAreaView style={styles.root}>
@@ -108,14 +133,12 @@ export default function CreateMpinScreen() {
 
         {/* ── Title ── */}
         <Text style={styles.title}>
-          {isConfirmPhase ? 'Confirm your\nMPIN' : 'Secure your\naccount'}
+          {getTitle()}
         </Text>
 
         {/* ── Subtitle ── */}
         <Text style={styles.subtitle}>
-          {isConfirmPhase
-            ? 'Enter the same MPIN again to confirm.'
-            : 'Create a 4-digit MPIN for quick, secure login'}
+          {getSubtitle()}
         </Text>
 
         {/* ── MPIN dots ── */}
@@ -139,7 +162,7 @@ export default function CreateMpinScreen() {
         {/* ── CTA button ── */}
         <View style={styles.btnWrapper}>
           <AuthButton
-            label={isConfirmPhase ? 'Create Account' : 'Continue'}
+            label={getCtaLabel()}
             onPress={isConfirmPhase ? handleCreate : () => {}}
             loading={loading}
             disabled={!allFilled && isConfirmPhase}

@@ -95,8 +95,8 @@ export default function OnboardingScreen() {
   const handleSplashFinish = () => {
     setShowSplash(false);
     completeOnboarding();
-    // Navigate explicitly to login screen after splash
-    router.replace('/(auth)/login');
+    // Navigate explicitly to get started screen after splash
+    router.replace('/(auth)/get-started');
   };
 
   const isLast = activeIndex === SLIDES.length - 1;

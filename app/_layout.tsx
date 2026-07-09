@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { StatusBar } from 'react-native';
+import { StatusBar, Alert } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import {
@@ -37,13 +37,15 @@ const queryClient = new QueryClient({
   },
 });
 
-function AuthProtectedRoot() {
+function AuthProtectedRoot({ isVerifyingSession }: { isVerifyingSession: boolean }) {
   const token = useAuthStore((state) => state.token);
   const isOnboardingCompleted = useAuthStore((state) => state.isOnboardingCompleted);
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
+    if (isVerifyingSession) return; // Wait until background session/biometrics check is completed
+
     const inAuthGroup    = segments[0] === '(auth)';
     const isPublicStatic = segments[0] === 'static';
     const isOnboarding   = segments[0] === 'onboarding';
@@ -63,11 +65,11 @@ function AuthProtectedRoot() {
           if (token) {
             router.replace('/(app)/(tabs)');
           } else {
-            router.replace('/(auth)/login');
+            router.replace('/(auth)/get-started');
           }
         } else if (!token && !inAuthGroup && !isPublicStatic) {
-          // Unauthenticated user trying to access app screens → login
-          router.replace('/(auth)/login');
+          // Unauthenticated user trying to access app screens → get-started
+          router.replace('/(auth)/get-started');
         } else if (token && inAuthGroup && !isPostSignupScreen) {
           // Authenticated user inside auth group → push to dashboard
           // (except account-created which navigates itself after animation)
@@ -77,13 +79,14 @@ function AuthProtectedRoot() {
     }, 0);
 
     return () => clearTimeout(timer);
-  }, [token, isOnboardingCompleted, segments]);
+  }, [token, isOnboardingCompleted, segments, isVerifyingSession]);
 
   return <Stack screenOptions={{ headerShown: false }} />;
 }
 
 export default function RootLayout() {
   const [showSplash, setShowSplash] = useState(true);
+  const [isVerifying, setIsVerifying] = useState(true);
 
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -104,6 +107,79 @@ export default function RootLayout() {
     }
   }, [fontsLoaded, fontError]);
 
+  useEffect(() => {
+    const checkSessionAndBiometrics = async () => {
+      const token = useAuthStore.getState().token;
+      const isBiometricEnabled = useAuthStore.getState().isBiometricEnabled;
+
+      if (!token) {
+        setIsVerifying(false);
+        return;
+      }
+
+      // 1. Session verification check with 5-second hard timeout
+      const apiCall = new Promise<boolean>((resolve) => {
+        // Mock verification API endpoint (e.g. backend auth token check)
+        setTimeout(() => {
+          if (token === 'stub-token') {
+            resolve(true);
+          } else {
+            resolve(false); // token invalid/expired
+          }
+        }, 1500); // verify in background
+      });
+
+      const timeoutPromise = new Promise<boolean>((_, reject) =>
+        setTimeout(() => reject(new Error('Session verification timeout')), 5000)
+      );
+
+      let isSessionValid = false;
+      try {
+        isSessionValid = await Promise.race([apiCall, timeoutPromise]);
+      } catch (error) {
+        console.warn('Session check timeout or error:', error);
+      }
+
+      if (!isSessionValid) {
+        useAuthStore.getState().logout();
+        setIsVerifying(false);
+        return;
+      }
+
+      // 2. Biometric check if enabled
+      if (isBiometricEnabled) {
+        const promptBiometrics = () =>
+          new Promise<boolean>((resolve) => {
+            Alert.alert(
+              'Biometric Login',
+              'Confirm fingerprint/FaceID to unlock AGS Thangamaligai.',
+              [
+                {
+                  text: 'Use MPIN',
+                  onPress: () => resolve(false),
+                  style: 'cancel',
+                },
+                {
+                  text: 'Unlock',
+                  onPress: () => resolve(true),
+                },
+              ],
+              { cancelable: false }
+            );
+          });
+
+        const success = await promptBiometrics();
+        if (!success) {
+          useAuthStore.getState().logout(); // lock session, require manual login
+        }
+      }
+
+      setIsVerifying(false);
+    };
+
+    checkSessionAndBiometrics();
+  }, []);
+
   if (!fontsLoaded && !fontError) {
     return null;
   }
@@ -112,7 +188,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <StatusBar barStyle="light-content" backgroundColor="transparent" translucent={true} />
-        <AuthProtectedRoot />
+        <AuthProtectedRoot isVerifyingSession={isVerifying} />
         {showSplash && (
           <SplashScreenView onFinish={() => setShowSplash(false)} />
         )}

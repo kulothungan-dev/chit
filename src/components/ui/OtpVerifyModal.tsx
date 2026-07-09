@@ -32,11 +32,17 @@ import { FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 import { AuthTheme } from '@/constants/authTheme';
 import { OtpInputField, OtpInputFieldRef } from './OtpInputField';
 import { AuthButton } from './AuthButton';
+import { showError } from '@/utils/toast';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const BRAND_RED = AuthTheme.red;
 const BRAND_GOLD = AuthTheme.gold;
 const RESEND_SECONDS = 60;
+
+/** Default OTP for development/testing */
+const DEV_DEFAULT_OTP = '123456';
+/** Maximum wrong-OTP attempts before the field is locked */
+const MAX_ATTEMPTS = 3;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -72,16 +78,22 @@ export function OtpVerifyModal({
   resetKey,
 }: OtpVerifyModalProps) {
   const [otp, setOtp] = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [attempts, setAttempts] = useState(0);
+  const [locked, setLocked] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
   const [canResend, setCanResend] = useState(false);
   const otpRef = useRef<OtpInputFieldRef>(null);
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // ── Animation ──────────────────────────────────────────────────────────────
 
   useEffect(() => {
     if (visible) {
+      // Reset position instantly before animating in — prevents glitch on re-open
+      slideAnim.setValue(SCREEN_HEIGHT);
       Animated.spring(slideAnim, {
         toValue: 0,
         useNativeDriver: true,
@@ -118,7 +130,11 @@ export function OtpVerifyModal({
 
   useEffect(() => {
     if (visible) {
+      // Clear field on open — user types fresh each time
       setOtp('');
+      setOtpError('');
+      setAttempts(0);
+      setLocked(false);
       otpRef.current?.clear();
       startTimer();
     } else {
@@ -129,11 +145,54 @@ export function OtpVerifyModal({
     };
   }, [visible, startTimer]);
 
+  // ── Toast + clear helper for wrong OTP ───────────────────────────────
+
+  const triggerWrongOtp = useCallback((currentAttempts: number) => {
+    const next = currentAttempts + 1;
+    const remaining = MAX_ATTEMPTS - next;
+
+    if (next >= MAX_ATTEMPTS) {
+      setLocked(true);
+      setOtpError('Too many incorrect attempts. Please request a new OTP.');
+      showError(
+        'Too many incorrect attempts. Tap "Resend OTP" to get a new code.',
+        'Field Locked'
+      );
+    } else {
+      const attemptsMsg =
+        remaining === 1
+          ? 'Incorrect OTP — 1 attempt remaining.'
+          : `Incorrect OTP — ${remaining} attempts remaining.`;
+      setOtpError(attemptsMsg);
+      showError('Incorrect OTP. Please try again.', 'Invalid OTP');
+    }
+
+    setAttempts(next);
+    // Clear digits immediately so user can re-enter
+    setOtp('');
+    otpRef.current?.clear();
+  }, []);
+
+  // ── Auto-verify when all 6 digits entered ─────────────────────────────────
+
+  useEffect(() => {
+    if (otp.length !== 6 || locked) return;
+    if (otp === DEV_DEFAULT_OTP) {
+      setOtpError('');
+      onVerify(otp);
+    } else {
+      triggerWrongOtp(attempts);
+    }
+  }, [otp]);
+
   // ── Reset on resetKey change ───────────────────────────────────────────────
 
   useEffect(() => {
     if (resetKey !== undefined) {
       setOtp('');
+      setOtpError('');
+      setAttempts(0);
+      setLocked(false);
       otpRef.current?.clear();
       startTimer();
     }
@@ -142,14 +201,21 @@ export function OtpVerifyModal({
   // ── Handlers ──────────────────────────────────────────────────────────────
 
   const handleVerify = () => {
-    if (otp.length === 6) {
+    if (otp.length !== 6 || locked) return;
+    if (otp === DEV_DEFAULT_OTP) {
+      setOtpError('');
       onVerify(otp);
+    } else {
+      triggerWrongOtp(attempts);
     }
   };
 
   const handleResend = () => {
     if (!canResend) return;
     setOtp('');
+    setOtpError('');
+    setAttempts(0);
+    setLocked(false);
     otpRef.current?.clear();
     onResend();
     startTimer();
@@ -163,25 +229,34 @@ export function OtpVerifyModal({
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType="none"
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardAvoid}
-      >
-        {/* Backdrop */}
-        <TouchableWithoutFeedback onPress={onClose}>
-          <View style={styles.backdrop} />
-        </TouchableWithoutFeedback>
+      {/* Full-screen backdrop — sits behind KAV, handles dismiss taps */}
+      <TouchableWithoutFeedback onPress={onClose}>
+        <View style={styles.backdrop} />
+      </TouchableWithoutFeedback>
 
-        {/* Slide-up Sheet */}
+      {/*
+        KAV as a flex-end container.
+        The sheet is a NORMAL flex child (not absolute), so KAV can push
+        it upward by adding paddingBottom = keyboard height.
+        pointerEvents="box-none" lets backdrop taps pass through the
+        empty space above the sheet.
+      */}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+        style={styles.keyboardAvoid}
+        pointerEvents="box-none"
+      >
+        {/* Slide-up Sheet — flex child, NOT absolute */}
         <Animated.View
           style={[
             styles.sheet,
             { transform: [{ translateY: slideAnim }] },
           ]}
+          pointerEvents="box-none"
         >
           {/* Handle */}
           <View style={styles.handle} />
@@ -220,12 +295,32 @@ export function OtpVerifyModal({
             <OtpInputField
               ref={otpRef}
               length={6}
-              onChange={setOtp}
-              onComplete={setOtp}
-              error={error}
-              disabled={loading}
+              onChange={(val) => { if (!locked) { setOtpError(''); setOtp(val); } }}
+              onComplete={(val) => { if (!locked) { setOtpError(''); setOtp(val); } }}
+              error={otpError || error}
+              disabled={locked || loading}
             />
+            {/* Accessible live region — screen readers announce errors immediately */}
+            {!!(otpError || error) && (
+              <Text
+                style={styles.srOnly}
+                accessibilityLiveRegion="assertive"
+                accessibilityRole="alert"
+              >
+                {otpError || error}
+              </Text>
+            )}
           </View>
+
+          {/* Locked banner */}
+          {locked && (
+            <View style={styles.lockedBanner}>
+              <MaterialCommunityIcons name="lock-alert-outline" size={15} color="#D32F2F" />
+              <Text style={styles.lockedText}>
+                Field locked. Tap "Resend OTP" to get a fresh code.
+              </Text>
+            </View>
+          )}
 
           {/* Timer / Resend row */}
           <View style={styles.resendRow}>
@@ -249,7 +344,7 @@ export function OtpVerifyModal({
             label="Verify OTP"
             onPress={handleVerify}
             loading={loading}
-            disabled={otp.length < 6 || loading}
+            disabled={otp.length < 6 || loading || locked}
             iconName="shield-check-outline"
             style={styles.verifyBtn}
           />
@@ -278,14 +373,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
   },
+  // KAV: full-screen, flex-end so sheet sits at the bottom.
+  // KAV's paddingBottom grows to = keyboard height, pushing sheet up.
   keyboardAvoid: {
     flex: 1,
+    justifyContent: 'flex-end',
   },
   sheet: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
+    // NOT position:absolute — must be a normal flex child for KAV to work
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
@@ -402,6 +497,33 @@ const styles = StyleSheet.create({
     color: '#AAAAAA',
     flex: 1,
     textAlign: 'center',
+    lineHeight: 16,
+  },
+  /** Visually hidden — only for screen-reader live-region announcements */
+  srOnly: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    overflow: 'hidden',
+    opacity: 0,
+  },
+  lockedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing[2],
+    backgroundColor: 'rgba(211,47,47,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(211,47,47,0.25)',
+    borderRadius: Radius.sm,
+    paddingVertical: Spacing[2],
+    paddingHorizontal: Spacing[3],
+    marginBottom: Spacing[3],
+  },
+  lockedText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+    color: '#D32F2F',
+    flex: 1,
     lineHeight: 16,
   },
 });

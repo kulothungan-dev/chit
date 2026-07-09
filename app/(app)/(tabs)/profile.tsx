@@ -30,6 +30,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { showError, showWarning, showInfo } from '@/utils/toast';
+import { deleteSecureItem } from '@/utils/storage';
 
 // Dynamically import expo-image-picker to prevent crash when native module is not compiled in the binary
 let ImagePicker: any = null;
@@ -59,15 +60,32 @@ const DUMMY_LEDGER: import('@/components/ui').TransactionItem[] = [];
 // Screen Component
 // ─────────────────────────────────────────────────────────────────────────────
 
+const mockLogoutApiCall = async (): Promise<void> => {
+  // Simulate network logout call
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      // 50% chance of failing to simulate network error
+      if (Math.random() < 0.5) {
+        reject(new Error('Network request failed'));
+      } else {
+        resolve();
+      }
+    }, 600);
+  });
+};
+
 export default function ProfileScreen() {
   const router = useRouter();
-  const { user, logout } = useAuthStore();
+  const { user, logout, isBiometricEnabled, setBiometricEnabled } = useAuthStore();
   const { colors, isDark } = useTheme();
   const styles = getStyles(colors, isDark);
 
   const { t, language } = useTranslation();
   const setLanguage = useUIStore((state) => state.setLanguage);
-  const [isFingerprintEnabled, setIsFingerprintEnabled] = useState(false);
+  
+  const isFingerprintEnabled = isBiometricEnabled;
+  const setIsFingerprintEnabled = setBiometricEnabled;
+
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
@@ -384,7 +402,7 @@ export default function ProfileScreen() {
     useSchemeStore.getState().resetPayments();
     useAuthStore.getState().resetOnboarding();
     logout();
-    router.replace('/login' as any);
+    router.replace('/(auth)/login' as any);
   }, [logout, router]);
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -795,7 +813,7 @@ export default function ProfileScreen() {
               label={t('enableFingerprint')}
               subtitle="Enable Fingerprint unlock"
               icon={{ name: 'fingerprint', library: 'MI' }}
-              onPress={() => setIsFingerprintEnabled((prev) => !prev)}
+              onPress={() => setIsFingerprintEnabled(!isFingerprintEnabled)}
               showChevron={false}
               rightElement={
                 <Toggle
@@ -958,15 +976,20 @@ export default function ProfileScreen() {
         cancelLabel={t('cancel')}
         confirmVariant="destructive"
         iconName="logout"
-        onConfirm={() => {
+        onConfirm={async () => {
           setIsLogoutModalVisible(false);
+          // Clear sensitive in-memory data first to prevent unauthorized API calls
           useSchemeStore.getState().resetPayments();
-          useAuthStore.getState().resetOnboarding();
-          logout();
-          router.replace({
-            pathname: '/(auth)/login' as any,
-            params: { loggedOut: 'true' },
-          });
+          
+          try {
+            await mockLogoutApiCall();
+          } catch (err) {
+            showWarning('Server logout failed. Local session cleared.', 'Session');
+          } finally {
+            await deleteSecureItem('user_mpin');
+            logout();
+            router.replace('/(auth)/login' as any);
+          }
         }}
         onCancel={() => setIsLogoutModalVisible(false)}
       />

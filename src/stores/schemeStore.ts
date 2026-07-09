@@ -136,7 +136,7 @@ function formatISTDateTime(): string {
 export const useSchemeStore = create<SchemeStoreState>()(
   persist(
     (set, get) => ({
-      schemes: [],
+      schemes: mockSchemes,
 
       addScheme: (scheme: Scheme) =>
         set((state) => ({ schemes: [...state.schemes, scheme] })),

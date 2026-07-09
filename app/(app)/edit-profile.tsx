@@ -664,7 +664,7 @@ export default function EditProfileScreen() {
 
             <FormInput
               label="PAN Card Number"
-              placeholder="10-character PAN Code"
+              placeholder="10-character PAN Number"
               value={pan}
               onChangeText={setPan}
               error={errors.pan}

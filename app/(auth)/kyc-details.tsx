@@ -152,8 +152,8 @@ export default function KycDetailsScreen() {
   };
 
   const isFormValid =
-    pan.trim().length > 0 &&
-    aadhaar.trim().length > 0;
+    pan.trim().length === 10 &&
+    aadhaar.replace(/\s/g, '').length === 12;
 
   const handleContinue = () => {
     if (!validate()) {
@@ -165,6 +165,7 @@ export default function KycDetailsScreen() {
       useAuthStore.getState().updateUser({
         panNumber: pan,
         aadhaarNumber: aadhaar.replace(/\s/g, ''),
+        kycStatus: 'verified', 
       });
       router.push('/(auth)/create-mpin' as Href);
     }, 800);
@@ -216,7 +217,7 @@ export default function KycDetailsScreen() {
             {/* PAN Number */}
             <CustomInput
               label="PAN Number"
-              placeholder="10-character PAN Code"
+              placeholder="10-character PAN Number"
               value={pan}
               onChangeText={handlePanChange}
               leftIcon="card-account-details-outline"

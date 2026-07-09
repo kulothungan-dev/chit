@@ -11,7 +11,7 @@
  *   5. Show success and navigate back to login
  */
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -28,7 +28,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, Href } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-import { FontFamily, FontSize, Spacing, Radius } from '@/constants';
+import { FontFamily, FontSize, Spacing } from '@/constants';
 import { useTranslation } from '@/utils/i18n';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
 import { AuthButton } from '@/components/ui/AuthButton';
@@ -71,12 +71,21 @@ export default function ForgotMpinScreen() {
 
   // ── Handlers ────────────────────────────────────────────────────────────────
 
-  const handlePhoneChange = (val: string) => {
-    setPhone(val.replace(/\D/g, '').slice(0, 10));
-    if (error) setError('');
-  };
+  // Stable ref so useCallback below can always read the latest error value
+  // without listing it as a dependency (which would recreate the function and
+  // hand a fresh onChangeText to TextInput on every render).
+  const errorRef = useRef(error);
+  errorRef.current = error;
 
-  const handleSendOtp = () => {
+  const handlePhoneChange = useCallback((val: string) => {
+    setPhone(val.replace(/\D/g, '').slice(0, 10));
+    if (errorRef.current) setError('');
+  }, []); // stable — never recreated
+
+  const handlePhoneFocus = useCallback(() => setIsPhoneFocused(true), []);
+  const handlePhoneBlur  = useCallback(() => setIsPhoneFocused(false), []);
+
+  const handleSendOtp = useCallback(() => {
     if (!isPhoneValid) {
       setError(t('enterValid10Digit'));
       return;
@@ -88,7 +97,7 @@ export default function ForgotMpinScreen() {
       setLoading(false);
       setIsOtpVisible(true);
     }, 800);
-  };
+  }, [isPhoneValid, t]);
 
   const handleVerifyOtp = (_otp: string) => {
     setOtpLoading(true);
@@ -97,7 +106,7 @@ export default function ForgotMpinScreen() {
     setTimeout(() => {
       setOtpLoading(false);
       setIsOtpVisible(false);
-      setPhase('mpin');
+      router.replace('/(auth)/create-mpin?mode=reset' as Href);
     }, 1000);
   };
 
@@ -213,7 +222,7 @@ export default function ForgotMpinScreen() {
           <MaterialCommunityIcons name="arrow-left" size={24} color={GOLD} />
         </TouchableOpacity>
 
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={0}>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 
             {/* Logo */}
@@ -232,14 +241,16 @@ export default function ForgotMpinScreen() {
             {/* Mobile input */}
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>{t('mobileNumber').toUpperCase()}</Text>
-              <View style={[
+              <View style={useMemo(() => [
                 styles.inputContainer,
                 isPhoneFocused && styles.inputFocused,
                 !!error && styles.inputError,
-              ]}>
-                <MaterialCommunityIcons name="cellphone" size={20} color="#9CA3AF" style={{ marginRight: Spacing[2] }} />
-                <View style={styles.divider} />
-                <Text style={styles.prefix}>+91</Text>
+              ], [isPhoneFocused, error])}>
+                <View style={styles.phonePrefixContainer}>
+                  <MaterialCommunityIcons name="cellphone" size={20} color="#9CA3AF" style={styles.phoneIcon} />
+                  <View style={styles.divider} />
+                  <Text style={styles.prefix}>+91</Text>
+                </View>
                 <TextInput
                   ref={phoneRef}
                   style={styles.textInput}
@@ -249,8 +260,8 @@ export default function ForgotMpinScreen() {
                   maxLength={10}
                   value={phone}
                   onChangeText={handlePhoneChange}
-                  onFocus={() => setIsPhoneFocused(true)}
-                  onBlur={() => setIsPhoneFocused(false)}
+                  onFocus={handlePhoneFocus}
+                  onBlur={handlePhoneBlur}
                   autoCorrect={false}
                   autoComplete="tel"
                 />
@@ -273,17 +284,20 @@ export default function ForgotMpinScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
 
-        {/* OTP verification sheet */}
-        <OtpVerifyModal
-          visible={isOtpVisible}
-          onClose={() => setIsOtpVisible(false)}
-          maskedPhone={`XXXXXX${phone.slice(6)}`}
-          onVerify={handleVerifyOtp}
-          onResend={handleResendOtp}
-          loading={otpLoading}
-          error={otpError}
-          resetKey={otpResetKey}
-        />
+        {/* OTP verification sheet — only mounted when visible to prevent
+            Android Modal from stealing TextInput keyboard focus */}
+        {isOtpVisible && (
+          <OtpVerifyModal
+            visible={isOtpVisible}
+            onClose={() => setIsOtpVisible(false)}
+            maskedPhone={`XXXXXX${phone.slice(6)}`}
+            onVerify={handleVerifyOtp}
+            onResend={handleResendOtp}
+            loading={otpLoading}
+            error={otpError}
+            resetKey={otpResetKey}
+          />
+        )}
       </SafeAreaView>
     );
   }
@@ -383,56 +397,67 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontFamily: FontFamily.semiBold,
-    fontSize: FontSize.xs,
-    color: '#888888',
-    marginBottom: Spacing[2],
+    fontSize: FontSize.xs - 1,
+    fontWeight: '600',
+    color: '#8E9AA6',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    marginBottom: Spacing[1.5],
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: '#F0E6D2',
-    borderRadius: Radius.md,
-    backgroundColor: '#FDFDFD',
-    height: 52,
+    height: 56,
+    borderWidth: 1,
+    borderColor: '#E5D5C5',
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
     paddingHorizontal: Spacing[4],
   },
   inputFocused: {
     borderColor: GOLD,
-    shadowColor: GOLD,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    borderWidth: 1.5,
   },
-  inputError: { borderColor: '#E53935' },
+  inputError: {
+    borderColor: '#E53935',
+    borderWidth: 1.5,
+  },
+  phonePrefixContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  phoneIcon: {
+    marginRight: Spacing[2],
+  },
   divider: {
     width: 1,
     height: 20,
-    backgroundColor: '#E0E0E0',
-    marginHorizontal: Spacing[2],
+    backgroundColor: '#E5D5C5',
+    marginRight: Spacing[3],
   },
   prefix: {
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.sm,
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.md,
+    fontWeight: 'bold',
     color: '#1A1A1A',
-    marginRight: Spacing[2],
+    marginRight: Spacing[3],
   },
   textInput: {
     flex: 1,
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.sm,
-    color: '#1A1A1A',
     height: '100%',
-    padding: 0,
+    fontFamily: FontFamily.regular,
+    fontSize: FontSize.md,
+    color: '#1A1A1A',
+    letterSpacing: 1.2,
   },
   errorText: {
     fontFamily: FontFamily.medium,
     fontSize: FontSize.xs,
     color: '#E53935',
-    marginTop: Spacing[2],
+    marginTop: Spacing[1],
+    paddingLeft: Spacing[1],
   },
-  btn: { width: '100%', marginTop: Spacing[2] },
+  btn: { width: '100%', marginTop: Spacing[5] },
   helpFooter: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.xs,

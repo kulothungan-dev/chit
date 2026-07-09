@@ -30,17 +30,20 @@ export interface UserProfile {
   bankIfscCode?: string;
   bankName?: string;
   bankBranch?: string;
+  kycStatus?: 'pending' | 'verified' | 'rejected' | 'incomplete';
 }
 
 interface AuthState {
   token: string | null;
   user: UserProfile | null;
   isOnboardingCompleted: boolean;
+  isBiometricEnabled: boolean;
   login: (token: string, user: UserProfile) => void;
   logout: () => void;
   updateUser: (profile: Partial<UserProfile>) => void;
   completeOnboarding: () => void;
   resetOnboarding: () => void;
+  setBiometricEnabled: (enabled: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -49,6 +52,7 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       user: null,
       isOnboardingCompleted: false,
+      isBiometricEnabled: false,
       login: (token, user) => set({ token, user }),
       logout: () => set({ token: null, user: null }),
       updateUser: (profile) =>
@@ -57,6 +61,7 @@ export const useAuthStore = create<AuthState>()(
         })),
       completeOnboarding: () => set({ isOnboardingCompleted: true }),
       resetOnboarding: () => set({ isOnboardingCompleted: false }),
+      setBiometricEnabled: (enabled) => set({ isBiometricEnabled: enabled }),
     }),
     {
       name: 'ags-auth-storage',

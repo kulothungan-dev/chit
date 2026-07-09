@@ -10,7 +10,7 @@ export default function Index() {
     return <Redirect href="/onboarding" />;
   }
   if (!token) {
-    return <Redirect href="/(auth)/login" />;
+    return <Redirect href="/(auth)/get-started" />;
   }
   return <Redirect href="/(app)/(tabs)" />;
 }

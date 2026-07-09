@@ -106,17 +106,24 @@ export function NumPad({
 
   const renderKey = (
     content: React.ReactNode,
-    onPressKey: () => void,
-    style?: object
-  ) => (
-    <TouchableOpacity
-      style={[styles.key, style]}
-      onPress={onPressKey}
-      activeOpacity={0.65}
-    >
-      {content}
-    </TouchableOpacity>
-  );
+    onPressKey?: () => void,
+    style?: any
+  ) => {
+    const isGhost = !content && !onPressKey;
+    if (isGhost) {
+      return <View style={[styles.key, style, { borderWidth: 0 }]} />;
+    }
+    return (
+      <TouchableOpacity
+        style={[styles.key, style]}
+        onPress={onPressKey}
+        activeOpacity={0.65}
+        disabled={!onPressKey}
+      >
+        {content}
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <View style={styles.wrapper}>
@@ -143,7 +150,7 @@ export function NumPad({
               color={GOLD}
             />
           ) : null,
-          onLeftKeyPress ?? (() => {}),
+          onLeftKeyPress,
           styles.keyGhost
         )}
 

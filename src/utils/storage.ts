@@ -11,6 +11,8 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 const SECURE_PREFIX = '__secure__';
 
@@ -18,12 +20,16 @@ const SECURE_PREFIX = '__secure__';
 
 /**
  * Securely saves a string value.
- * Keys are namespaced with a `__secure__` prefix to logically separate them
- * from general app data within AsyncStorage.
+ * Uses expo-secure-store on native (iOS/Android Keychain/Keystore) and AsyncStorage on Web.
  */
 export async function saveSecureItem(key: string, value: string): Promise<void> {
   try {
-    await AsyncStorage.setItem(`${SECURE_PREFIX}${key}`, value);
+    const fullKey = `${SECURE_PREFIX}${key}`;
+    if (Platform.OS === 'web') {
+      await AsyncStorage.setItem(fullKey, value);
+    } else {
+      await SecureStore.setItemAsync(fullKey, value);
+    }
   } catch (error) {
     console.error(`Error saving secure item [${key}]:`, error);
     throw error;
@@ -35,7 +41,12 @@ export async function saveSecureItem(key: string, value: string): Promise<void> 
  */
 export async function getSecureItem(key: string): Promise<string | null> {
   try {
-    return await AsyncStorage.getItem(`${SECURE_PREFIX}${key}`);
+    const fullKey = `${SECURE_PREFIX}${key}`;
+    if (Platform.OS === 'web') {
+      return await AsyncStorage.getItem(fullKey);
+    } else {
+      return await SecureStore.getItemAsync(fullKey);
+    }
   } catch (error) {
     console.error(`Error retrieving secure item [${key}]:`, error);
     return null;
@@ -47,7 +58,12 @@ export async function getSecureItem(key: string): Promise<string | null> {
  */
 export async function deleteSecureItem(key: string): Promise<void> {
   try {
-    await AsyncStorage.removeItem(`${SECURE_PREFIX}${key}`);
+    const fullKey = `${SECURE_PREFIX}${key}`;
+    if (Platform.OS === 'web') {
+      await AsyncStorage.removeItem(fullKey);
+    } else {
+      await SecureStore.deleteItemAsync(fullKey);
+    }
   } catch (error) {
     console.error(`Error deleting secure item [${key}]:`, error);
     throw error;

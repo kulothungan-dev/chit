@@ -46,6 +46,8 @@ export interface OtpInputFieldRef {
   clear: () => void;
   /** Focus the first empty cell */
   focus: () => void;
+  /** Pre-fill all cells with a given OTP string */
+  setValue: (otp: string) => void;
 }
 
 const OTP_LENGTH = 6;
@@ -68,7 +70,7 @@ export const OtpInputField = forwardRef<OtpInputFieldRef, OtpInputFieldProps>(
     const [focusedIndex, setFocusedIndex] = useState<number>(-1);
     const inputRefs = useRef<Array<TextInput | null>>(Array(length).fill(null));
 
-    // Expose clear and focus to parent via ref
+    // Expose clear, focus, and setValue to parent via ref
     useImperativeHandle(ref, () => ({
       clear: () => {
         const cleared = Array(length).fill('');
@@ -80,6 +82,16 @@ export const OtpInputField = forwardRef<OtpInputFieldRef, OtpInputFieldProps>(
         const firstEmpty = digits.findIndex((d) => d === '');
         const idx = firstEmpty === -1 ? 0 : firstEmpty;
         inputRefs.current[idx]?.focus();
+      },
+      setValue: (otp: string) => {
+        const chars = otp.slice(0, length).split('');
+        const filled = Array(length).fill('').map((_, i) => chars[i] ?? '');
+        setDigits(filled);
+        const joined = filled.join('');
+        onChange?.(joined);
+        if (joined.length === length && !joined.includes('')) {
+          onComplete?.(joined);
+        }
       },
     }));
 
