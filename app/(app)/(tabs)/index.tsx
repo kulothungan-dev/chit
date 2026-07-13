@@ -186,7 +186,7 @@ export default function HomeDashboard() {
         <BannerCarousel banners={mockBanners} />
 
         {/* ── 3.5 Active Chit Scheme / Onboarding Summary Card ── */}
-        {activeSchemes.length > 0 ? (
+        {activeSchemes.length > 0 && (
           <View style={styles.summaryCard}>
             <View style={styles.summaryHeader}>
               <View style={styles.summaryTitleCol}>
@@ -260,24 +260,6 @@ export default function HomeDashboard() {
                 <MaterialCommunityIcons name="arrow-right" size={16} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
-          </View>
-        ) : (
-          <View style={styles.welcomeCard}>
-            <View style={styles.welcomeInfo}>
-              <Text style={styles.welcomeTitle}>Start Saving Gold Today</Text>
-              <Text style={styles.welcomeSubtitle}>
-                Enroll in a flexible gold chit scheme and get up to 100% discount on making charges.
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={styles.enrollBtn}
-              onPress={() => {
-                router.push('/(app)/(tabs)/schemes');
-              }}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.enrollBtnText}>Explore Schemes</Text>
-            </TouchableOpacity>
           </View>
         )}
 
@@ -496,37 +478,5 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     fontFamily: FontFamily.bold,
     fontSize: FontSize.xs,
     color: '#FFFFFF',
-  },
-  welcomeCard: {
-    backgroundColor: '#C89B3C',
-    borderRadius: Radius.lg,
-    padding: Spacing[4],
-    gap: Spacing[3],
-  },
-  welcomeInfo: {
-    gap: 2,
-  },
-  welcomeTitle: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.md,
-    color: '#FFFFFF',
-  },
-  welcomeSubtitle: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.xs,
-    color: 'rgba(255, 255, 255, 0.9)',
-    lineHeight: 16,
-  },
-  enrollBtn: {
-    backgroundColor: '#FFFFFF',
-    paddingVertical: Spacing[2],
-    paddingHorizontal: Spacing[4],
-    borderRadius: 8,
-    alignSelf: 'flex-start',
-  },
-  enrollBtnText: {
-    fontFamily: FontFamily.bold,
-    fontSize: FontSize.xs,
-    color: '#C89B3C',
   },
 });
