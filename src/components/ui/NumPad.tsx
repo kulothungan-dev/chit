@@ -107,14 +107,16 @@ export function NumPad({
   const renderKey = (
     content: React.ReactNode,
     onPressKey?: () => void,
-    style?: any
+    style?: any,
+    keyProp?: string | number
   ) => {
     const isGhost = !content && !onPressKey;
     if (isGhost) {
-      return <View style={[styles.key, style, { borderWidth: 0 }]} />;
+      return <View key={keyProp} style={[styles.key, style, { borderWidth: 0 }]} />;
     }
     return (
       <TouchableOpacity
+        key={keyProp}
         style={[styles.key, style]}
         onPress={onPressKey}
         activeOpacity={0.65}
@@ -133,7 +135,9 @@ export function NumPad({
           {row.map((digit) =>
             renderKey(
               <Text style={styles.keyText}>{digit}</Text>,
-              () => onPress(digit)
+              () => onPress(digit),
+              undefined,
+              digit
             )
           )}
         </View>
@@ -151,20 +155,24 @@ export function NumPad({
             />
           ) : null,
           onLeftKeyPress,
-          styles.keyGhost
+          styles.keyGhost,
+          'left-key'
         )}
 
         {/* 0 */}
         {renderKey(
           <Text style={styles.keyText}>0</Text>,
-          () => onPress('0')
+          () => onPress('0'),
+          undefined,
+          'zero-key'
         )}
 
         {/* Backspace */}
         {renderKey(
           <MaterialCommunityIcons name="backspace-outline" size={22} color="#555555" />,
           onBackspace,
-          styles.keyGhost
+          styles.keyGhost,
+          'backspace-key'
         )}
       </View>
     </View>
