@@ -477,25 +477,7 @@ export default function ProfileScreen() {
 
 
 
-          {user ? (
-            getDisplayPhone() ? (
-              <Text style={[styles.userPhone, { marginTop: Spacing[2] }]}>{getDisplayPhone()}</Text>
-            ) : null
-          ) : (
-            <Text style={[styles.userPhone, { marginTop: Spacing[2] }]}>Sign in to access options</Text>
-          )}
 
-          {user?.city && (
-            <View style={styles.locationContainer}>
-              <MaterialCommunityIcons
-                name="map-marker-outline"
-                size={12}
-                color={colors.brand.primary}
-                style={{ marginRight: 2 }}
-              />
-              <Text style={styles.locationText}>{user.city}</Text>
-            </View>
-          )}
 
           {/* ── Edit Profile button/link ── */}
           <TouchableOpacity
@@ -785,15 +767,6 @@ export default function ProfileScreen() {
               subtitle="View all transactions & gold credits"
               icon={{ name: 'receipt', library: 'MI' }}
               onPress={() => setIsLedgerModalVisible(true)}
-              showDivider
-            />
-            <MenuItem
-              label="Scheme Certificates & Receipts"
-              subtitle="View digital certificates for your schemes"
-              icon={{ name: 'file-certificate-outline', library: 'MCI' }}
-              onPress={() => {
-                showInfo('Scheme Certificates & Receipts will be available in a future update.', 'Coming Soon');
-              }}
             />
           </Card>
         </View>
@@ -851,13 +824,13 @@ export default function ProfileScreen() {
               showDivider
             />
             <MenuItem
-              label="Refund Policy"
+              label={t('refundPolicy')}
               icon={{ name: 'cash-refund', library: 'MCI' }}
               onPress={() => handleNavigate('/static/refund')}
               showDivider
             />
             <MenuItem
-              label="Privacy Policy"
+              label={t('privacyPolicy')}
               icon={{ name: 'shield-lock-outline', library: 'MCI' }}
               onPress={() => handleNavigate('/static/privacy')}
             />
@@ -997,10 +970,10 @@ export default function ProfileScreen() {
       {/* ── Delete Confirmation Modal ── */}
       <ConfirmationModal
         visible={isDeleteModalVisible}
-        title="Are you sure?"
-        message="Once you delete your account, you won't be able to log in to this app. Do you really want to delete your account?"
-        confirmLabel="DELETE MY ACCOUNT"
-        cancelLabel="CANCEL"
+        title={t('deleteConfirmTitle')}
+        message={t('deleteConfirmDesc')}
+        confirmLabel={t('deleteConfirmLabel')}
+        cancelLabel={t('cancel')}
         confirmVariant="destructive"
         iconName="delete-outline"
         iconLibrary="MI"
@@ -1011,9 +984,9 @@ export default function ProfileScreen() {
       {/* ── Clear Data Confirmation Modal ── */}
       <ConfirmationModal
         visible={isClearDataModalVisible}
-        title="Clear App Data"
-        message="Are you sure you want to reset all schemes, progress, and transaction receipt history? This action is permanent."
-        confirmLabel="Clear Data"
+        title={t('clearDataTitle')}
+        message={t('clearDataDesc')}
+        confirmLabel={t('clearDataConfirmLabel')}
         cancelLabel={t('cancel')}
         confirmVariant="destructive"
         iconName="refresh"
@@ -1052,9 +1025,6 @@ export default function ProfileScreen() {
                   data={[
                     { label: 'English', value: 'English' },
                     { label: 'Tamil (தமிழ்)', value: 'Tamil' },
-                    { label: 'Malayalam (മലയാളം)', value: 'Malayalam' },
-                    { label: 'Hindi (हिन्दी)', value: 'Hindi' },
-                    { label: 'Telugu (తెలుగు)', value: 'Telugu' },
                   ]}
                   keyExtractor={(item) => item.value}
                   renderItem={({ item }) => {

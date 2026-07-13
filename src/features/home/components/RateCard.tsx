@@ -10,6 +10,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing } from '../../../constants';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 import type { MetalRate } from '../types/home.types';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -22,14 +23,12 @@ interface RateCardProps {
 
 const METAL_CONFIG = {
   GOLD: {
-    label: 'GOLD RATE',
     iconName: 'gold' as const,
     iconColor: '#C9920A',
     iconBg: '#FEF3C7',
     accentColor: '#C9920A',
   },
   SILVER: {
-    label: 'SILVER RATE',
     iconName: 'circle-multiple-outline' as const,
     iconColor: '#8A8A8A',
     iconBg: '#F0F0F0',
@@ -48,8 +47,10 @@ function formatRate(rate: number): string {
 
 export const RateCard = memo<RateCardProps>(({ data }) => {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = getStyles(colors);
   const conf = METAL_CONFIG[data.metal];
+  const label = data.metal === 'GOLD' ? t('goldRate') : t('silverRate');
 
   return (
     <View style={styles.card}>
@@ -64,7 +65,7 @@ export const RateCard = memo<RateCardProps>(({ data }) => {
 
       {/* Label */}
       <Text style={[styles.label, { color: conf.accentColor }]}>
-        {conf.label}
+        {label}
       </Text>
 
       {/* Rate Value */}

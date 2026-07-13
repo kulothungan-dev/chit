@@ -15,11 +15,13 @@ import { AppHeader, Card } from '@/components/ui';
 
 // ── Theme & Constants ────────────────────────────────────────────────────────
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 import { FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 
 export default function RefundPolicyScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = getStyles(colors);
 
   const handleBack = useCallback(() => {
@@ -30,7 +32,7 @@ export default function RefundPolicyScreen() {
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       {/* ── AppHeader ── */}
       <AppHeader
-        title="Refund Policy"
+        title={t('refundPolicy')}
         variant="brand"
         showBack
         onBackPress={handleBack}
@@ -42,44 +44,44 @@ export default function RefundPolicyScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.welcomeText}>
-          Thank you for choosing AGS Thangamaligai. Please read our Refund & Cancellation policies carefully to understand rules regarding scheme pre-closures, payment defaults, and gold redemption.
+          {t('refundWelcome' as any)}
         </Text>
 
         {/* Clause 1 */}
         <Card variant="default" style={styles.clauseCard}>
-          <Text style={styles.clauseTitle}>1. Gold Savings Plan Cancellations</Text>
+          <Text style={styles.clauseTitle}>{t('refundC1Title' as any)}</Text>
           <Text style={styles.clauseText}>
-            Enrolled gold savings plans cannot be cancelled for cash. In accordance with Reserve Bank of India (RBI) guidelines, accumulated gold weight or deposits cannot be refunded as cash under any circumstances. All schemes must be redeemed in the form of gold/silver jewelry at our showrooms upon maturity.
+            {t('refundC1Text' as any)}
           </Text>
         </Card>
 
         {/* Clause 2 */}
         <Card variant="default" style={styles.clauseCard}>
-          <Text style={styles.clauseTitle}>2. Double Payment & Technical Errors</Text>
+          <Text style={styles.clauseTitle}>{t('refundC2Title' as any)}</Text>
           <Text style={styles.clauseText}>
-            In the event of a technical glitch causing a duplicate debit for the same installment cycle, the excess amount will be refunded directly to the customer's original payment method (bank account/UPI) within 5 to 7 working days. Users can submit payment logs and transaction IDs to support.
+            {t('refundC2Text' as any)}
           </Text>
         </Card>
 
         {/* Clause 3 */}
         <Card variant="default" style={styles.clauseCard}>
-          <Text style={styles.clauseTitle}>3. Pre-Closure Policy</Text>
+          <Text style={styles.clauseTitle}>{t('refundC3Title' as any)}</Text>
           <Text style={styles.clauseText}>
-            If you wish to close your scheme before the designated maturity period (e.g. before 11 months), you may purchase jewelry equivalent to the accumulated cash or gold weight credited to your account up to that date. However, no promotional benefits, bonus months, or wastage discounts will apply.
+            {t('refundC3Text' as any)}
           </Text>
         </Card>
 
         {/* Clause 4 */}
         <Card variant="default" style={styles.clauseCard}>
-          <Text style={styles.clauseTitle}>4. Non-Refundable Charges</Text>
+          <Text style={styles.clauseTitle}>{t('refundC4Title' as any)}</Text>
           <Text style={styles.clauseText}>
-            GST, gateway processing fees, and standard bank transaction charges levied during monthly installments are strictly non-refundable and will not be credited back during pre-closure or redemption adjustments.
+            {t('refundC4Text' as any)}
           </Text>
         </Card>
 
         {/* Footer info */}
         <Text style={styles.footerNote}>
-          For refund queries or transaction dispute resolutions, please write to us at support@agsthangamaligai.com with your registered Member ID.
+          {t('refundFooter' as any)}
         </Text>
       </ScrollView>
     </SafeAreaView>

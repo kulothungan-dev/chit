@@ -13,6 +13,7 @@ import React, { memo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing } from '../../../constants';
 import { useTheme } from '../../../hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 import type { SavingSchemeProduct } from '../types/home.types';
 
 interface SavingSchemeCardProps {
@@ -23,6 +24,7 @@ interface SavingSchemeCardProps {
 
 export const SavingSchemeCard = memo<SavingSchemeCardProps>(({ scheme, onPress, width = 290 }) => {
   const { isDark } = useTheme();
+  const { t } = useTranslation();
   
   const bg = scheme.backgroundColor || '#3D1A0A';
   const overlay = scheme.overlayColor || 'rgba(0,0,0,0.40)';
@@ -59,7 +61,7 @@ export const SavingSchemeCard = memo<SavingSchemeCardProps>(({ scheme, onPress, 
         
         {/* Explore More link */}
         <Text style={styles.exploreMore}>
-          EXPLORE MORE →
+          {t('exploreMore')}
         </Text>
       </View>
     </TouchableOpacity>

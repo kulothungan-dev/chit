@@ -21,6 +21,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { AppHeader, PrimaryButton, Card } from '@/components/ui';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/utils/i18n';
+import { useUIStore } from '@/stores/uiStore';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 
 const GOLDEN_SEED_BENEFITS = [
@@ -146,22 +147,163 @@ const DIGI_GOLD_BENEFITS = [
   "14.எந்த நேரத்திலும் விதிமுறைகள் மற்றும் நிபந்தனைகளை மாற்றம் செய்ய நிறுவனத்திற்கு உரிமை உண்டு,சர்ச்சைகள் ஏதேனும் இருந்தால் தேவகோட்டை நீதிமன்றத்தின் அதிகார வரம்புக்கு உட்பட்டது."
 ];
 
-const getSchemeBenefits = (title: string): string[] => {
+const GOLDEN_SEED_BENEFITS_EN = [
+  "1. Under this scheme, you can save a small amount monthly to purchase gold jewellery. You can choose a monthly instalment amount from: ₹500, ₹1000, ₹2000, ₹3000, ₹5000, ₹10000, ₹20000, ₹30000, ₹50000/-. The instalment paid by all customers will be credited as gold weight.",
+  "2. Under this Golden Seed Harvest Scheme, the monthly instalment amount will be credited as gold weight at the prevailing market rate of that day.",
+  "3. The weight of gold credited for each instalment may vary depending on the prevailing market price of gold at the time of payment.",
+  "4. The interval between each monthly instalment must be 30 days.",
+  "5. The scheme will mature only after the completion of the 11-month tenure from the date of enrollment.",
+  "6. Customers can purchase gold jewellery only 30 days after completing their 11th instalment.",
+  "7. Upon maturity, customers can collect gold jewellery equivalent to the accumulated gold weight with a 50% discount on value-added charges like wastage (wastage/making charges). (For example, if the wastage for the selected jewellery is 22%, the customer pays 11% and the difference in making charges, plus GST on the total gold weight).",
+  "8. For jewellery purchased exceeding the accumulated gold weight, the customer must pay the value of the excess jewellery along with full value-added charges like wastage, making charges, and GST.",
+  "9. The instalment amount fixed at the time of the first payment cannot be changed later. Customers must pay the selected amount for 11 months.",
+  "10. If customers wish to withdraw before the maturity date, the market rate will only be determined on the purchase date, scheme benefits will not be provided, and no cash refunds will be given.",
+  "11. Customers must pay 3% GST as per government regulations. Any future changes in government taxation must be borne by the customer.",
+  "12. If the total value of the 11 instalments exceeds ₹2,00,000, customers must submit their PAN card details.",
+  "13. Customers cannot purchase gold coins under this scheme.",
+  "14. Only the person whose name is registered at the time of enrollment can close/complete the scheme. If the registered person is disabled or deceased, the nominee can claim the scheme benefits by submitting relevant identity proof and certificates.",
+  "15. The accumulated weight under this scheme can only be redeemed as gold jewellery and under no circumstances will the scheme amount be refunded as cash. Only readymade jewellery can be purchased under this scheme.",
+  "17. For special items like diamonds, uncut diamonds, antique jewellery, ruby, and emerald, customers must pay other value-added charges (wastage, making charges, and stone charges).",
+  "18. Customers can appoint a nominee by submitting KYC details. If the nominee is a minor (under 18 years), the guardian's name, relationship, and signature must be clearly specified in the application.",
+  "19. Upon scheme maturity, the customer's mobile number and signature will be verified via OTP.",
+  "20. Customers cannot transfer this scheme to any other person or relative.",
+  "21. Any change in address or phone number must be reported to the company immediately.",
+  "22. If jewellery is not purchased within 35 days from the maturity date, the customer's accumulated amount will be credited as cash only.",
+  "23. In case the passbook is lost, the customer must inform the company immediately and obtain a new passbook by submitting relevant KYC details.",
+  "24. This Golden Seed Harvest Scheme cannot be combined with other schemes, festival offers, or discounts.",
+  "25. The company is not responsible for fluctuations in the market price of gold.",
+  "26. The company reserves the right to modify the terms and conditions at any time. Any disputes are subject to the jurisdiction of the Devakottai Court."
+];
+
+const GOLDEN_MONEY_BENEFITS_EN = [
+  "1. Under this scheme, you can save a small amount monthly to purchase gold jewellery. Choose a monthly instalment amount from: ₹500, ₹1000, ₹2000, ₹3000, ₹5000, ₹10000, ₹20000, ₹30000, ₹50000/-. The instalment paid by customers will be credited as cash value.",
+  "2. Under this Golden Money Harvest Scheme, the monthly instalments you pay will be accumulated solely as a cash value.",
+  "3. The interval between each monthly instalment must be 30 days.",
+  "4. The scheme will mature only after the completion of the 11-month tenure from the date of enrollment.",
+  "5. Customers can purchase gold jewellery only 30 days after completing the 11th instalment.",
+  "6. Upon maturity, customers can purchase gold jewellery equivalent to the accumulated amount with 100% discount on wastage/making charges (without bonus) at the prevailing market price on the date of purchase, plus GST.\n\n(OR)\n\nCustomers can receive a 1-month instalment bonus added to their accumulated amount to purchase gold jewellery at the prevailing market price, but wastage, making charges, and GST will apply.",
+  "7. If you select jewellery exceeding the weight equivalent to your accumulated amount, you must pay the wastage, making charges, and GST for the excess weight.",
+  "8. The instalment amount fixed at the time of the first payment cannot be changed later. Customers must pay the selected amount for 11 months.",
+  "9. If customers wish to withdraw before the maturity date, the market rate will only be determined on the purchase date, scheme benefits will not be provided, and no cash refunds will be given.",
+  "10. Customers must pay 3% GST as per government regulations. Any future changes in government taxation must be borne by the customer.",
+  "11. If the total value of the 11 instalments exceeds ₹2,00,000, customers must submit their PAN card details.",
+  "12. Under this scheme, customers can purchase gold coins with their accumulated amount, but no bonus will be provided.",
+  "13. Only the person whose name is registered at the time of enrollment can close/complete the scheme. If the registered person is disabled or deceased, the nominee can claim the scheme benefits by submitting relevant identity proof and certificates.",
+  "14. The scheme amount can only be redeemed as gold or silver jewellery, and under no circumstances will the amount be refunded as cash. Only readymade jewellery can be purchased under this scheme.",
+  "15. For special items like diamonds, uncut diamonds, antique jewellery, ruby, emerald, antique silver articles, silver Chettinad vessels, and silver jewellery, customers must pay other value-added charges (wastage, making charges, and stone charges).",
+  "16. Customers can appoint a nominee by submitting KYC details. If the nominee is a minor (under 18 years), the guardian's name, relationship, and signature must be clearly specified in the application.",
+  "17. Upon scheme maturity, the customer's mobile number and signature will be verified via OTP.",
+  "18. Customers cannot transfer this scheme to any other person or relative.",
+  "19. If jewellery is not purchased within 35 days from the maturity date, the customer's accumulated amount will be credited as cash only.",
+  "20. Any change in address or phone number must be reported to the company immediately.",
+  "21. In case the passbook is lost, the customer must inform the company immediately and obtain a new passbook by submitting relevant KYC details.",
+  "22. This Golden Money Harvest Scheme cannot be combined with other schemes, festival offers, or discounts.",
+  "23. The company is not responsible for fluctuations in the market price of gold.",
+  "24. The company reserves the right to modify the terms and conditions at any time. Any disputes are subject to the jurisdiction of the Devakottai Court."
+];
+
+const DAILY_SAVINGS_BENEFITS_EN = [
+  "1. Under this scheme, customers can save any amount above ₹100 at any time, within the first 330 days from the date of the first payment.",
+  "2. The 330-day savings tenure starts from the first payment date. During this period, customers can make daily payments. The scheme will mature on the 360th day from the registration date.",
+  "3. No benefits will be provided for payments made during the final 30 days (i.e. from the 331st day to the 360th day). Upon maturity, customers can buy gold jewellery equivalent to the accumulated amount with a 100% discount on wastage/making charges (without bonus) at the prevailing market price, plus GST.",
+  "4. Payments must be made on at least 70 days in every 100-day period.",
+  "5. Lumpsum payments must not be made towards the end of the scheme. If done, no scheme benefits will be provided.",
+  "6. At least 35% of the total estimated scheme target must be paid in every 100-day interval.",
+  "7. If you select jewellery exceeding the weight equivalent to your accumulated amount, you must pay the wastage, making charges, and GST for the excess weight.",
+  "8. If customers wish to withdraw before the maturity date, the market rate will only be determined on the purchase date, scheme benefits will not be provided, and no cash refunds will be given.",
+  "9. Customers must pay 3% GST as per government regulations. Any future changes in government taxation must be borne by the customer.",
+  "10. If the value of the selected jewellery exceeds ₹2,00,000, customers must submit their PAN card details.",
+  "11. Under this scheme, customers can purchase gold coins with their accumulated amount, but no bonus will be provided.",
+  "12. Only the person whose name is registered at the time of enrollment can close/complete the scheme. If the registered person is disabled or deceased, the nominee can claim the scheme benefits by submitting relevant identity proof and certificates.",
+  "13. The scheme amount can only be redeemed as gold or silver jewellery, and under no circumstances will the amount be refunded as cash. Only readymade jewellery can be purchased under this scheme.",
+  "14. For special items like diamonds, uncut diamonds, antique jewellery, ruby, emerald, antique silver articles, silver Chettinad vessels, and silver jewellery, customers must pay other value-added charges (wastage, making charges, and stone charges).",
+  "15. Customers can appoint a nominee by submitting KYC details. If the nominee is a minor (under 18 years), the guardian's name, relationship, and signature must be clearly specified in the application.",
+  "16. Upon scheme maturity, the customer's mobile number and signature will be verified via OTP.",
+  "17. Customers cannot transfer this scheme to any other person or relative.",
+  "18. Any change in address or phone number must be reported to the company immediately.",
+  "19. This Daily Savings Scheme cannot be combined with other schemes, festival offers, or discounts.",
+  "20. If jewellery is not purchased within 35 days from the maturity date, the customer's accumulated amount will be credited as cash only.",
+  "21. The company is not responsible for fluctuations in the market price of gold.",
+  "22. Only readymade jewellery can be purchased under this scheme.",
+  "23. The company reserves the right to modify the terms and conditions at any time. Any disputes are subject to the jurisdiction of the Devakottai Court.",
+  "24. The amount for this scheme can only be paid via the Sri Shankar Jewellery mobile app and Sri Shankar Jewellery website."
+];
+
+const ONE_TIME_INVESTMENT_BENEFITS_EN = [
+  "1. Under this scheme, customers can invest a lump sum to purchase gold jewellery.",
+  "2. The amount invested will be credited as gold weight (916 purity) at the prevailing market price of that day, protecting the investment from gold price fluctuations.",
+  "3. Persons wishing to join this scheme must be at least 18 years of age.",
+  "4. Customers can invest a minimum of ₹10,000.",
+  "5. The scheme will mature after 365 days from the date of enrollment.",
+  "6. Upon maturity, customers can buy gold jewellery equivalent to the accumulated gold weight with a 100% discount on wastage/making charges, plus GST on the total gold weight.",
+  "7. For jewellery purchased exceeding the accumulated gold weight, the customer must pay the value of the excess jewellery along with wastage, making charges, and GST at current rates.",
+  "8. If customers wish to withdraw before the maturity date, scheme benefits will not be provided. Since the accumulated savings are in gold weight, only gold jewellery can be collected, and no cash refunds will be given.",
+  "9. Customers must pay 3% GST as per government regulations. Any future changes in government taxation must be borne by the customer.",
+  "10. Customers must submit their PAN card details when joining this scheme.",
+  "11. Only readymade jewellery can be purchased under this scheme.",
+  "12. For special items like diamonds, uncut diamonds, antique jewellery, ruby, and emerald, customers must pay other value-added charges (wastage, making charges, and stone charges).",
+  "13. No interest is paid on the invested amount under this scheme.",
+  "14. The gold scheme passbook issued under this scheme must be kept safe and must be brought when collecting jewellery, without which jewellery cannot be obtained.",
+  "15. Only the person whose name is registered at the time of enrollment can close/complete the scheme. If the registered person is disabled or deceased, the nominee can claim the scheme benefits by submitting relevant identity proof and certificates.",
+  "16. If the passbook is lost, a duplicate will be issued only after a written request is received from the customer.",
+  "17. If jewellery is not purchased within 35 days from the maturity date, the customer's accumulated amount will be credited as cash only.",
+  "18. Upon scheme maturity, the process will be completed via OTP.",
+  "19. This scheme cannot be combined with other schemes, festival offers, or discounts.",
+  "20. The company is not responsible for fluctuations in the market price of gold.",
+  "21. The company reserves the right to modify the terms and conditions at any time. Any disputes are subject to the jurisdiction of the Devakottai Court."
+];
+
+const DIGI_GOLD_BENEFITS_EN = [
+  "1. Under this scheme, you can save in gold starting from ₹100. You can deposit money and save gold at any time and any number of times. The tenure starts from the first payment.",
+  "2. The scheme duration is 330 days only.",
+  "3. In this scheme: \n- Up to 100 days: 4% bonus\n- 101st to 200th day: 2% bonus\n- 201st to 300th day: 1% bonus\nNo benefits will be provided for deposits made during the final 30 days (i.e. from the 301st to the 330th day).",
+  "4. The deposits paid will be credited as gold weight at the prevailing market rate of that day.",
+  "5. Wastage, making charges, stone charges, hallmarking charges, and GST must be paid under this scheme.",
+  "6. Gold coins can be purchased under this scheme.",
+  "7. If you withdraw before the maturity date, scheme benefits will not be provided, and no cash refunds will be given.",
+  "8. Only the person whose name is registered at the time of enrollment can close/complete the scheme. If the registered person is disabled or deceased, the nominee can claim the scheme benefits by submitting relevant identity proof and certificates.",
+  "9. Upon scheme maturity, the process will be completed via OTP.",
+  "10. This scheme cannot be combined with other schemes, festival offers, or discounts.",
+  "11. If jewellery is not purchased within 35 days from the maturity date, the customer's accumulated amount will be credited as cash only.",
+  "12. Customers must submit their PAN card details when joining this scheme.",
+  "13. Only readymade jewellery can be purchased under this scheme.",
+  "14. The company reserves the right to modify the terms and conditions at any time. Any disputes are subject to the jurisdiction of the Devakottai Court."
+];
+
+const getSchemeBenefits = (title: string, language: 'Tamil' | 'English'): string[] => {
   const titleUpper = title.toUpperCase();
-  if (titleUpper.includes('GOLDEN SEED')) {
-    return GOLDEN_SEED_BENEFITS;
-  }
-  if (titleUpper.includes('GOLDEN MONEY')) {
-    return GOLDEN_MONEY_BENEFITS;
-  }
-  if (titleUpper.includes('DAILY')) {
-    return DAILY_SAVINGS_BENEFITS;
-  }
-  if (titleUpper.includes('ONE TIME')) {
-    return ONE_TIME_INVESTMENT_BENEFITS;
-  }
-  if (titleUpper.includes('DIGI GOLD')) {
-    return DIGI_GOLD_BENEFITS;
+  if (language === 'Tamil') {
+    if (titleUpper.includes('GOLDEN SEED')) {
+      return GOLDEN_SEED_BENEFITS;
+    }
+    if (titleUpper.includes('GOLDEN MONEY')) {
+      return GOLDEN_MONEY_BENEFITS;
+    }
+    if (titleUpper.includes('DAILY')) {
+      return DAILY_SAVINGS_BENEFITS;
+    }
+    if (titleUpper.includes('ONE TIME')) {
+      return ONE_TIME_INVESTMENT_BENEFITS;
+    }
+    if (titleUpper.includes('DIGI GOLD')) {
+      return DIGI_GOLD_BENEFITS;
+    }
+  } else {
+    if (titleUpper.includes('GOLDEN SEED')) {
+      return GOLDEN_SEED_BENEFITS_EN;
+    }
+    if (titleUpper.includes('GOLDEN MONEY')) {
+      return GOLDEN_MONEY_BENEFITS_EN;
+    }
+    if (titleUpper.includes('DAILY')) {
+      return DAILY_SAVINGS_BENEFITS_EN;
+    }
+    if (titleUpper.includes('ONE TIME')) {
+      return ONE_TIME_INVESTMENT_BENEFITS_EN;
+    }
+    if (titleUpper.includes('DIGI GOLD')) {
+      return DIGI_GOLD_BENEFITS_EN;
+    }
   }
   return [
     "0% wastage and making charges on maturity",
@@ -206,6 +348,16 @@ export default function SchemeDetailsScreen() {
   const [error, setError] = useState('');
   const [fontSizeIndex, setFontSizeIndex] = useState(1); // 0 = Small, 1 = Regular, 2 = Large
 
+  // ── Benefits Language (LOCAL – does NOT affect the global app language) ──────
+  // Seeded from the global language so it respects the user's default preference,
+  // but toggling here is purely scoped to the Scheme Benefits section.
+  const globalLanguage = useUIStore((state) => state.language || 'English') as 'Tamil' | 'English';
+  const [benefitsLang, setBenefitsLang] = useState<'Tamil' | 'English'>(globalLanguage);
+
+  // Keep benefitsLang in sync when global language changes (e.g. user changes it in Profile)
+  useEffect(() => {
+    setBenefitsLang(globalLanguage);
+  }, [globalLanguage]);
 
   const getFontSizeAndLineHeight = () => {
     switch (fontSizeIndex) {
@@ -275,33 +427,60 @@ export default function SchemeDetailsScreen() {
           {/* Scheme benefits / features for enhanced premium visual aesthetics */}
           <View style={styles.featuresContainer}>
             <View style={styles.featuresHeaderRow}>
-              <Text style={[styles.featuresHeading, { color: colors.text.primary }]}>Scheme Benefits</Text>
-              <View style={styles.zoomContainer}>
-                <Text style={[styles.zoomLabel, { color: colors.text.muted }]}>Text Size:</Text>
-                <TouchableOpacity
-                  style={[styles.zoomBtn, fontSizeIndex === 0 && styles.zoomBtnActive]}
-                  onPress={() => setFontSizeIndex(0)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.zoomBtnText, { color: fontSizeIndex === 0 ? Colors.gold.gold : colors.text.secondary }]}>A-</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.zoomBtn, fontSizeIndex === 1 && styles.zoomBtnActive]}
-                  onPress={() => setFontSizeIndex(1)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.zoomBtnText, { color: fontSizeIndex === 1 ? Colors.gold.gold : colors.text.secondary }]}>A</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.zoomBtn, fontSizeIndex === 2 && styles.zoomBtnActive]}
-                  onPress={() => setFontSizeIndex(2)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.zoomBtnText, { color: fontSizeIndex === 2 ? Colors.gold.gold : colors.text.secondary }]}>A+</Text>
-                </TouchableOpacity>
+              <Text style={[styles.featuresHeading, { color: colors.text.primary, marginTop: Spacing[1] }]}>Scheme Benefits</Text>
+              <View style={styles.controlsCol}>
+                {/* Language Switcher — LOCAL scope only, does NOT change global language */}
+                <View style={styles.zoomContainer}>
+                  <Text style={[styles.zoomLabel, { color: colors.text.muted }]}>Language:</Text>
+                  <TouchableOpacity
+                    style={[styles.zoomBtn, benefitsLang === 'Tamil' && styles.zoomBtnActive]}
+                    onPress={() => setBenefitsLang('Tamil')}
+                    activeOpacity={0.7}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <Text style={[styles.zoomBtnText, { color: benefitsLang === 'Tamil' ? Colors.gold.gold : colors.text.secondary, fontSize: 10 }]}>தமிழ்</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.zoomBtn, benefitsLang === 'English' && styles.zoomBtnActive]}
+                    onPress={() => setBenefitsLang('English')}
+                    activeOpacity={0.7}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <Text style={[styles.zoomBtnText, { color: benefitsLang === 'English' ? Colors.gold.gold : colors.text.secondary, fontSize: 10 }]}>EN</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Text Size Switcher */}
+                <View style={styles.zoomContainer}>
+                  <Text style={[styles.zoomLabel, { color: colors.text.muted }]}>Text Size:</Text>
+                  <TouchableOpacity
+                    style={[styles.zoomBtn, fontSizeIndex === 0 && styles.zoomBtnActive]}
+                    onPress={() => setFontSizeIndex(0)}
+                    activeOpacity={0.7}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <Text style={[styles.zoomBtnText, { color: fontSizeIndex === 0 ? Colors.gold.gold : colors.text.secondary }]}>A-</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.zoomBtn, fontSizeIndex === 1 && styles.zoomBtnActive]}
+                    onPress={() => setFontSizeIndex(1)}
+                    activeOpacity={0.7}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <Text style={[styles.zoomBtnText, { color: fontSizeIndex === 1 ? Colors.gold.gold : colors.text.secondary }]}>A</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.zoomBtn, fontSizeIndex === 2 && styles.zoomBtnActive]}
+                    onPress={() => setFontSizeIndex(2)}
+                    activeOpacity={0.7}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <Text style={[styles.zoomBtnText, { color: fontSizeIndex === 2 ? Colors.gold.gold : colors.text.secondary }]}>A+</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
             </View>
-            {getSchemeBenefits(schemeTitleText).map((benefit, index) => (
+            {getSchemeBenefits(schemeTitleText, benefitsLang).map((benefit, index) => (
               <View key={index} style={styles.featureItem}>
                 <MaterialCommunityIcons name="check-circle" size={18} color={Colors.gold.gold} style={{ marginTop: 2 }} />
                 <Text style={[styles.featureText, { color: colors.text.secondary, fontSize: activeFontSize, lineHeight: activeLineHeight }]}>
@@ -413,8 +592,13 @@ const getStyles = (colors: any) => StyleSheet.create({
   featuresHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: Spacing[3],
+  },
+  controlsCol: {
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    gap: Spacing[2],
   },
   featuresHeading: {
     fontFamily: FontFamily.bold,
@@ -427,7 +611,7 @@ const getStyles = (colors: any) => StyleSheet.create({
     gap: Spacing[1],
     backgroundColor: colors.background.app,
     borderRadius: Radius.sm,
-    padding: 2,
+    padding: 3,
     borderWidth: 1,
     borderColor: colors.border.muted,
   },
@@ -439,11 +623,11 @@ const getStyles = (colors: any) => StyleSheet.create({
   },
   zoomBtn: {
     paddingHorizontal: Spacing[2],
-    paddingVertical: 2,
+    paddingVertical: 5,
     borderRadius: Radius.xs,
     justifyContent: 'center',
     alignItems: 'center',
-    minWidth: 26,
+    minWidth: 32,
   },
   zoomBtnActive: {
     backgroundColor: 'rgba(212, 175, 55, 0.15)',

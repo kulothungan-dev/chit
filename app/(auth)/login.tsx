@@ -314,9 +314,6 @@ export default function LoginScreen() {
                   data={[
                     { label: 'English', value: 'English' },
                     { label: 'Tamil (தமிழ்)', value: 'Tamil' },
-                    { label: 'Malayalam (മലയാളം)', value: 'Malayalam' },
-                    { label: 'Hindi (हिन्दी)', value: 'Hindi' },
-                    { label: 'Telugu (తెలుగు)', value: 'Telugu' },
                   ]}
                   keyExtractor={(item) => item.value}
                   renderItem={({ item }) => {

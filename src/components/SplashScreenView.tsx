@@ -83,37 +83,37 @@ export default function SplashScreenView({ onFinish }: SplashScreenViewProps) {
       Animated.parallel([
         Animated.spring(logoScale, {
           toValue: 1,
-          friction: 5,
-          tension: 60,
+          friction: 6,
+          tension: 80,
           useNativeDriver: true,
         }),
         Animated.timing(logoOpacity, {
           toValue: 1,
-          duration: 500,
+          duration: 300,
           useNativeDriver: true,
         }),
       ]),
 
       // Phase 2 — title rises
       Animated.parallel([
-        Animated.timing(titleOpacity, { toValue: 1, duration: 450, useNativeDriver: true }),
-        Animated.timing(titleY,       { toValue: 0, duration: 450, useNativeDriver: true }),
+        Animated.timing(titleOpacity, { toValue: 1, duration: 250, useNativeDriver: true }),
+        Animated.timing(titleY,       { toValue: 0, duration: 250, useNativeDriver: true }),
       ]),
 
       // Phase 3 — subtitle rises
       Animated.parallel([
-        Animated.timing(subtitleOpacity, { toValue: 1, duration: 350, useNativeDriver: true }),
-        Animated.timing(subtitleY,       { toValue: 0, duration: 350, useNativeDriver: true }),
+        Animated.timing(subtitleOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+        Animated.timing(subtitleY,       { toValue: 0, duration: 200, useNativeDriver: true }),
       ]),
 
       // Phase 4 — loader appears
-      Animated.timing(loaderOpacity, { toValue: 1, duration: 300, useNativeDriver: true }),
+      Animated.timing(loaderOpacity, { toValue: 1, duration: 150, useNativeDriver: true }),
 
       // Hold
-      Animated.delay(1200),
+      Animated.delay(300),
 
       // Phase 5 — fade out
-      Animated.timing(containerOpacity, { toValue: 0, duration: 500, useNativeDriver: true }),
+      Animated.timing(containerOpacity, { toValue: 0, duration: 250, useNativeDriver: true }),
     ]).start(() => onFinish());
   }, []);
 

@@ -65,10 +65,10 @@ import {
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
-function formatLastUpdated(isoString: string): string {
+function formatLastUpdated(isoString: string, t: any): string {
   try {
     const date = new Date(isoString);
-    return `Last Updated @ ${date.toLocaleDateString('en-IN', {
+    return `${t('lastUpdated')} @ ${date.toLocaleDateString('en-IN', {
       month: 'long',
       day: 'numeric',
       year: 'numeric',
@@ -79,7 +79,7 @@ function formatLastUpdated(isoString: string): string {
       hour12: true,
     })}`;
   } catch {
-    return 'Last Updated —';
+    return `${t('lastUpdated')} —`;
   }
 }
 
@@ -172,7 +172,7 @@ export default function HomeDashboard() {
       >
         {/* ── 1. Last Updated ── */}
         <Text style={styles.lastUpdated}>
-          {formatLastUpdated(currentRates.lastUpdatedAt)}
+          {formatLastUpdated(currentRates.lastUpdatedAt, t)}
         </Text>
 
         {/* ── 2. Rate Row ── */}
@@ -185,83 +185,7 @@ export default function HomeDashboard() {
         {/* ── 3. Banner Carousel ── */}
         <BannerCarousel banners={mockBanners} />
 
-        {/* ── 3.5 Active Chit Scheme / Onboarding Summary Card ── */}
-        {activeSchemes.length > 0 && (
-          <View style={styles.summaryCard}>
-            <View style={styles.summaryHeader}>
-              <View style={styles.summaryTitleCol}>
-                <Text style={styles.summaryTitleLabel}>ACTIVE ENROLLMENT</Text>
-                <Text style={styles.summarySchemeName} numberOfLines={1}>
-                  {activeSchemes[0].name}
-                </Text>
-                <Text style={styles.summarySchemeId}>
-                  ID: {activeSchemes[0].schemeId}
-                </Text>
-              </View>
-              <View style={styles.goldBadge}>
-                <MaterialCommunityIcons name="gold" size={18} color="#C89B3C" />
-                <Text style={styles.goldBadgeText}>Active Chit</Text>
-              </View>
-            </View>
 
-            <View style={styles.summaryDivider} />
-
-            <View style={styles.metricsRow}>
-              <View style={styles.metricItem}>
-                <Text style={styles.metricItemLabel}>GOLD BALANCE</Text>
-                <Text style={styles.metricItemValue}>
-                  {(() => {
-                    const entry = payments[activeSchemes[0].schemeId];
-                    const additionalPaid = entry?.additionalPaid ?? 0;
-                    const successAttempts = entry?.attempts?.filter(a => a.status === 'Success') ?? [];
-                    const extraWeightFromAttempts = successAttempts.reduce((sum, a) => {
-                      const w = (a as any).weightRaw ?? ((a as any).amountRaw ? (a as any).amountRaw / 7200 : 0);
-                      return sum + w;
-                    }, 0);
-                    const extraWeight = extraWeightFromAttempts > 0
-                      ? extraWeightFromAttempts
-                      : (additionalPaid * activeSchemes[0].monthlyInstalment) / 7200;
-                    return (activeSchemes[0].totalWeightSaved + extraWeight).toFixed(3);
-                  })()}g
-                </Text>
-              </View>
-              <View style={styles.metricItem}>
-                <Text style={styles.metricItemLabel}>TOTAL INVESTED</Text>
-                <Text style={styles.metricItemValue}>
-                  ₹{(
-                    activeSchemes[0].totalSavedAmount +
-                    (payments[activeSchemes[0].schemeId]?.additionalPaid ?? 0) *
-                      activeSchemes[0].monthlyInstalment
-                  ).toLocaleString('en-IN')}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.dueAlertBox}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.dueBoxLabel}>NEXT INSTALMENT</Text>
-                <Text style={styles.dueBoxValue}>
-                  ₹{activeSchemes[0].monthlyInstalment.toLocaleString('en-IN')} due
-                </Text>
-                <Text style={styles.dueBoxDate}>
-                  Before {new Date(activeSchemes[0].nextDueDate.split('T')[0]).toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric'
-                  })}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={styles.payBtn}
-                onPress={() => handlePayPress(activeSchemes[0])}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.payBtnText}>Pay Due</Text>
-                <MaterialCommunityIcons name="arrow-right" size={16} color="#FFFFFF" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
 
         {/* ── 4. Saving Schemes Section ── */}
         <View style={styles.section}>

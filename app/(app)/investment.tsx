@@ -63,7 +63,7 @@ export default function InvestmentScreen() {
   const recordPaymentAttempt = useSchemeStore((state) => state.recordPaymentAttempt);
   const liveGoldRate = useRateStore((state) => state.currentRates.gold.ratePerGram);
   const { colors, isDark } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const isFixed = type === 'FIXED_TERM';
   const schemeTitleText = routeName ? String(routeName) : (isFixed ? 'Fixed Term Swarna Plan' : 'Flexi Gold Accumulator');
@@ -566,9 +566,9 @@ export default function InvestmentScreen() {
       {/* Incomplete details error Modal */}
       <ConfirmationModal
         visible={isIncompleteModalVisible}
-        title="Incomplete Details"
+        title={t('incompleteDetails')}
         message={t('validationProfileIncomplete') || 'Please fill in all the required fields in the forms above.'}
-        confirmLabel="OK"
+        confirmLabel={t('ok')}
         confirmVariant="primary"
         iconName="alert-circle-outline"
         onConfirm={() => setIsIncompleteModalVisible(false)}
@@ -588,31 +588,29 @@ export default function InvestmentScreen() {
               <MaterialCommunityIcons name="check-circle" size={56} color="#22c55e" />
             </View>
 
-            <Text style={[styles.resultTitle, { color: '#22c55e' }]}>Payment Successful!</Text>
+            <Text style={[styles.resultTitle, { color: '#22c55e' }]}>{t('paymentSuccessTitle')}</Text>
             <Text style={[styles.resultSubtitle, { color: colors.text.secondary }]}>
-              Your first instalment of{' '}
-              <Text style={{ fontFamily: FontFamily.bold, color: colors.text.primary }}>
-                ₹{selectedAmount.toLocaleString('en-IN')}
-              </Text>{' '}
-              has been received.
+              {language === 'Tamil'
+                ? `உங்களது முதல் தவணைத் தொகையான ₹${selectedAmount.toLocaleString('en-IN')} பெறப்பட்டது.`
+                : `Your first instalment of ₹${selectedAmount.toLocaleString('en-IN')} has been received.`}
             </Text>
 
             {/* Receipt strip */}
             <View style={[styles.resultReceiptStrip, { backgroundColor: colors.background.app, borderColor: colors.border.muted }]}>
               <View style={styles.resultReceiptRow}>
-                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>Scheme ID</Text>
+                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>{t('schemeId')}</Text>
                 <Text style={[styles.resultReceiptValue, { color: colors.text.primary }]}>{lastSchemeId}</Text>
               </View>
               <View style={styles.resultReceiptRow}>
-                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>Amount Paid</Text>
+                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>{t('amountPaid')}</Text>
                 <Text style={[styles.resultReceiptValue, { color: '#22c55e' }]}>₹{selectedAmount.toLocaleString('en-IN')}</Text>
               </View>
               <View style={styles.resultReceiptRow}>
-                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>Gold Credited</Text>
+                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>{t('goldCredited')}</Text>
                 <Text style={[styles.resultReceiptValue, { color: Colors.gold.gold }]}>{goldGrams.toFixed(4)} g</Text>
               </View>
               <View style={styles.resultReceiptRow}>
-                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>Board Rate</Text>
+                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>{t('boardRate')}</Text>
                 <Text style={[styles.resultReceiptValue, { color: colors.text.primary }]}>₹{liveGoldRate.toLocaleString('en-IN', { maximumFractionDigits: 2 })}/g</Text>
               </View>
             </View>
@@ -626,7 +624,7 @@ export default function InvestmentScreen() {
               activeOpacity={0.85}
             >
               <MaterialCommunityIcons name="view-list" size={18} color="#fff" style={{ marginRight: 6 }} />
-              <Text style={styles.resultBtnText}>View My Schemes</Text>
+              <Text style={styles.resultBtnText}>{t('viewMySchemes')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -646,19 +644,21 @@ export default function InvestmentScreen() {
               <MaterialCommunityIcons name="close-circle" size={56} color="#ef4444" />
             </View>
 
-            <Text style={[styles.resultTitle, { color: '#ef4444' }]}>Payment Failed</Text>
+            <Text style={[styles.resultTitle, { color: '#ef4444' }]}>{t('paymentFailedTitle')}</Text>
             <Text style={[styles.resultSubtitle, { color: colors.text.secondary }]}>
-              {`We couldn't process your payment of ₹${selectedAmount.toLocaleString('en-IN')}.\nPlease try again.`}
+              {language === 'Tamil'
+                ? `உங்களது ₹${selectedAmount.toLocaleString('en-IN')} செலுத்துதலை எங்களால் செயல்படுத்த முடியவில்லை.\nமீண்டும் முயற்சிக்கவும்.`
+                : `We couldn't process your payment of ₹${selectedAmount.toLocaleString('en-IN')}.\nPlease try again.`}
             </Text>
 
             <View style={[styles.resultReceiptStrip, { backgroundColor: colors.background.app, borderColor: colors.border.muted }]}>
               <View style={styles.resultReceiptRow}>
-                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>Amount</Text>
+                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>{t('amount')}</Text>
                 <Text style={[styles.resultReceiptValue, { color: colors.text.primary }]}>₹{selectedAmount.toLocaleString('en-IN')}</Text>
               </View>
               <View style={styles.resultReceiptRow}>
-                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>Reason</Text>
-                <Text style={[styles.resultReceiptValue, { color: '#ef4444' }]}>Transaction Declined</Text>
+                <Text style={[styles.resultReceiptLabel, { color: colors.text.muted }]}>{t('reason')}</Text>
+                <Text style={[styles.resultReceiptValue, { color: '#ef4444' }]}>{t('transactionDeclined')}</Text>
               </View>
             </View>
 
@@ -671,7 +671,7 @@ export default function InvestmentScreen() {
                 }}
                 activeOpacity={0.8}
               >
-                <Text style={[styles.resultBtnOutlineText, { color: colors.text.secondary }]}>Go Back</Text>
+                <Text style={[styles.resultBtnOutlineText, { color: colors.text.secondary }]}>{t('goBack')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.resultBtn, { backgroundColor: colors.brand.primary, flex: 1 }]}
@@ -682,7 +682,7 @@ export default function InvestmentScreen() {
                 activeOpacity={0.85}
               >
                 <MaterialCommunityIcons name="refresh" size={16} color="#fff" style={{ marginRight: 6 }} />
-                <Text style={styles.resultBtnText}>Try Again</Text>
+                <Text style={styles.resultBtnText}>{t('tryAgain')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -713,9 +713,9 @@ export default function InvestmentScreen() {
                 {/* Header */}
                 <View style={styles.modalHeader}>
                   <MaterialCommunityIcons name="crown" size={32} color={Colors.gold.gold} />
-                  <Text style={[styles.modalTitle, { color: colors.text.primary }]}>Confirm Scheme Details</Text>
+                  <Text style={[styles.modalTitle, { color: colors.text.primary }]}>{t('confirmSchemeDetails')}</Text>
                   <Text style={[styles.modalSubtitle, { color: colors.text.secondary }]}>
-                    Please review your selection before making payment
+                    {t('reviewBeforePayment')}
                   </Text>
                 </View>
 
@@ -723,31 +723,31 @@ export default function InvestmentScreen() {
                 <View style={[styles.previewCard, { backgroundColor: colors.background.app, borderColor: colors.border.default }]}>
                   {/* Row 1: Scheme Name */}
                   <View style={styles.previewRow}>
-                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Scheme Name</Text>
+                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>{t('schemeName')}</Text>
                     <Text style={[styles.previewValueBold, { color: colors.text.primary }]}>{schemeTitleText}</Text>
                   </View>
 
                   {/* Row 2: Contribution Amount */}
                   <View style={styles.previewRow}>
-                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Contribution Amount</Text>
+                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>{t('contributionAmount')}</Text>
                     <Text style={[styles.previewValuePrice, { color: colors.brand.primary }]}>₹{selectedAmount.toLocaleString('en-IN')}</Text>
                   </View>
 
                   {/* Row 3: Live Board Rate */}
                   <View style={[styles.previewRow, styles.boardRateRow]}>
                     <View style={styles.boardRateLeft}>
-                      <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Board Rate</Text>
-                      <Text style={[styles.boardRateLive, { color: colors.text.muted }]}>Live · Updates every 6s</Text>
+                      <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>{t('boardRate')}</Text>
+                      <Text style={[styles.boardRateLive, { color: colors.text.muted }]}>{t('liveUpdates6s')}</Text>
                     </View>
                     <View style={styles.boardRateRight}>
                       <Text style={[styles.previewValueGold, { color: Colors.gold.gold }]}>₹{liveGoldRate.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Text>
-                      <Text style={[styles.boardRateUnit, { color: colors.text.muted }]}>/ gram</Text>
+                      <Text style={[styles.boardRateUnit, { color: colors.text.muted }]}>{t('perGram')}</Text>
                     </View>
                   </View>
 
                   {/* Row 4: Gold Grams Calculated */}
                   <View style={[styles.previewRow, styles.goldGramsRow]}>
-                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Gold You Receive</Text>
+                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>{t('goldYouReceive')}</Text>
                     <View style={styles.goldGramsRight}>
                       <Text style={[styles.goldGramsValue, { color: Colors.gold.gold }]}>{goldGrams.toFixed(4)} g</Text>
                       <Text style={[styles.goldGramsNote, { color: colors.text.muted }]}>≈ {(goldGrams * 1000).toFixed(2)} mg</Text>
@@ -756,13 +756,13 @@ export default function InvestmentScreen() {
 
                   {/* Row 5: Tenure */}
                   <View style={styles.previewRow}>
-                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Tenure</Text>
-                    <Text style={[styles.previewValue, { color: colors.text.primary }]}>11 Months</Text>
+                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>{t('tenure')}</Text>
+                    <Text style={[styles.previewValue, { color: colors.text.primary }]}>{t('elevenMonths')}</Text>
                   </View>
 
                   {/* Row 6: Total Expected Investment */}
                   <View style={styles.previewRow}>
-                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Total Savings Target</Text>
+                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>{t('totalSavingsTarget')}</Text>
                     <Text style={[styles.previewValue, { color: colors.text.primary }]}>₹{(selectedAmount * 11).toLocaleString('en-IN')}</Text>
                   </View>
 
@@ -770,17 +770,17 @@ export default function InvestmentScreen() {
 
                   {/* Personal Info summary */}
                   <View style={styles.previewRow}>
-                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Member Name</Text>
+                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>{t('memberName')}</Text>
                     <Text style={[styles.previewValue, { color: colors.text.primary }]} numberOfLines={1}>{profileName}</Text>
                   </View>
                   <View style={styles.previewRow}>
-                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>KYC Aadhaar & PAN</Text>
+                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>{t('kycAadhaarPan')}</Text>
                     <Text style={[styles.previewValue, { color: colors.text.primary }]}>
                       {aadhaar.slice(0, 4)}... & {pan.toUpperCase()}
                     </Text>
                   </View>
                   <View style={styles.previewRow}>
-                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>Nominee</Text>
+                    <Text style={[styles.previewLabel, { color: colors.text.secondary }]}>{t('nominee')}</Text>
                     <Text style={[styles.previewValue, { color: colors.text.primary }]} numberOfLines={1}>
                       {nomineeName} ({nomineeRelationship})
                     </Text>
@@ -789,7 +789,7 @@ export default function InvestmentScreen() {
 
                 {/* Note */}
                 <Text style={[styles.previewDisclaimer, { color: colors.text.muted }]}>
-                  Note: Tapping "Pay Now" will initialize payment processing for the first instalment.
+                  {t('payNowNote')}
                 </Text>
 
                 {/* Buttons */}
@@ -800,7 +800,7 @@ export default function InvestmentScreen() {
                     activeOpacity={0.9}
                   >
                     <MaterialCommunityIcons name="credit-card-outline" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
-                    <Text style={styles.payBtnText}>Pay Now</Text>
+                    <Text style={styles.payBtnText}>{t('payNow')}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -814,7 +814,7 @@ export default function InvestmentScreen() {
         <View style={styles.loadingScreen}>
           <Card style={styles.loadingCard}>
             <ActivityIndicator size="large" color={colors.brand.primary} />
-            <Text style={[styles.loadingText, { color: colors.text.secondary }]}>Processing your enrollment...</Text>
+            <Text style={[styles.loadingText, { color: colors.text.secondary }]}>{t('processingEnrollment')}</Text>
           </Card>
         </View>
       )}

@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
-import { View, Text, FlatList, StyleSheet } from 'react-native';
+import { View, Text, FlatList, StyleSheet, ActivityIndicator, InteractionManager } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
@@ -27,6 +27,7 @@ import {
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 
 // ── Types & Constants ─────────────────────────────────────────────────────────
 import { MetalType, RateTrend } from '@/types';
@@ -36,24 +37,26 @@ import { Colors, FontFamily, FontSize, FontWeight, Spacing } from '@/constants';
 
 type DurationType = '7D' | '30D' | '6M';
 
-const METAL_OPTIONS = [
-  { label: 'Gold (24K)', value: MetalType.GOLD },
-  { label: 'Silver', value: MetalType.SILVER },
-];
-
-const DURATION_OPTIONS = [
-  { label: 'Last 7 Days', value: '7D' as DurationType },
-  { label: 'Last 30 Days', value: '30D' as DurationType },
-  { label: 'Last 6 Months', value: '6M' as DurationType },
-];
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Screen Component
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function RateChartScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = getStyles(colors);
+  
+  const METAL_OPTIONS = useMemo(() => [
+    { label: t('gold24K'), value: MetalType.GOLD },
+    { label: t('silver'), value: MetalType.SILVER },
+  ], [t]);
+
+  const DURATION_OPTIONS = useMemo(() => [
+    { label: t('last7Days'), value: '7D' as DurationType },
+    { label: t('last30Days'), value: '30D' as DurationType },
+    { label: t('last6Months'), value: '6M' as DurationType },
+  ], [t]);
+
   const [selectedMetal, setSelectedMetal] = useState<MetalType>(MetalType.GOLD);
   const [selectedDuration, setSelectedDuration] = useState<DurationType>('7D');
 
@@ -76,12 +79,21 @@ export default function RateChartScreen() {
   }, [selectedMetal, selectedDuration]);
 
   // Sync active history with transition spinner to simulate dynamic API loading
+  const [isTransitionFinished, setIsTransitionFinished] = useState(false);
+
+  useEffect(() => {
+    const task = InteractionManager.runAfterInteractions(() => {
+      setIsTransitionFinished(true);
+    });
+    return () => task.cancel();
+  }, []);
+
   useEffect(() => {
     setLoading(true);
     const timer = setTimeout(() => {
       setActiveHistory(filteredHistory);
       setLoading(false);
-    }, 450);
+    }, 150);
     return () => clearTimeout(timer);
   }, [filteredHistory]);
 
@@ -129,14 +141,14 @@ export default function RateChartScreen() {
       {/* ── Dropdowns Row ── */}
       <View style={styles.filtersRow}>
         <Dropdown
-          label="Metal Type"
+          label={t('metalType')}
           value={selectedMetal}
           options={METAL_OPTIONS}
           onValueChange={handleMetalChange}
           style={styles.filterCol}
         />
         <Dropdown
-          label="Duration"
+          label={t('duration')}
           value={selectedDuration}
           options={DURATION_OPTIONS}
           onValueChange={handleDurationChange}
@@ -147,18 +159,24 @@ export default function RateChartScreen() {
       {/* ── Chart Header ── */}
       <View style={styles.chartTitleContainer}>
         <Text style={styles.chartTitleText}>
-          {selectedMetal === MetalType.GOLD ? 'Gold (24K) Price Trend' : 'Silver Price Trend'}
+          {selectedMetal === MetalType.GOLD ? t('goldTrend' as any) : t('silverTrend' as any)}
         </Text>
         <Text style={styles.chartSubtitleText}>
-          Historical rates per gram ({
-            selectedDuration === '7D' ? 'Last 7 Days' :
-            selectedDuration === '30D' ? 'Last 30 Days' : 'Last 6 Months'
+          {t('historicalRates' as any)} ({
+            selectedDuration === '7D' ? t('last7Days') :
+            selectedDuration === '30D' ? t('last30Days') : t('last6Months' as any)
           })
         </Text>
       </View>
 
       {/* ── Line Chart ── */}
-      <RateLineChart historyData={activeHistory} loading={loading} />
+      {isTransitionFinished ? (
+        <RateLineChart historyData={activeHistory} loading={loading} />
+      ) : (
+        <View style={styles.chartPlaceholder}>
+          <ActivityIndicator size="large" color={Colors.brand.primary} />
+        </View>
+      )}
 
       {/* ── Statistics Card ── */}
       <RateStatsCard
@@ -172,9 +190,9 @@ export default function RateChartScreen() {
 
       {/* ── Table Header ── */}
       <View style={styles.tableHeader}>
-        <Text style={[styles.tableHeaderLabel, styles.dateCol]}>Date</Text>
-        <Text style={[styles.tableHeaderLabel, styles.rateCol]}>Rate/g</Text>
-        <Text style={[styles.tableHeaderLabel, styles.changeCol]}>Daily Change</Text>
+        <Text style={[styles.tableHeaderLabel, styles.dateCol]}>{t('date')}</Text>
+        <Text style={[styles.tableHeaderLabel, styles.rateCol]}>{t('ratePerG')}</Text>
+        <Text style={[styles.tableHeaderLabel, styles.changeCol]}>{t('dailyChange')}</Text>
       </View>
     </View>
   );
@@ -183,7 +201,7 @@ export default function RateChartScreen() {
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       {/* ── AppHeader ── */}
       <AppHeader
-        title="Rate Chart"
+        title={t('rateChartTitle')}
         variant="brand"
         showNotification
         notificationCount={2}
@@ -271,5 +289,18 @@ const getStyles = (colors: any) => StyleSheet.create({
     fontSize: FontSize.xs,
     color: colors.text.secondary,
     marginTop: 2,
+  },
+  chartPlaceholder: {
+    height: 220,
+    marginVertical: 12,
+    borderRadius: 16,
+    backgroundColor: colors.background.elevated,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
   },
 });

@@ -20,6 +20,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, Href } from 'expo-router';
 import { FontFamily, FontSize, Spacing, Radius } from '@/constants';
 import { AuthButton } from '@/components/ui/AuthButton';
+import { useTranslation } from '@/utils/i18n';
+import { useUIStore } from '@/stores/uiStore';
+import { LinearGradient } from 'expo-linear-gradient';
 
 const { width: W } = Dimensions.get('window');
 const GOLD = '#C89B3C';
@@ -27,6 +30,8 @@ const GOLD_DARK = '#9B7520';
 
 export default function GetStartedScreen() {
   const router = useRouter();
+  const { t, language } = useTranslation();
+  const setLanguage = useUIStore((state) => state.setLanguage);
 
   const handleSignIn = () => {
     router.push('/(auth)/login' as Href);
@@ -56,16 +61,58 @@ export default function GetStartedScreen() {
 
         {/* Welcome Text */}
         <View style={styles.textWrapper}>
-          <Text style={styles.welcomeTitle}>Begin Your Gold Savings Journey</Text>
+          {/* Language Switcher */}
+          <View style={styles.langWrapper}>
+            <View style={styles.langContainer}>
+              <TouchableOpacity
+                style={styles.langBtn}
+                onPress={() => setLanguage('Tamil')}
+                activeOpacity={0.8}
+              >
+                {language === 'Tamil' ? (
+                  <LinearGradient
+                    colors={['#E5C07B', '#C99D4B']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.activeGradient}
+                  >
+                    <Text style={styles.activeText}>தமிழ்</Text>
+                  </LinearGradient>
+                ) : (
+                  <Text style={styles.inactiveText}>தமிழ்</Text>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.langBtn}
+                onPress={() => setLanguage('English')}
+                activeOpacity={0.8}
+              >
+                {language === 'English' ? (
+                  <LinearGradient
+                    colors={['#E5C07B', '#C99D4B']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.activeGradient}
+                  >
+                    <Text style={styles.activeText}>EN</Text>
+                  </LinearGradient>
+                ) : (
+                  <Text style={styles.inactiveText}>EN</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <Text style={styles.welcomeTitle}>{t('beginSavingsJourney' as any)}</Text>
           <Text style={styles.welcomeSubtitle}>
-            Save systematically, buy gold securely, and watch your wealth grow with our trusted jewellery chit schemes.
+            {t('getStartedSubtitle' as any)}
           </Text>
         </View>
 
         {/* Actions */}
         <View style={styles.btnWrapper}>
           <AuthButton
-            label="Sign in"
+            label={t('signIn')}
             onPress={handleSignIn}
             backgroundColor={GOLD}
             shadowColor={GOLD_DARK}
@@ -76,7 +123,7 @@ export default function GetStartedScreen() {
             onPress={handleSignUp}
             activeOpacity={0.7}
           >
-            <Text style={styles.outlineBtnText}>Create Account</Text>
+            <Text style={styles.outlineBtnText}>{t('createAccount')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -140,6 +187,47 @@ const styles = StyleSheet.create({
   textWrapper: {
     alignItems: 'center',
     paddingHorizontal: Spacing[4],
+  },
+  langWrapper: {
+    alignItems: 'center',
+    marginBottom: Spacing[5],
+    width: '100%',
+  },
+  langContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5F1E6', // Light beige/cream background
+    borderRadius: 24,
+    padding: 3,
+    borderWidth: 1,
+    borderColor: '#E6DEC9', // Cream border
+  },
+  langBtn: {
+    width: 84,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  activeGradient: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  activeText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#4A3B18', // Dark brown/bronze text
+  },
+  inactiveText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#8A8276', // Greyish-brown inactive text
   },
   welcomeTitle: {
     fontFamily: FontFamily.bold,

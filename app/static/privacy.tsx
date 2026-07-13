@@ -15,11 +15,13 @@ import { AppHeader, Card } from '@/components/ui';
 
 // ── Theme & Constants ────────────────────────────────────────────────────────
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 import { FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 
 export default function PrivacyPolicyScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = getStyles(colors);
 
   const handleBack = useCallback(() => {
@@ -30,7 +32,7 @@ export default function PrivacyPolicyScreen() {
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       {/* ── AppHeader ── */}
       <AppHeader
-        title="Privacy Policy"
+        title={t('privacyPolicy')}
         variant="brand"
         showBack
         onBackPress={handleBack}
@@ -42,44 +44,44 @@ export default function PrivacyPolicyScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.welcomeText}>
-          AGS Thangamaligai values your trust and is committed to protecting your privacy. This policy outlines what personal information we collect, how we protect it, and your data rights.
+          {t('privacyWelcome' as any)}
         </Text>
 
         {/* Clause 1 */}
         <Card variant="default" style={styles.clauseCard}>
-          <Text style={styles.clauseTitle}>1. Information We Collect</Text>
+          <Text style={styles.clauseTitle}>{t('privacyC1Title' as any)}</Text>
           <Text style={styles.clauseText}>
-            We collect personal identity information such as your name, email address, phone number, physical address, and government-issued credentials (Aadhaar and PAN details) necessary for KYC validation. All bank details and transaction histories are strictly stored securely.
+            {t('privacyC1Text' as any)}
           </Text>
         </Card>
 
         {/* Clause 2 */}
         <Card variant="default" style={styles.clauseCard}>
-          <Text style={styles.clauseTitle}>2. How We Use Your Data</Text>
+          <Text style={styles.clauseTitle}>{t('privacyC2Title' as any)}</Text>
           <Text style={styles.clauseText}>
-            Your information is used to manage your savings schemes, allocate monthly gold weight credits based on prevailing rates, process secure payments, issue invoices, and complete showroom redemption verifications. We do not sell or trade your data.
+            {t('privacyC2Text' as any)}
           </Text>
         </Card>
 
         {/* Clause 3 */}
         <Card variant="default" style={styles.clauseCard}>
-          <Text style={styles.clauseTitle}>3. Security & Encryption</Text>
+          <Text style={styles.clauseTitle}>{t('privacyC3Title' as any)}</Text>
           <Text style={styles.clauseText}>
-            We employ industry-standard SSL/TLS encryption protocols to protect your personal details and payment routes. Profile image uploads are managed through authenticated secure storage, and database access is locked to authorized system personnel only.
+            {t('privacyC3Text' as any)}
           </Text>
         </Card>
 
         {/* Clause 4 */}
         <Card variant="default" style={styles.clauseCard}>
-          <Text style={styles.clauseTitle}>4. Account Deletion</Text>
+          <Text style={styles.clauseTitle}>{t('privacyC4Title' as any)}</Text>
           <Text style={styles.clauseText}>
-            You can request permanent account deletion via the App settings. Upon validation, all of your associated personal records, KYC details, bank fields, and saving ledgers will be permanently deleted from our active databases.
+            {t('privacyC4Text' as any)}
           </Text>
         </Card>
 
         {/* Footer info */}
         <Text style={styles.footerNote}>
-          We may update our Privacy Policy periodically. For queries on data security, contact us at privacy@agsthangamaligai.com.
+          {t('privacyFooter' as any)}
         </Text>
       </ScrollView>
     </SafeAreaView>

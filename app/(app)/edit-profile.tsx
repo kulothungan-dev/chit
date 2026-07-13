@@ -32,6 +32,7 @@ import { AppHeader, PrimaryButton, Card, Dropdown, ConfirmationModal } from '@/c
 import { CalendarPicker } from '@/components/ui/CalendarPicker';
 import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius, Layout } from '@/constants';
 // ─── Options ──────────────────────────────────────────────────────────────────
 
@@ -221,6 +222,7 @@ export default function EditProfileScreen() {
   const router = useRouter();
   const { user, updateUser } = useAuthStore();
   const { colors, isDark } = useTheme();
+  const { t } = useTranslation();
   const { step: stepParam } = useLocalSearchParams<{ step?: string }>();
 
   // Wizard state: 1 (Basic), 2 (KYC), 3 (Nominee)
@@ -823,10 +825,10 @@ export default function EditProfileScreen() {
       />
       <ConfirmationModal
         visible={isDiscardModalVisible}
-        title="Discard Changes?"
-        message="You have unsaved changes to your profile. If you go back now, those changes will not be saved."
-        confirmLabel="Discard Changes"
-        cancelLabel="Continue Editing"
+        title={t('discardTitle')}
+        message={t('discardDesc')}
+        confirmLabel={t('discardConfirmLabel')}
+        cancelLabel={t('discardCancelLabel')}
         confirmVariant="destructive"
         iconName="alert-circle-outline"
         onConfirm={() => {

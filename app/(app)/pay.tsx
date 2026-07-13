@@ -31,6 +31,7 @@ import {
   ConfirmPaymentWidget,
 } from '@/components/ui';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 import { useSchemeStore } from '@/stores/schemeStore';
 import { useRateStore } from '@/stores/rateStore';
 import { resolveSchemeRule, formatFriendlyDate, calculateNextDueDate } from '@/utils/schemeRules';
@@ -47,6 +48,7 @@ import { showSuccess, showError } from '@/utils/toast';
 export default function PayScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t, language } = useTranslation();
 
   const {
     schemeId = 'SCHEME',
@@ -128,7 +130,7 @@ export default function PayScreen() {
     >
       {/* Header */}
       <AppHeader
-        title="Confirm Payment"
+        title={t('confirmPayment')}
         variant="brand"
         showBack
         onBackPress={() => router.back()}
@@ -138,7 +140,7 @@ export default function PayScreen() {
         <View style={[styles.flex, { justifyContent: 'center', alignItems: 'center' }]}>
           <ActivityIndicator color={colors.brand.primary} size="large" />
           <Text style={[styles.payingText, { color: colors.text.secondary, marginTop: 12 }]}>
-            Processing payment…
+            {language === 'Tamil' ? 'பணம் செலுத்தப்படுகிறது...' : 'Processing payment…'}
           </Text>
         </View>
       ) : (
@@ -158,10 +160,10 @@ export default function PayScreen() {
           <Card style={styles.simulateCard}>
             <View style={{ flex: 1, marginRight: Spacing[4] }}>
               <Text style={{ fontFamily: FontFamily.semiBold, fontSize: FontSize.sm, color: colors.text.primary }}>
-                Simulate Payment Failure
+                {language === 'Tamil' ? 'கட்டணம் தோல்வியடைவதை உருவகப்படுத்தவும்' : 'Simulate Payment Failure'}
               </Text>
               <Text style={{ fontFamily: FontFamily.regular, fontSize: FontSize.xs, color: colors.text.secondary, marginTop: 2 }}>
-                Toggle this to simulate a rejected transaction.
+                {language === 'Tamil' ? 'நிராகரிக்கப்பட்ட பரிவர்த்தனையை உருவகப்படுத்த இதை மாற்றவும்.' : 'Toggle this to simulate a rejected transaction.'}
               </Text>
             </View>
             <Toggle value={simulateFailure} onValueChange={setSimulateFailure} />
@@ -172,10 +174,14 @@ export default function PayScreen() {
       {/* ── Payment Confirmation Modal ──────────────────────────────────────── */}
       <ConfirmationModal
         visible={isConfirmVisible}
-        title="Confirm Payment"
-        message={`Pay ${formattedCustomAmount} for ${schemeName} via UPI?\n\nThis payment will satisfy your due. Your next due date will be advanced to ${formatFriendlyDate(rule.nextDueDate)}.`}
-        confirmLabel="Confirm & Pay"
-        cancelLabel="Cancel"
+        title={t('confirmPayment')}
+        message={
+          language === 'Tamil'
+            ? `UPI மூலம் ${schemeName}-க்காக ${formattedCustomAmount} செலுத்த வேண்டுமா?\n\nஇந்த கட்டணம் உங்கள் தவணையை நிறைவு செய்யும். உங்களது அடுத்த தவணை தேதி ${formatFriendlyDate(rule.nextDueDate)} ஆக மாற்றப்படும்.`
+            : `Pay ${formattedCustomAmount} for ${schemeName} via UPI?\n\nThis payment will satisfy your due. Your next due date will be advanced to ${formatFriendlyDate(rule.nextDueDate)}.`
+        }
+        confirmLabel={language === 'Tamil' ? 'உறுதிசெய்து செலுத்து' : 'Confirm & Pay'}
+        cancelLabel={t('cancel')}
         confirmVariant="primary"
         iconName="credit-card-outline"
         onConfirm={handleConfirmPay}

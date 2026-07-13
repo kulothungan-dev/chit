@@ -26,6 +26,7 @@ import {
   Platform,
   Dimensions,
   KeyboardAvoidingView,
+  ScrollView,
 } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
@@ -33,6 +34,7 @@ import { AuthTheme } from '@/constants/authTheme';
 import { OtpInputField, OtpInputFieldRef } from './OtpInputField';
 import { AuthButton } from './AuthButton';
 import { showError } from '@/utils/toast';
+import { useTranslation } from '@/utils/i18n';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const BRAND_RED = AuthTheme.red;
@@ -77,6 +79,7 @@ export function OtpVerifyModal({
   error,
   resetKey,
 }: OtpVerifyModalProps) {
+  const { t } = useTranslation();
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState('');
   const [attempts, setAttempts] = useState(0);
@@ -153,25 +156,22 @@ export function OtpVerifyModal({
 
     if (next >= MAX_ATTEMPTS) {
       setLocked(true);
-      setOtpError('Too many incorrect attempts. Please request a new OTP.');
+      setOtpError('tooManyAttempts');
       showError(
-        'Too many incorrect attempts. Tap "Resend OTP" to get a new code.',
-        'Field Locked'
+        t('tooManyAttemptsToast'),
+        t('fieldLockedTitle')
       );
     } else {
-      const attemptsMsg =
-        remaining === 1
-          ? 'Incorrect OTP — 1 attempt remaining.'
-          : `Incorrect OTP — ${remaining} attempts remaining.`;
-      setOtpError(attemptsMsg);
-      showError('Incorrect OTP. Please try again.', 'Invalid OTP');
+      const errorKey = remaining === 2 ? 'incorrectOtpRemaining2' : 'incorrectOtpRemaining1';
+      setOtpError(errorKey);
+      showError(t('incorrectOtpToast'), t('invalidOtpTitle'));
     }
 
     setAttempts(next);
     // Clear digits immediately so user can re-enter
     setOtp('');
     otpRef.current?.clear();
-  }, []);
+  }, [t]);
 
   // ── Auto-verify when all 6 digits entered ─────────────────────────────────
 
@@ -244,9 +244,11 @@ export function OtpVerifyModal({
         it upward by adding paddingBottom = keyboard height.
         pointerEvents="box-none" lets backdrop taps pass through the
         empty space above the sheet.
+        behavior: 'padding' on iOS, 'height' on Android — both languages.
       */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
         style={styles.keyboardAvoid}
         pointerEvents="box-none"
       >
@@ -256,7 +258,6 @@ export function OtpVerifyModal({
             styles.sheet,
             { transform: [{ translateY: slideAnim }] },
           ]}
-          pointerEvents="box-none"
         >
           {/* Handle */}
           <View style={styles.handle} />
@@ -266,96 +267,103 @@ export function OtpVerifyModal({
             style={styles.closeBtn}
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Close OTP verification"
+            accessibilityLabel={t('cancel')}
           >
             <MaterialCommunityIcons name="close" size={20} color="#999" />
           </TouchableOpacity>
 
-          {/* Header */}
-          <View style={styles.header}>
-            {/* OTP icon badge */}
-            <View style={styles.iconBadge}>
-              <MaterialCommunityIcons name="shield-key-outline" size={32} color={BRAND_RED} />
-            </View>
+          <ScrollView
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollContent}
+          >
+            {/* Header */}
+            <View style={styles.header}>
+              {/* OTP icon badge */}
+              <View style={styles.iconBadge}>
+                <MaterialCommunityIcons name="shield-key-outline" size={32} color={BRAND_RED} />
+              </View>
 
-            <Text style={styles.title}>OTP Verification</Text>
-            <Text style={styles.subtitle}>
-              We've sent a 6-digit code to
-            </Text>
-            <Text style={styles.maskedPhone}>
-              +91 {maskedPhone}
-            </Text>
-          </View>
-
-          {/* Gold divider */}
-          <View style={styles.goldDivider} />
-
-          {/* OTP Input */}
-          <View style={styles.otpWrapper}>
-            <OtpInputField
-              ref={otpRef}
-              length={6}
-              onChange={(val) => { if (!locked) { setOtpError(''); setOtp(val); } }}
-              onComplete={(val) => { if (!locked) { setOtpError(''); setOtp(val); } }}
-              error={otpError || error}
-              disabled={locked || loading}
-            />
-            {/* Accessible live region — screen readers announce errors immediately */}
-            {!!(otpError || error) && (
-              <Text
-                style={styles.srOnly}
-                accessibilityLiveRegion="assertive"
-                accessibilityRole="alert"
-              >
-                {otpError || error}
+              <Text style={styles.title}>{t('otpVerification')}</Text>
+              <Text style={styles.subtitle}>
+                {t('sentCodeTo')}
               </Text>
-            )}
-          </View>
-
-          {/* Locked banner */}
-          {locked && (
-            <View style={styles.lockedBanner}>
-              <MaterialCommunityIcons name="lock-alert-outline" size={15} color="#D32F2F" />
-              <Text style={styles.lockedText}>
-                Field locked. Tap "Resend OTP" to get a fresh code.
+              <Text style={styles.maskedPhone}>
+                +91 {maskedPhone}
               </Text>
             </View>
-          )}
 
-          {/* Timer / Resend row */}
-          <View style={styles.resendRow}>
-            {canResend ? (
-              <TouchableOpacity onPress={handleResend} accessibilityRole="button">
-                <Text style={styles.resendActive}>
-                  <MaterialCommunityIcons name="refresh" size={13} color={BRAND_RED} />
-                  {' '}Resend OTP
+            {/* Gold divider */}
+            <View style={styles.goldDivider} />
+
+            {/* OTP Input */}
+            <View style={styles.otpWrapper}>
+              <OtpInputField
+                ref={otpRef}
+                length={6}
+                onChange={(val) => { if (!locked) { setOtpError(''); setOtp(val); } }}
+                onComplete={(val) => { if (!locked) { setOtpError(''); setOtp(val); } }}
+                error={otpError ? t(otpError as any) : error}
+                disabled={locked || loading}
+              />
+              {/* Accessible live region — screen readers announce errors immediately */}
+              {!!(otpError || error) && (
+                <Text
+                  style={styles.srOnly}
+                  accessibilityLiveRegion="assertive"
+                  accessibilityRole="alert"
+                >
+                  {otpError ? t(otpError as any) : error}
                 </Text>
-              </TouchableOpacity>
-            ) : (
-              <Text style={styles.timerText}>
-                Resend OTP in{' '}
-                <Text style={styles.timerCount}>{timerText}</Text>
-              </Text>
+              )}
+            </View>
+
+            {/* Locked banner */}
+            {locked && (
+              <View style={styles.lockedBanner}>
+                <MaterialCommunityIcons name="lock-alert-outline" size={15} color="#D32F2F" />
+                <Text style={styles.lockedText}>
+                  {t('otpFieldLocked')}
+                </Text>
+              </View>
             )}
-          </View>
 
-          {/* Verify Button */}
-          <AuthButton
-            label="Verify OTP"
-            onPress={handleVerify}
-            loading={loading}
-            disabled={otp.length < 6 || loading || locked}
-            iconName="shield-check-outline"
-            style={styles.verifyBtn}
-          />
+            {/* Timer / Resend row */}
+            <View style={styles.resendRow}>
+              {canResend ? (
+                <TouchableOpacity onPress={handleResend} accessibilityRole="button">
+                  <Text style={styles.resendActive}>
+                    <MaterialCommunityIcons name="refresh" size={13} color={BRAND_RED} />
+                    {' '}{t('resendOtp')}
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <Text style={styles.timerText}>
+                  {t('resendOtpIn')}{' '}
+                  <Text style={styles.timerCount}>{timerText}</Text>
+                </Text>
+              )}
+            </View>
 
-          {/* Security note */}
-          <View style={styles.securityNote}>
-            <MaterialCommunityIcons name="lock-outline" size={12} color="#AAAAAA" />
-            <Text style={styles.securityText}>
-              Don't share this OTP with anyone. AGS will never ask for it.
-            </Text>
-          </View>
+            {/* Verify Button */}
+            <AuthButton
+              label={t('verifyOtp')}
+              onPress={handleVerify}
+              loading={loading}
+              disabled={otp.length < 6 || loading || locked}
+              iconName="shield-check-outline"
+              style={styles.verifyBtn}
+            />
+
+            {/* Security note */}
+            <View style={styles.securityNote}>
+              <MaterialCommunityIcons name="lock-outline" size={12} color="#AAAAAA" />
+              <Text style={styles.securityText}>
+                {t('otpSecurityNote')}
+              </Text>
+            </View>
+          </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
@@ -385,13 +393,19 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     paddingHorizontal: Spacing[5],
-    paddingBottom: Platform.OS === 'ios' ? 36 : Spacing[6],
     paddingTop: Spacing[2],
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.12,
     shadowRadius: 16,
     elevation: 20,
+    maxHeight: SCREEN_HEIGHT * 0.85, // 85% — Tamil text is taller, needs more room
+  },
+  scrollContent: {
+    // Extra bottom padding: Android needs more room when keyboard is open;
+    // Tamil text is taller so we add a bit more breathing room.
+    paddingBottom: Platform.OS === 'ios' ? 36 : 48,
+    alignItems: 'stretch',
   },
   handle: {
     width: 40,

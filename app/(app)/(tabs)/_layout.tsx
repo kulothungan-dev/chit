@@ -8,9 +8,12 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Colors, FontFamily, FontSize, Layout } from '@/constants';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
+
   return (
     <Tabs
       screenOptions={{
@@ -41,7 +44,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: t('home'),
           tabBarIcon: ({ color, size }) => (
             <MaterialIcons name="home" size={size} color={color} />
           ),
@@ -50,7 +53,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="schemes"
         options={{
-          title: 'My Schemes',
+          title: t('mySchemes'),
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="calendar-check" size={size} color={color} />
           ),
@@ -59,7 +62,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="rate-chart"
         options={{
-          title: 'Rate Chart',
+          title: t('rateChart'),
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="chart-line" size={size} color={color} />
           ),
@@ -68,7 +71,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'My Profile',
+          title: t('profile'),
           tabBarIcon: ({ color, size }) => (
             <MaterialIcons name="person-outline" size={size} color={color} />
           ),

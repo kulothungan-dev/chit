@@ -71,7 +71,75 @@ export const toastConfig: ToastConfig = {
   ),
 };
 
+import { useUIStore } from '../stores/uiStore';
+
 // ─── Helper Functions ────────────────────────────────────────────────────────
+
+const translateToast = (text: string, lang: string): string => {
+  if (lang !== 'Tamil') return text;
+  
+  // Pattern matches for dynamic strings
+  const successMatch = text.match(/Payment of (.*) was successful!/);
+  if (successMatch) {
+    return `${successMatch[1]} செலுத்துதல் வெற்றிகரமாக முடிந்தது!`;
+  }
+  
+  const failureMatch = text.match(/Your payment of (.*) for (.*) could not be processed\./);
+  if (failureMatch) {
+    return `${failureMatch[2]}-க்கான உங்களது ${failureMatch[1]} செலுத்துதலைச் செயல்படுத்த முடியவில்லை.`;
+  }
+
+  // Exact matches
+  const exactMatches: Record<string, string> = {
+    'Success': 'வெற்றி',
+    'Payment Successful': 'செலுத்துதல் வெற்றிகரமாக முடிந்தது',
+    'Error': 'பிழை',
+    'Payment Failed': 'செலுத்துதல் தோல்வியுற்றது',
+    'Warning': 'எச்சரிக்கை',
+    'Notification': 'அறிவிப்பு',
+    'Session': 'அமர்வு',
+    'Invalid OTP': 'தவறான OTP',
+    'Verification Failed': 'சரிபார்ப்பு தோல்வியடைந்தது',
+    'PDF Downloaded': 'PDF பதிவிறக்கம் செய்யப்பட்டது',
+    'Download Failed': 'பதிவிறக்கம் தோல்வியடைந்தது',
+    'Share Failed': 'பகிர்வு தோல்வியடைந்தது',
+    'Security MPIN updated successfully!': 'பாதுகாப்பு MPIN வெற்றிகரமாக புதுப்பிக்கப்பட்டது!',
+    'Receipt PDF has been saved to your device.': 'ரசீது PDF உங்கள் சாதனத்தில் சேமிக்கப்பட்டது.',
+    'Receipt PDF has been saved to your Download folder.': 'ரசீது PDF உங்கள் பதிவிறக்கங்கள் கோப்புறையில் சேமிக்கப்பட்டது.',
+    'PDF sharing module is missing in this build.': 'இந்த பதிப்பில் PDF பகிர்வு தொகுதி இல்லை.',
+    'Sharing is not available on this device.': 'இந்த சாதனத்தில் பகிர்வு வசதி கிடைக்கவில்லை.',
+    'An error occurred while generating or saving the receipt PDF. Please try again.': 'ரசீது PDF ஐ உருவாக்கும் போது அல்லது சேமிக்கும் போது ஒரு பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.',
+    'Could not share PDF receipt.': 'PDF ரசீதைப் பகிர முடியவில்லை.',
+    'Could not open share provision.': 'பகிர்வு வசதியைத் திறக்க முடியவில்லை.',
+    'Image Picker native module not found. Please rebuild the app.': 'Image Picker நேட்டிவ் மாட்யூல் கிடைக்கவில்லை. பயன்பாட்டை மீண்டும் உருவாக்கவும்.',
+    'Failed to upload image. Please try again.': 'படத்தைப் பதிவேற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
+    'Failed to select image.': 'படத்தைத் தேர்ந்தெடுக்க முடியவில்லை.',
+    'Server logout failed. Local session cleared.': 'சேவையக வெளியேற்றம் தோல்வியடைந்தது. உள்ளூர் அமர்வு அழிக்கப்பட்டது.',
+    'Incorrect OTP. Please try again.': 'தவறான OTP. மீண்டும் முயற்சிக்கவும்.',
+    'Failed to verify OTP. Please try again.': 'OTP ஐ சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
+  };
+
+  return exactMatches[text] || text;
+};
+
+const translateTitle = (title: string, lang: string): string => {
+  if (lang !== 'Tamil') return title;
+  const exactMatches: Record<string, string> = {
+    'Success': 'வெற்றி',
+    'Payment Successful': 'செலுத்துதல் வெற்றிகரமாக முடிந்தது',
+    'Error': 'பிழை',
+    'Payment Failed': 'செலுத்துதல் தோல்வியுற்றது',
+    'Warning': 'எச்சரிக்கை',
+    'Notification': 'அறிவிப்பு',
+    'Session': 'அமர்வு',
+    'Invalid OTP': 'தவறான OTP',
+    'Verification Failed': 'சரிபார்ப்பு தோல்வியடைந்தது',
+    'PDF Downloaded': 'PDF பதிவிறக்கம் செய்யப்பட்டது',
+    'Download Failed': 'பதிவிறக்கம் தோல்வியடைந்தது',
+    'Share Failed': 'பகிர்வு தோல்வியடைந்தது',
+  };
+  return exactMatches[title] || title;
+};
 
 let lastToastTime = 0;
 let lastToastMessage = '';
@@ -94,11 +162,15 @@ const shouldShowToast = (message: string): boolean => {
  * Triggers a success toast notification.
  */
 export const showSuccess = (message: string, title: string = 'Success') => {
-  if (!shouldShowToast(message)) return;
+  const lang = useUIStore.getState().language;
+  const tMsg = translateToast(message, lang);
+  const tTitle = translateTitle(title, lang);
+
+  if (!shouldShowToast(tMsg)) return;
   Toast.show({
     type: 'success',
-    text1: title,
-    text2: message,
+    text1: tTitle,
+    text2: tMsg,
     position: 'top',
     visibilityTime: 3000,
     autoHide: true,
@@ -110,11 +182,15 @@ export const showSuccess = (message: string, title: string = 'Success') => {
  * Triggers an error toast notification.
  */
 export const showError = (message: string, title: string = 'Error') => {
-  if (!shouldShowToast(message)) return;
+  const lang = useUIStore.getState().language;
+  const tMsg = translateToast(message, lang);
+  const tTitle = translateTitle(title, lang);
+
+  if (!shouldShowToast(tMsg)) return;
   Toast.show({
     type: 'error',
-    text1: title,
-    text2: message,
+    text1: tTitle,
+    text2: tMsg,
     position: 'top',
     visibilityTime: 4000,
     autoHide: true,
@@ -126,11 +202,15 @@ export const showError = (message: string, title: string = 'Error') => {
  * Triggers a warning toast notification.
  */
 export const showWarning = (message: string, title: string = 'Warning') => {
-  if (!shouldShowToast(message)) return;
+  const lang = useUIStore.getState().language;
+  const tMsg = translateToast(message, lang);
+  const tTitle = translateTitle(title, lang);
+
+  if (!shouldShowToast(tMsg)) return;
   Toast.show({
     type: 'warning',
-    text1: title,
-    text2: message,
+    text1: tTitle,
+    text2: tMsg,
     position: 'top',
     visibilityTime: 3500,
     autoHide: true,
@@ -142,11 +222,15 @@ export const showWarning = (message: string, title: string = 'Warning') => {
  * Triggers an informational toast notification.
  */
 export const showInfo = (message: string, title: string = 'Notification') => {
-  if (!shouldShowToast(message)) return;
+  const lang = useUIStore.getState().language;
+  const tMsg = translateToast(message, lang);
+  const tTitle = translateTitle(title, lang);
+
+  if (!shouldShowToast(tMsg)) return;
   Toast.show({
     type: 'info',
-    text1: title,
-    text2: message,
+    text1: tTitle,
+    text2: tMsg,
     position: 'top',
     visibilityTime: 3000,
     autoHide: true,

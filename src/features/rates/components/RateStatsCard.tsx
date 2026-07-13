@@ -11,6 +11,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Card } from '@/components/ui';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing } from '@/constants';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 import { RateTrend } from '@/types';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -35,7 +36,7 @@ function formatCurrency(amount: number): string {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export const RateStatsCard = memo<RateStatsCardProps>(({
+export const RateStatsCard = memo<RateStatsCardProps>((({
   high,
   low,
   open,
@@ -44,6 +45,7 @@ export const RateStatsCard = memo<RateStatsCardProps>(({
   trend,
 }) => {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = getStyles(colors);
   const isUp = trend === RateTrend.UP;
   const isDown = trend === RateTrend.DOWN;
@@ -64,18 +66,18 @@ export const RateStatsCard = memo<RateStatsCardProps>(({
 
   return (
     <Card variant="default" style={styles.card}>
-      <Text style={styles.cardTitle}>Period Statistics</Text>
+      <Text style={styles.cardTitle}>{t('periodStatistics')}</Text>
 
       {/* Grid wrapper */}
       <View style={styles.grid}>
         {/* Row 1: High & Low */}
         <View style={styles.row}>
           <View style={styles.col}>
-            <Text style={styles.label}>Highest Rate</Text>
+            <Text style={styles.label}>{t('highestRate')}</Text>
             <Text style={[styles.value, styles.highValue]}>{formatCurrency(high)}</Text>
           </View>
           <View style={styles.col}>
-            <Text style={styles.label}>Lowest Rate</Text>
+            <Text style={styles.label}>{t('lowestRate')}</Text>
             <Text style={[styles.value, styles.lowValue]}>{formatCurrency(low)}</Text>
           </View>
         </View>
@@ -85,11 +87,11 @@ export const RateStatsCard = memo<RateStatsCardProps>(({
         {/* Row 2: Open & Period Change */}
         <View style={styles.row}>
           <View style={styles.col}>
-            <Text style={styles.label}>Opening Rate</Text>
+            <Text style={styles.label}>{t('openingRate')}</Text>
             <Text style={styles.value}>{formatCurrency(open)}</Text>
           </View>
           <View style={styles.col}>
-            <Text style={styles.label}>Overall Change</Text>
+            <Text style={styles.label}>{t('overallChange')}</Text>
             <View style={styles.changeContainer}>
               <MaterialCommunityIcons name={trendIcon} size={16} color={trendColor} />
               <Text style={[styles.value, { color: trendColor }]}>
@@ -103,7 +105,7 @@ export const RateStatsCard = memo<RateStatsCardProps>(({
       </View>
     </Card>
   );
-});
+}));
 
 RateStatsCard.displayName = 'RateStatsCard';
 

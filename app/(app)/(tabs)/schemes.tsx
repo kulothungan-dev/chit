@@ -666,11 +666,11 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <EmptyState
-              title="No record found"
+              title={t('noRecordFound')}
               description={
                 tab.key === 'ACTIVE'
-                  ? 'You are not enrolled in any gold savings scheme currently.'
-                  : 'Your completed schemes will appear here once your tenure is closed.'
+                  ? t('notEnrolledYet')
+                  : t('completedSchemesHere')
               }
               icon="folder-open-outline"
             />
@@ -699,15 +699,15 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
         <View style={styles.metricsContainer}>
           <View style={styles.metricCard}>
             <Text style={styles.metricValue}>{totalSchemes}</Text>
-            <Text style={styles.metricLabel}>Total Schemes</Text>
+            <Text style={styles.metricLabel}>{t('totalSchemes')}</Text>
           </View>
           <View style={styles.metricCard}>
             <Text style={styles.metricValue}>₹{totalInvested.toLocaleString('en-IN')}</Text>
-            <Text style={styles.metricLabel}>Total Invested</Text>
+            <Text style={styles.metricLabel}>{t('totalInvested')}</Text>
           </View>
           <View style={styles.metricCard}>
             <Text style={styles.metricValue}>{totalGoldSaved.toFixed(3)}g</Text>
-            <Text style={styles.metricLabel}>Gold Saved</Text>
+            <Text style={styles.metricLabel}>{t('goldSaved')}</Text>
           </View>
         </View>
 
@@ -755,7 +755,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                 <MaterialCommunityIcons name="arrow-left" size={24} color={colors.text.primary} />
               </TouchableOpacity>
               <View style={{ flex: 1 }}>
-                <Text style={styles.ledgerFullTitle}>Scheme Receipts</Text>
+                <Text style={styles.ledgerFullTitle}>{t('schemeReceipts')}</Text>
                 <Text style={[styles.ledgerFullSubtitle, { color: colors.text.secondary }]}>
                   {selectedSchemeForReceipts.schemeId} — {selectedSchemeForReceipts.name}
                 </Text>
@@ -764,7 +764,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
               <View style={[styles.txnCountChip, { backgroundColor: colors.background.muted }]}>
                 <MaterialCommunityIcons name="file-document" size={13} color={colors.brand.primary} style={{ marginRight: 4 }} />
                 <Text style={[styles.txnCountText, { color: colors.brand.primary }]}>
-                  {schemeReceipts.length} receipts
+                  {schemeReceipts.length} {t('receipts')}
                 </Text>
               </View>
             </View>
@@ -832,8 +832,8 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
               showsVerticalScrollIndicator={false}
               ListEmptyComponent={
                 <EmptyState
-                  title="No records found"
-                  description="There are no successful payments/receipts available for this scheme."
+                  title={t('noRecordsFound')}
+                  description={t('noActiveReceipts')}
                   icon="receipt"
                 />
               }
@@ -878,14 +878,14 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                     <View style={styles.receiptMetaGrid}>
                       <View style={styles.receiptMetaCol}>
                         <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>
-                          {selectedReceipt.status === 'Success' ? 'Receipt No' : 'Transaction ID'}
+                          {selectedReceipt.status === 'Success' ? t('receiptNo') : t('transactionId')}
                         </Text>
                         <Text style={[styles.receiptMetaValue, { color: colors.text.primary }]}>
                           {selectedReceipt.status === 'Success' ? selectedReceipt.receiptNo : selectedReceipt.id}
                         </Text>
                       </View>
                       <View style={styles.receiptMetaCol}>
-                        <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>Date & Time</Text>
+                        <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>{t('dateAndTime')}</Text>
                         <Text style={[styles.receiptMetaValue, { color: colors.text.primary }]}>
                           {selectedReceipt.date.includes(',') ? selectedReceipt.date : `${selectedReceipt.date}, 04:30 PM`}
                         </Text>
@@ -894,11 +894,11 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
 
                     <View style={[styles.receiptMetaGrid, { marginTop: Spacing[3.5] }]}>
                       <View style={styles.receiptMetaCol}>
-                        <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>Scheme Name</Text>
+                        <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>{t('schemeName2')}</Text>
                         <Text style={[styles.receiptMetaValue, { color: colors.text.primary }]} numberOfLines={1}>{selectedReceipt.scheme}</Text>
                       </View>
                       <View style={styles.receiptMetaCol}>
-                        <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>Customer Name</Text>
+                        <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>{t('customerName')}</Text>
                         <Text style={[styles.receiptMetaValue, { color: colors.text.primary }]}>{user?.name || 'Valued Member'}</Text>
                       </View>
                     </View>
@@ -909,19 +909,19 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                     {/* Items/Dues Details */}
                     <View style={styles.receiptItemsTable}>
                       <View style={styles.receiptItemRow}>
-                        <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>Dues / Installments</Text>
+                        <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>{t('duesInstallments')}</Text>
                         <Text style={[styles.receiptItemValue, { color: colors.text.primary }]}>
-                          {selectedReceipt.status === 'Success' ? '1 Month' : '0 Month (Failed)'}
+                          {selectedReceipt.status === 'Success' ? t('oneMonth') : t('zeroMonthFailed')}
                         </Text>
                       </View>
                       <View style={[styles.receiptItemRow, { marginTop: Spacing[2] }]}>
-                        <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>Gold Rate (per gram)</Text>
+                        <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>{t('goldRatePerGram')}</Text>
                         <Text style={[styles.receiptItemValue, { color: colors.text.primary }]}>
                           ₹{(selectedReceipt.goldRatePerGram || 7200).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </Text>
                       </View>
                       <View style={[styles.receiptItemRow, { marginTop: Spacing[2] }]}>
-                        <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>Gold Weight Saved</Text>
+                        <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>{t('goldWeightSaved')}</Text>
                         <Text style={[styles.receiptItemValue, { color: selectedReceipt.status === 'Success' ? Colors.gold.gold : colors.text.muted, fontFamily: FontFamily.bold, fontWeight: FontWeight.bold }]}>
                           {selectedReceipt.status === 'Success' ? selectedReceipt.weight : '--'}
                         </Text>
@@ -931,7 +931,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
 
                       <View style={styles.receiptTotalRow}>
                         <Text style={[styles.receiptTotalLabel, { color: colors.text.primary }]}>
-                          {selectedReceipt.status === 'Success' ? 'Amount Paid' : 'Attempted Amount'}
+                          {selectedReceipt.status === 'Success' ? t('amountPaidLabel') : t('attemptedAmount')}
                         </Text>
                         <Text style={[styles.receiptTotalValue, { color: selectedReceipt.status === 'Success' ? colors.brand.primary : Colors.semantic.error }]}>
                           {selectedReceipt.amount}
@@ -944,11 +944,11 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
 
                     {/* Payment info */}
                     <View style={styles.receiptItemRow}>
-                      <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>Payment Mode</Text>
+                      <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>{t('paymentMode')}</Text>
                       <Text style={[styles.receiptItemValue, { color: colors.text.primary }]}>{selectedReceipt.method}</Text>
                     </View>
                     <View style={[styles.receiptItemRow, { marginTop: Spacing[2] }]}>
-                      <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>Transaction Status</Text>
+                      <Text style={[styles.receiptItemLabel, { color: colors.text.secondary }]}>{t('transactionStatus')}</Text>
                       <View style={[
                         styles.receiptStatusBadge,
                         { backgroundColor: selectedReceipt.status === 'Success' ? 'rgba(27, 138, 60, 0.1)' : 'rgba(201, 42, 42, 0.1)' }
@@ -992,7 +992,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                     </View>
 
                     <Text style={[styles.receiptFooterText, { color: colors.text.secondary }]}>
-                      {selectedReceipt.status === 'Success' ? 'Thank you for saving gold with us!' : 'Please check your account details or retry the transaction.'}
+                      {selectedReceipt.status === 'Success' ? t('thankYouGold') : t('retryTransaction')}
                     </Text>
                   </View>
                 )}
@@ -1018,7 +1018,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                     <MaterialCommunityIcons name="download" size={18} color={colors.text.primary} style={{ marginRight: 6 }} />
                   )}
                   <Text style={[styles.receiptActionButtonText, { color: colors.text.primary }]}>
-                    {isDownloading ? 'Saving...' : 'Download'}
+                    {isDownloading ? t('saving') : t('download')}
                   </Text>
                 </TouchableOpacity>
 
@@ -1030,7 +1030,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                   accessibilityLabel="Share Receipt"
                 >
                   <MaterialCommunityIcons name="share-variant" size={18} color={Colors.neutral.white} style={{ marginRight: 6 }} />
-                  <Text style={[styles.receiptActionButtonText, { color: Colors.neutral.white }]}>Share</Text>
+                  <Text style={[styles.receiptActionButtonText, { color: Colors.neutral.white }]}>{t('share')}</Text>
                 </TouchableOpacity>
               </View>
 
@@ -1042,7 +1042,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                 accessibilityRole="button"
                 accessibilityLabel="Close Receipt Details"
               >
-                <Text style={[styles.receiptCloseButtonText, { color: colors.brand.primary }]}>Close</Text>
+                <Text style={[styles.receiptCloseButtonText, { color: colors.brand.primary }]}>{t('close')}</Text>
               </TouchableOpacity>
             </View>
           </View>
