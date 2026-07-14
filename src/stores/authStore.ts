@@ -7,6 +7,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { zustandSecureStorage } from '../utils/storage';
+import { useUIStore } from './uiStore';
 
 export interface UserProfile {
   id: string;
@@ -31,6 +32,7 @@ export interface UserProfile {
   bankName?: string;
   bankBranch?: string;
   kycStatus?: 'pending' | 'verified' | 'rejected' | 'incomplete';
+  preferredLanguage?: string;
 }
 
 interface AuthState {
@@ -53,12 +55,21 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isOnboardingCompleted: false,
       isBiometricEnabled: false,
-      login: (token, user) => set({ token, user }),
+      login: (token, user) => {
+        set({ token, user });
+        if (user.preferredLanguage) {
+          useUIStore.getState().setLanguage(user.preferredLanguage);
+        }
+      },
       logout: () => set({ token: null, user: null }),
       updateUser: (profile) =>
-        set((state) => ({
-          user: state.user ? { ...state.user, ...profile } : (profile as UserProfile),
-        })),
+        set((state) => {
+          const updatedUser = state.user ? { ...state.user, ...profile } : (profile as UserProfile);
+          if (profile.preferredLanguage) {
+            useUIStore.getState().setLanguage(profile.preferredLanguage);
+          }
+          return { user: updatedUser };
+        }),
       completeOnboarding: () => set({ isOnboardingCompleted: true }),
       resetOnboarding: () => set({ isOnboardingCompleted: false }),
       setBiometricEnabled: (enabled) => set({ isBiometricEnabled: enabled }),
@@ -69,3 +80,4 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+

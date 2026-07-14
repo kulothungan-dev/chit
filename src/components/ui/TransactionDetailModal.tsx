@@ -21,6 +21,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { TransactionItem } from './TransactionCard';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '../../constants';
 import { useTheme } from '../../hooks/useTheme';
+import { useTranslation } from '../../utils/i18n';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -126,6 +127,7 @@ export const TransactionDetailModal = memo<TransactionDetailModalProps>(({
   onSupport,
 }) => {
   const { colors, isDark } = useTheme();
+  const { t } = useTranslation();
   const styles = getStyles(colors, isDark);
 
   const handleRetry = useCallback(() => {
@@ -153,10 +155,10 @@ export const TransactionDetailModal = memo<TransactionDetailModalProps>(({
     : 'rgba(229, 57, 53, 0.25)';
 
   const statusTitle = isSuccess
-    ? 'Payment Successful'
+    ? t('paymentSuccessful')
     : isFailed
-    ? 'Payment Failed'
-    : 'Payment Pending';
+    ? t('paymentFailedTitle')
+    : t('paymentPending');
 
   const amountWords = amountToWords(item.amount);
 
@@ -179,7 +181,7 @@ export const TransactionDetailModal = memo<TransactionDetailModalProps>(({
             accessibilityLabel="Back to history"
           >
             <MaterialCommunityIcons name="arrow-left" size={20} color={Colors.neutral.white} />
-            <Text style={styles.backBtnText}>Transaction detail</Text>
+            <Text style={styles.backBtnText}>{t('transactionDetail')}</Text>
           </TouchableOpacity>
 
           {/* ── Hero section ── */}
@@ -206,7 +208,7 @@ export const TransactionDetailModal = memo<TransactionDetailModalProps>(({
             {isSuccess && !!item.weight && (
               <View style={styles.goldChip}>
                 <MaterialCommunityIcons name="gold" size={14} color={Colors.gold.goldLight} style={{ marginRight: 4 }} />
-                <Text style={styles.goldChipText}>+{item.weight} gold credited</Text>
+                <Text style={styles.goldChipText}>+{item.weight} {t('goldCreditedSuccess')}</Text>
               </View>
             )}
           </View>
@@ -219,32 +221,38 @@ export const TransactionDetailModal = memo<TransactionDetailModalProps>(({
             contentContainerStyle={styles.sheetContent}
           >
             {/* Section title */}
-            <Text style={[styles.sectionTitle, { color: colors.text.muted }]}>ORDER DETAILS</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text.muted }]}>{t('orderDetails')}</Text>
 
             {/* Detail rows */}
             <View style={[styles.detailTable, { borderTopWidth: 1, borderTopColor: Colors.neutral.gray200 }]}>
-              <DetailRow label="Date" value={item.date} />
-              <DetailRow label="Order ID" value={item.id} valueMono />
-              <DetailRow label="Scheme" value={item.scheme} />
+              <DetailRow label={t('date')} value={item.date} />
+              <DetailRow label={t('orderId')} value={item.id} valueMono />
+              <DetailRow label={t('schemeNameLabel')} value={item.scheme} />
               {isSuccess && (
                 <DetailRow
-                  label="Gold Rate"
+                  label={t('goldRateLabel')}
                   value={`₹${(item.goldRatePerGram || 7200).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / g`}
                 />
               )}
-              <DetailRow label="Amount" value={item.amount} />
-              <DetailRow label="Payment method" value={item.method} />
+              <DetailRow label={t('amount')} value={item.amount} />
+              <DetailRow label={t('paymentMethodLabel')} value={item.method} />
               <DetailRow
-                label="Bank ref no."
+                label={t('bankRefNoLabel')}
                 value={isSuccess ? `REF-${item.id.replace('TXN-', '')}` : ''}
               />
               <DetailRow
-                label="Transaction ID"
+                label={t('transactionId')}
                 value={isSuccess ? `TXID-${item.id.replace('TXN-', '')}` : ''}
               />
               <DetailRow
-                label="Status"
-                value={item.status}
+                label={t('statusLabel')}
+                value={
+                  item.status === 'Success'
+                    ? t('statusSuccess')
+                    : item.status === 'Failed'
+                    ? t('statusFailed')
+                    : t('statusPending')
+                }
                 valueColor={
                   isSuccess
                     ? Colors.semantic.success
@@ -266,7 +274,7 @@ export const TransactionDetailModal = memo<TransactionDetailModalProps>(({
                 activeOpacity={0.82}
               >
                 <MaterialCommunityIcons name="history" size={16} color={Colors.neutral.white} style={{ marginRight: 6 }} />
-                <Text style={styles.backToHistoryText}>Back to history</Text>
+                <Text style={styles.backToHistoryText}>{t('backToHistory')}</Text>
               </TouchableOpacity>
             </SafeAreaView>
           )}

@@ -41,8 +41,7 @@ try {
 }
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
-import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge, ConfirmationModal, TransactionCard, TransactionDetailModal, EmptyState } from '@/components/ui';
-import type { TransactionItem } from '@/components/ui';
+import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge, ConfirmationModal } from '@/components/ui';
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useAuthStore } from '@/stores/authStore';
@@ -53,8 +52,6 @@ import { useSchemeStore } from '@/stores/schemeStore';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius, Layout } from '@/constants';
-
-const DUMMY_LEDGER: import('@/components/ui').TransactionItem[] = [];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Screen Component
@@ -91,140 +88,8 @@ export default function ProfileScreen() {
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
   const [isPhotoModalVisible, setIsPhotoModalVisible] = useState(false);
-  const [isLedgerModalVisible, setIsLedgerModalVisible] = useState(false);
   const [isLogoutModalVisible, setIsLogoutModalVisible] = useState(false);
-  const [selectedTransaction, setSelectedTransaction] = useState<TransactionItem | null>(null);
   const [isClearDataModalVisible, setIsClearDataModalVisible] = useState(false);
-
-  const payments = useSchemeStore((state) => state.payments);
-  const schemes = useSchemeStore((state) => state.schemes);
-
-  const resolvedTransactions = useMemo<TransactionItem[]>(() => {
-    // Requirements: Display all transactions (both success and failed) together in
-    // reverse chronological order (newest first). Do not group or separate by status.
-    const generatedTxns: TransactionItem[] = [];
-    
-    Object.entries(payments).forEach(([schemeId, paymentEntry]) => {
-      const attempts = paymentEntry.attempts ?? [];
-      const matchingScheme = schemes.find(s => s.schemeId === schemeId);
-      const schemeName = matchingScheme ? matchingScheme.name : 'Gold Scheme';
-      const instalment = matchingScheme ? matchingScheme.monthlyInstalment : 5000;
-      
-      if (attempts.length > 0) {
-        attempts.forEach((txn) => {
-          generatedTxns.push({
-            ...txn,
-            scheme: schemeName,
-          });
-        });
-      } else {
-        const additionalPaid = paymentEntry.additionalPaid || 0;
-        const paymentTimes = paymentEntry.paymentTimes || [];
-        for (let idx = 0; idx < additionalPaid; idx++) {
-          const timeIndex = additionalPaid - 1 - idx;
-          let formattedDate = '';
-          if (paymentTimes[timeIndex]) {
-            formattedDate = paymentTimes[timeIndex];
-          } else {
-            const d = new Date();
-            d.setDate(d.getDate() - idx);
-            const day = String(d.getDate()).padStart(2, '0');
-            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-            const month = months[d.getMonth()];
-            const year = d.getFullYear();
-            formattedDate = `${day} ${month} ${year}, 04:30 PM`;
-          }
-
-          generatedTxns.push({
-            id: `TXN-GEN-${schemeId}-${1000 + idx}`,
-            date: formattedDate,
-            scheme: schemeName,
-            amount: `₹${instalment.toLocaleString('en-IN')}`,
-            weight: `${(instalment / 7200).toFixed(3)} g`,
-            method: 'UPI (GPay)',
-            status: 'Success' as const,
-          });
-        }
-      }
-    });
-
-    const parseTxnDate = (dateStr: string): number => {
-      if (!dateStr) return 0;
-      try {
-        const match = dateStr.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4}),\s+(\d{1,2}):(\d{2})\s+(AM|PM)$/i);
-        if (match) {
-          const [_, dayStr, monthStr, yearStr, hourStr, minStr, ampm] = match;
-          const day = parseInt(dayStr, 10);
-          const year = parseInt(yearStr, 10);
-          const hourVal = parseInt(hourStr, 10);
-          const min = parseInt(minStr, 10);
-          const months: Record<string, number> = {
-            jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
-            jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
-          };
-          const month = months[monthStr.toLowerCase()] ?? 0;
-          let hour = hourVal;
-          if (ampm.toUpperCase() === 'PM' && hour < 12) hour += 12;
-          else if (ampm.toUpperCase() === 'AM' && hour === 12) hour = 0;
-          return new Date(year, month, day, hour, min).getTime();
-        }
-
-        const matchSimple = dateStr.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/i);
-        if (matchSimple) {
-          const [_, dayStr, monthStr, yearStr] = matchSimple;
-          const day = parseInt(dayStr, 10);
-          const year = parseInt(yearStr, 10);
-          const months: Record<string, number> = {
-            jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
-            jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
-          };
-          const month = months[monthStr.toLowerCase()] ?? 0;
-          return new Date(year, month, day).getTime();
-        }
-      } catch {}
-      const parsed = Date.parse(dateStr);
-      return isNaN(parsed) ? 0 : parsed;
-    };
-
-    const combined = [...generatedTxns, ...DUMMY_LEDGER];
-    combined.sort((a, b) => parseTxnDate(b.date) - parseTxnDate(a.date));
-
-    return combined;
-  }, [payments, schemes]);
-
-  const resolvedSchemes = useMemo<import('@/types').Scheme[]>(() => {
-    return schemes.map((scheme) => {
-      const entry = payments[scheme.schemeId];
-      const additionalPaid = entry?.additionalPaid ?? 0;
-      const effectiveMonthsCompleted = scheme.monthsCompleted + additionalPaid;
-
-      const successAttempts = entry?.attempts?.filter(a => a.status === 'Success') ?? [];
-      const extraWeightFromAttempts = successAttempts.reduce((sum, a) => {
-        const w = (a as any).weightRaw ?? ((a as any).amountRaw ? (a as any).amountRaw / 7200 : 0);
-        return sum + w;
-      }, 0);
-      const extraWeight = extraWeightFromAttempts > 0
-        ? extraWeightFromAttempts
-        : (additionalPaid * scheme.monthlyInstalment) / 7200;
-
-      const extraAmount = additionalPaid * scheme.monthlyInstalment;
-
-      return {
-        ...scheme,
-        monthsCompleted: effectiveMonthsCompleted,
-        totalSavedAmount: scheme.totalSavedAmount + extraAmount,
-        totalWeightSaved: scheme.totalWeightSaved + extraWeight,
-      };
-    });
-  }, [payments, schemes]);
-
-  const totalPaidSum = useMemo(() => {
-    return resolvedSchemes.reduce((sum, s) => sum + s.totalSavedAmount, 0);
-  }, [resolvedSchemes]);
-
-  const totalGoldEarned = useMemo(() => {
-    return resolvedSchemes.reduce((sum, s) => sum + s.totalWeightSaved, 0);
-  }, [resolvedSchemes]);
 
   const getDisplayPhone = useCallback(() => {
     if (!user?.phone) return '';
@@ -764,9 +629,9 @@ export default function ProfileScreen() {
           <Card variant="default" style={styles.menuCard}>
             <MenuItem
               label={t('paymentHistory')}
-              subtitle="View all transactions & gold credits"
+              subtitle={t('paymentHistorySubtitle')}
               icon={{ name: 'receipt', library: 'MI' }}
-              onPress={() => setIsLedgerModalVisible(true)}
+              onPress={() => router.push('/(app)/payment-history')}
             />
           </Card>
         </View>
@@ -1033,6 +898,7 @@ export default function ProfileScreen() {
                       <TouchableOpacity
                         onPress={() => {
                           setLanguage(item.value);
+                          useAuthStore.getState().updateUser({ preferredLanguage: item.value });
                           setIsLanguageModalVisible(false);
                         }}
                         style={[
@@ -1127,103 +993,6 @@ export default function ProfileScreen() {
         </TouchableWithoutFeedback>
       </Modal>
 
-      {/* ── Payment History Modal ── */}
-      <Modal
-        visible={isLedgerModalVisible}
-        transparent={false}
-        animationType="slide"
-        onRequestClose={() => setIsLedgerModalVisible(false)}
-      >
-        <SafeAreaView style={[styles.ledgerFullScreenContainer, { backgroundColor: colors.background.app }]}>
-
-          {/* ── Header ── */}
-          <View style={[styles.ledgerFullHeader, { borderBottomColor: colors.border.muted }]}>
-            <TouchableOpacity
-              onPress={() => setIsLedgerModalVisible(false)}
-              style={styles.ledgerHeaderBackButton}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              accessibilityRole="button"
-              accessibilityLabel="Close Payment History"
-            >
-              <MaterialCommunityIcons name="arrow-left" size={24} color={colors.text.primary} />
-            </TouchableOpacity>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.ledgerFullTitle}>Payment History</Text>
-              <Text style={[styles.ledgerFullSubtitle, { color: colors.text.secondary }]}>
-                All transactions & gold credits
-              </Text>
-            </View>
-            {/* transaction count chip */}
-            <View style={[styles.txnCountChip, { backgroundColor: colors.background.muted }]}>
-              <MaterialCommunityIcons name="receipt" size={13} color={colors.brand.primary} style={{ marginRight: 4 }} />
-              <Text style={[styles.txnCountText, { color: colors.brand.primary }]}>
-                {resolvedTransactions.length} txns
-              </Text>
-            </View>
-          </View>
-
-          {/* ── Summary Banner ── */}
-          <View style={[styles.historySummaryBanner, { backgroundColor: colors.background.elevated, borderColor: colors.border.muted }]}>
-            {/* Total paid */}
-            <View style={styles.historySummaryItem}>
-              <MaterialCommunityIcons name="cash-multiple" size={20} color={colors.brand.primary} style={{ marginBottom: 4 }} />
-              <Text style={[styles.historySummaryLabel, { color: colors.text.muted }]}>Total Paid</Text>
-              <Text style={[styles.historySummaryValue, { color: colors.brand.primary }]}>₹{totalPaidSum.toLocaleString('en-IN')}</Text>
-            </View>
-            {/* Divider */}
-            <View style={[styles.historySummaryDivider, { backgroundColor: colors.border.muted }]} />
-            {/* Gold accumulated */}
-            <View style={styles.historySummaryItem}>
-              <MaterialCommunityIcons name="gold" size={20} color={Colors.gold.gold} style={{ marginBottom: 4 }} />
-              <Text style={[styles.historySummaryLabel, { color: colors.text.muted }]}>Gold Earned</Text>
-              <Text style={[styles.historySummaryValue, { color: Colors.gold.gold }]}>{totalGoldEarned.toFixed(3)} g</Text>
-            </View>
-            {/* Divider */}
-            <View style={[styles.historySummaryDivider, { backgroundColor: colors.border.muted }]} />
-            {/* Successful */}
-            <View style={styles.historySummaryItem}>
-              <MaterialCommunityIcons name="check-circle-outline" size={20} color={Colors.semantic.success} style={{ marginBottom: 4 }} />
-              <Text style={[styles.historySummaryLabel, { color: colors.text.muted }]}>Successful</Text>
-              <Text style={[styles.historySummaryValue, { color: Colors.semantic.success }]}>
-                {resolvedTransactions.filter((t: TransactionItem) => t.status === 'Success').length}/{resolvedTransactions.length}
-              </Text>
-            </View>
-          </View>
-
-          {/* ── Transaction List using TransactionCard ── */}
-          <FlatList
-            data={resolvedTransactions}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <TransactionCard
-                item={item}
-                onPress={(txn) => setSelectedTransaction(txn)}
-              />
-            )}
-            style={{ flex: 1 }}
-            contentContainerStyle={styles.historyListContent}
-            showsVerticalScrollIndicator={false}
-            ItemSeparatorComponent={() => null}
-            ListEmptyComponent={
-              <EmptyState
-                title="No records found"
-                description="You don't have any transaction history yet."
-                icon="receipt"
-              />
-            }
-          />
-
-        </SafeAreaView>
-      </Modal>
-
-      {/* ── Transaction Detail Modal ── */}
-      <TransactionDetailModal
-        visible={selectedTransaction !== null}
-        item={selectedTransaction}
-        onClose={() => setSelectedTransaction(null)}
-        onSupport={() => setSelectedTransaction(null)}
-        onRetry={() => setSelectedTransaction(null)}
-      />
     </SafeAreaView>
   );
 }

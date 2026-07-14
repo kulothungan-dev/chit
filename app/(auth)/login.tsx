@@ -108,6 +108,7 @@ export default function LoginScreen() {
         name: 'User',
         phone,
         email: '',
+        preferredLanguage: useUIStore.getState().language,
       });
       setLoading(false);
       router.replace('/(app)/(tabs)' as Href);

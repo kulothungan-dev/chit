@@ -32,6 +32,7 @@ import { NumPad } from '@/components/ui/NumPad';
 import { AuthButton } from '@/components/ui/AuthButton';
 
 import { saveSecureItem } from '@/utils/storage';
+import { useTranslation } from '@/utils/i18n';
 
 const GOLD      = '#C89B3C';
 const MPIN_LEN  = 4;
@@ -41,6 +42,7 @@ type Phase = 'create' | 'confirm';
 export default function CreateMpinScreen() {
   const router = useRouter();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const { t } = useTranslation();
 
   const [phase, setPhase]       = useState<Phase>('create');
   const [mpin, setMpin]         = useState('');
@@ -73,11 +75,11 @@ export default function CreateMpinScreen() {
 
   const handleCreate = () => {
     if (confirmMpin.length < MPIN_LEN) {
-      setError('Please confirm your 4-digit MPIN.');
+      setError(t('pleaseConfirmMpin'));
       return;
     }
     if (mpin !== confirmMpin) {
-      setError('MPINs do not match. Please try again.');
+      setError(t('mpinMismatchError'));
       setConfirmMpin('');
       setPhase('confirm');
       return;
@@ -100,25 +102,25 @@ export default function CreateMpinScreen() {
 
   const getTitle = () => {
     if (mode === 'reset') {
-      return isConfirmPhase ? 'Confirm new\nMPIN' : 'Reset your\nMPIN';
+      return isConfirmPhase ? t('confirmNewMpin') : t('resetYourMpin');
     }
-    return isConfirmPhase ? 'Confirm your\nMPIN' : 'Secure your\naccount';
+    return isConfirmPhase ? t('confirmYourMpin') : t('secureYourAccount');
   };
 
   const getSubtitle = () => {
     if (mode === 'reset') {
       return isConfirmPhase
-        ? 'Enter the new MPIN again to confirm.'
-        : 'Create a new 4-digit MPIN for quick, secure login';
+        ? t('confirmNewMpinDesc')
+        : t('resetYourMpinDesc');
     }
     return isConfirmPhase
-      ? 'Enter the same MPIN again to confirm.'
-      : 'Create a 4-digit MPIN for quick, secure login';
+      ? t('confirmYourMpinDesc')
+      : t('secureYourAccountDesc');
   };
 
   const getCtaLabel = () => {
-    if (!isConfirmPhase) return 'Continue';
-    return mode === 'reset' ? 'Reset MPIN' : 'Create Account';
+    if (!isConfirmPhase) return t('continueBtn');
+    return mode === 'reset' ? t('resetMpinCta') : t('createAccount');
   };
 
   return (

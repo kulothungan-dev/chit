@@ -33,6 +33,10 @@ export default function GetStartedScreen() {
   const { t, language } = useTranslation();
   const setLanguage = useUIStore((state) => state.setLanguage);
 
+  React.useEffect(() => {
+    setLanguage('English');
+  }, [setLanguage]);
+
   const handleSignIn = () => {
     router.push('/(auth)/login' as Href);
   };

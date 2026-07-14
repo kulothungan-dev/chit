@@ -148,11 +148,11 @@ export default function ForgotMpinScreen() {
 
   const handleReset = () => {
     if (confirmMpin.length < MPIN_LEN) {
-      setError('Please confirm your 4-digit MPIN.');
+      setError(t('pleaseConfirmMpin'));
       return;
     }
     if (newMpin !== confirmMpin) {
-      setError('MPINs do not match. Please try again.');
+      setError(t('mpinMismatchError'));
       setConfirmMpin('');
       setPhase('confirm');
       return;
@@ -165,7 +165,7 @@ export default function ForgotMpinScreen() {
         setPhase('success');
       } catch (err) {
         console.error('Failed to reset MPIN:', err);
-        setError('Failed to update MPIN. Please try again.');
+        setError(t('failedUpdateMpin'));
         setLoading(false);
       }
     }, 1000);
@@ -182,15 +182,15 @@ export default function ForgotMpinScreen() {
   const TITLES: Record<string, { title: string; subtitle: string }> = {
     mobile: {
       title: t('forgotMpinTitle'),
-      subtitle: 'Enter your registered mobile number to receive a verification OTP.',
+      subtitle: t('forgotMpinMobileSubtitle'),
     },
     mpin: {
-      title: 'Set New MPIN',
-      subtitle: 'Create a new 4-digit MPIN for quick, secure login.',
+      title: t('setNewMpinTitle'),
+      subtitle: t('setNewMpinSubtitle'),
     },
     confirm: {
-      title: 'Confirm New MPIN',
-      subtitle: 'Re-enter the new 4-digit MPIN to confirm.',
+      title: t('confirmNewMpinTitle'),
+      subtitle: t('confirmNewMpinSubtitle'),
     },
   };
 
@@ -203,7 +203,7 @@ export default function ForgotMpinScreen() {
         <SuccessCard
           title={t('resetSuccessTitle')}
           subtitle={t('resetSuccessMessage')}
-          ctaLabel="Back to Login"
+          ctaLabel={t('backToLoginBtn')}
           onCta={() => router.replace('/(auth)/login' as Href)}
         />
       </SafeAreaView>
@@ -232,7 +232,7 @@ export default function ForgotMpinScreen() {
 
             {/* Badge + Title */}
             <AuthFormHeader
-              badge="SECURITY RESET"
+              badge={t('securityResetBadge')}
               title={TITLES.mobile.title}
               subtitle={TITLES.mobile.subtitle}
               align="center"
@@ -339,7 +339,7 @@ export default function ForgotMpinScreen() {
         {/* CTA */}
         <View style={styles.btnWrapper}>
           <AuthButton
-            label="Reset MPIN"
+            label={t('resetMpinCta')}
             onPress={handleReset}
             loading={loading}
             disabled={!allFilled}

@@ -11,6 +11,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Badge } from './Badge';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '../../constants';
 import { useTheme } from '../../hooks/useTheme';
+import { useTranslation } from '../../utils/i18n';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -48,11 +49,18 @@ function getMethodIcon(method: string): string {
 
 export const TransactionCard = memo<TransactionCardProps>(({ item, style, onPress }) => {
   const { colors, isDark } = useTheme();
+  const { t } = useTranslation();
   const styles = getStyles(colors, isDark);
 
   const isSuccess = item.status === 'Success';
   const isFailed = item.status === 'Failed';
   const badgeVariant = isSuccess ? 'success' : isFailed ? 'error' : 'warning';
+
+  const getStatusLabel = (status: 'Success' | 'Failed' | 'Pending') => {
+    if (status === 'Success') return t('statusSuccess');
+    if (status === 'Failed') return t('statusFailed');
+    return t('statusPending');
+  };
 
   const cardContent = (
     <View style={[styles.card, style]}>
@@ -65,7 +73,7 @@ export const TransactionCard = memo<TransactionCardProps>(({ item, style, onPres
         <View style={styles.topRow}>
           <Text style={styles.schemeName} numberOfLines={1}>{item.scheme}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Badge label={item.status} variant={badgeVariant} />
+            <Badge label={getStatusLabel(item.status)} variant={badgeVariant} />
             {onPress && (
               <MaterialCommunityIcons name="chevron-right" size={16} color={colors.text.muted} />
             )}
@@ -122,7 +130,7 @@ export const TransactionCard = memo<TransactionCardProps>(({ item, style, onPres
               </View>
             )}
             {isFailed && (
-              <Text style={styles.failedNote}>Not credited</Text>
+              <Text style={styles.failedNote}>{t('notCredited')}</Text>
             )}
           </View>
         </View>

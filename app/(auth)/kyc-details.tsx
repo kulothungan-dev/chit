@@ -1,12 +1,3 @@
-/**
- * AGS Thangamaligai — Screen: KYC Details (Step 2 of 3)
- *
- * Route: /(auth)/kyc-details
- *
- * Collects PAN Number, Aadhaar Number, and an optional Aadhaar document upload.
- * Adopts the premium gold branding layout (flat, centered logo, beige border inputs).
- */
-
 import React, { useState } from 'react';
 import {
   View,
@@ -28,6 +19,7 @@ import { Spacing, Radius, FontFamily, FontSize } from '@/constants';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
 import { AuthButton } from '@/components/ui/AuthButton';
 import { useAuthStore } from '@/stores/authStore';
+import { useTranslation } from '@/utils/i18n';
 
 const GOLD = '#C89B3C';
 
@@ -104,6 +96,7 @@ function CustomInput({
 
 export default function KycDetailsScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
 
   const [pan, setPan]               = useState('');
   const [aadhaar, setAadhaar]       = useState('');
@@ -133,18 +126,18 @@ export default function KycDetailsScreen() {
     const e: Record<string, string> = {};
     const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
     if (!pan.trim()) {
-      e.pan = 'PAN Card Number is required';
+      e.pan = t('panRequired');
     } else if (pan.trim().length !== 10) {
-      e.pan = 'PAN must be exactly 10 characters';
+      e.pan = t('panLength');
     } else if (!panRegex.test(pan)) {
-      e.pan = 'Enter a valid 10-character PAN (e.g. ABCDE1234F)';
+      e.pan = t('panInvalid');
     }
     
     const cleanAadhaar = aadhaar.replace(/\s/g, '');
     if (!cleanAadhaar) {
-      e.aadhaar = 'Aadhaar Number is required';
+      e.aadhaar = t('aadhaarRequired');
     } else if (cleanAadhaar.length !== 12 || isNaN(Number(cleanAadhaar))) {
-      e.aadhaar = 'Aadhaar must be exactly 12 digits';
+      e.aadhaar = t('aadhaarLength');
     }
     
     setErrors(e);
@@ -206,9 +199,9 @@ export default function KycDetailsScreen() {
 
           {/* ── Step header ── */}
           <AuthFormHeader
-            badge="STEP 2 OF 3"
-            title="Verify your identity"
-            subtitle="Required for RBI-compliant chit fund enrollment."
+            badge={t('step2of3')}
+            title={t('verifyIdentity')}
+            subtitle={t('rbiChitFundEnrollmentDesc')}
             align="center"
           />
 
@@ -216,8 +209,8 @@ export default function KycDetailsScreen() {
           <View style={styles.form}>
             {/* PAN Number */}
             <CustomInput
-              label="PAN Number"
-              placeholder="10-character PAN Number"
+              label={t('panNumber')}
+              placeholder={t('panPlaceholder')}
               value={pan}
               onChangeText={handlePanChange}
               leftIcon="card-account-details-outline"
@@ -232,8 +225,8 @@ export default function KycDetailsScreen() {
 
             {/* Aadhaar Number */}
             <CustomInput
-              label="Aadhaar Number"
-              placeholder="12-digit Aadhaar Number"
+              label={t('aadhaarNumberLabel')}
+              placeholder={t('aadhaarPlaceholder')}
               value={aadhaar}
               onChangeText={handleAadhaarChange}
               leftIcon="card-account-details-outline"
@@ -249,7 +242,7 @@ export default function KycDetailsScreen() {
 
           {/* ── Continue button ── */}
           <AuthButton
-            label="Continue"
+            label={t('continueBtn')}
             onPress={handleContinue}
             loading={loading}
             disabled={!isFormValid}
@@ -260,6 +253,7 @@ export default function KycDetailsScreen() {
     </SafeAreaView>
   );
 }
+
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({

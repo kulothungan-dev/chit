@@ -8,16 +8,19 @@
  */
 
 import React from 'react';
-import { StatusBar } from 'react-native';
+import { StyleSheet, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, Href } from 'expo-router';
-import { StyleSheet } from 'react-native';
+
 import { SuccessCard } from '@/components/ui/SuccessCard';
+import { useTranslation } from '@/utils/i18n';
 
 export default function MpinResetSuccessScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
 
-  const handleContinue = () => {
+  const handleSignIn = () => {
+    // Navigate back to the login screen
     router.replace('/(auth)/login' as Href);
   };
 
@@ -26,11 +29,11 @@ export default function MpinResetSuccessScreen() {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
       <SuccessCard
-        title="MPIN reset successful"
-        subtitle="Your MPIN has been changed. Please sign in with your new MPIN."
-        extraNote="If this wasn't you, contact support immediately."
-        ctaLabel="Sign in"
-        onCta={handleContinue}
+        title={t('mpinResetSuccessTitle')}
+        subtitle={t('mpinResetSuccessSubtitle')}
+        extraNote={t('mpinResetSuccessExtraNote')}
+        ctaLabel={t('signInCta')}
+        onCta={handleSignIn}
       />
     </SafeAreaView>
   );

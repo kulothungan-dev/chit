@@ -34,6 +34,7 @@ import { Dropdown } from '@/components/ui/Dropdown';
 import { CalendarPicker } from '@/components/ui/CalendarPicker';
 import { INDIAN_STATES } from '../(app)/edit-profile';
 import { useAuthStore } from '@/stores/authStore';
+import { useTranslation } from '@/utils/i18n';
 
 const GOLD = '#C89B3C';
 
@@ -137,6 +138,7 @@ function CustomInput({
 
 export default function PersonalDetailsScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
 
   // State variables for basic details
   const [fullName, setFullName]                 = useState('');
@@ -166,21 +168,21 @@ export default function PersonalDetailsScreen() {
 
   const validate = () => {
     const e: Record<string, string> = {};
-    if (!fullName.trim())         e.fullName = 'Full name is required';
-    if (!address.trim())          e.address  = 'Address is required';
-    if (!city.trim())             e.city     = 'City is required';
-    if (!state.trim())            e.state    = 'State selection is required';
+    if (!fullName.trim())         e.fullName = t('fullNameRequired');
+    if (!address.trim())          e.address  = t('addressRequired');
+    if (!city.trim())             e.city     = t('cityRequired');
+    if (!state.trim())            e.state    = t('stateRequired');
     
     if (!pincode.trim()) {
-      e.pincode = 'Pincode is required';
+      e.pincode = t('pincodeRequired');
     } else if (pincode.length !== 6 || isNaN(Number(pincode))) {
-      e.pincode = 'Pincode must be exactly 6 digits';
+      e.pincode = t('pincodeLengthError');
     }
 
     if (!email.trim()) {
-      e.email = 'Email address is required';
+      e.email = t('emailRequired');
     } else if (!/\S+@\S+\.\S+/.test(email)) {
-      e.email = 'Enter a valid email address';
+      e.email = t('emailInvalid');
     }
 
     setErrors(e);
@@ -251,17 +253,17 @@ export default function PersonalDetailsScreen() {
 
           {/* ── Step header ── */}
           <AuthFormHeader
-            badge="STEP 1 OF 3"
-            title="Tell us about yourself"
-            subtitle="Your basic details for account creation."
+            badge={t('step1of3')}
+            title={t('tellUsAboutYourself')}
+            subtitle={t('basicDetailsDesc')}
             align="center"
           />
 
           {/* ── Form container ── */}
           <View style={styles.form}>
             <CustomInput
-              label="Full Name"
-              placeholder="Enter your name"
+              label={t('fullNameLabel')}
+              placeholder={t('enterYourName')}
               value={fullName}
               onChangeText={(v) => { setFullName(v); setErrors((e) => ({ ...e, fullName: '' })); }}
               leftIcon="account-outline"
@@ -275,7 +277,7 @@ export default function PersonalDetailsScreen() {
 
             {/* Email Address */}
             <CustomInput
-              label="Email Address"
+              label={t('emailAddress')}
               placeholder="e.g. name@example.com"
               value={email}
               onChangeText={(v) => { setEmail(v); setErrors((e) => ({ ...e, email: '' })); }}
@@ -311,8 +313,8 @@ export default function PersonalDetailsScreen() {
 
             {/* Address */}
             <CustomInput
-              label="Address"
-              placeholder="Door No, Street Name"
+              label={t('addressLabel')}
+              placeholder={t('doorNoStreet')}
               value={address}
               onChangeText={(v) => { setAddress(v); setErrors((e) => ({ ...e, address: '' })); }}
               leftIcon="map-marker-outline"
@@ -326,8 +328,8 @@ export default function PersonalDetailsScreen() {
 
             {/* City */}
             <CustomInput
-              label="City"
-              placeholder="e.g. Chennai"
+              label={t('cityLabel')}
+              placeholder={t('cityExample')}
               value={city}
               onChangeText={(v) => { setCity(v); setErrors((e) => ({ ...e, city: '' })); }}
               leftIcon="office-building-outline"
@@ -342,7 +344,7 @@ export default function PersonalDetailsScreen() {
             {/* State */}
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>
-                STATE
+                {t('stateLabel').toUpperCase()}
                 <Text style={{ color: '#E53935' }}> *</Text>
               </Text>
               <Dropdown
@@ -362,8 +364,8 @@ export default function PersonalDetailsScreen() {
 
             {/* Pincode */}
             <CustomInput
-              label="Pincode"
-              placeholder="6-digit Pincode"
+              label={t('pincodeLabel')}
+              placeholder={t('pincodePlaceholder')}
               value={pincode}
               onChangeText={(v) => { setPincode(v.replace(/\D/g, '').slice(0, 6)); setErrors((e) => ({ ...e, pincode: '' })); }}
               leftIcon="mailbox-outline"
@@ -378,8 +380,8 @@ export default function PersonalDetailsScreen() {
 
             {/* Date of Birth */}
             <CustomInput
-              label="Date of Birth (Optional)"
-              placeholder="YYYY-MM-DD"
+              label={t('dobOptionalLabel')}
+              placeholder={t('dobPlaceholder')}
               value={dob}
               onChangeText={() => {}}
               leftIcon="calendar-month-outline"
@@ -394,8 +396,8 @@ export default function PersonalDetailsScreen() {
 
             {/* Anniversary Date */}
             <CustomInput
-              label="Anniversary Date (Optional)"
-              placeholder="YYYY-MM-DD"
+              label={t('anniversaryOptionalLabel')}
+              placeholder={t('dobPlaceholder')}
               value={anniversaryDate}
               onChangeText={() => {}}
               leftIcon="calendar-heart"
@@ -411,7 +413,7 @@ export default function PersonalDetailsScreen() {
 
           {/* ── Continue button ── */}
           <AuthButton
-            label="Continue"
+            label={t('continueBtn')}
             onPress={handleContinue}
             loading={loading}
             disabled={!isFormValid}
@@ -429,7 +431,7 @@ export default function PersonalDetailsScreen() {
           setDob(val);
           setErrors((e) => ({ ...e, dob: '' }));
         }}
-        title="Select Date of Birth"
+        title={t('selectDobTitle')}
         disableFutureDates={true}
       />
 
@@ -438,7 +440,7 @@ export default function PersonalDetailsScreen() {
         value={anniversaryDate}
         onClose={() => setIsAnniversaryPickerVisible(false)}
         onChange={setAnniversaryDate}
-        title="Select Anniversary Date"
+        title={t('selectAnniversaryTitle')}
         disableFutureDates={true}
       />
     </SafeAreaView>
