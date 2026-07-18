@@ -408,13 +408,9 @@ export default function ProfileScreen() {
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>Address</Text>
-                  {user?.address ? (
-                    <Text style={[styles.detailsValue, { maxWidth: '70%', textAlign: 'right' }]}>
-                      {user.address}
-                    </Text>
-                  ) : (
-                    <MaterialCommunityIcons name="alert-circle" size={20} color={colors.semantic.error} />
-                  )}
+                  <Text style={[styles.detailsValue, { maxWidth: '70%', textAlign: 'right' }]}>
+                    {user?.address || '--'}
+                  </Text>
                 </View>
                 <View style={styles.detailsRow}>
                   <Text style={styles.detailsLabel}>City & State</Text>

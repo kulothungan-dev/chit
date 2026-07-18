@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { File, Paths } from 'expo-file-system';
-import { Asset, Album, usePermissions } from 'expo-media-library';
+import { StorageAccessFramework, readAsStringAsync, writeAsStringAsync, EncodingType } from 'expo-file-system/legacy';
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
 import { AppHeader, EmptyState, TabSelector, ConfirmationModal } from '@/components/ui';
@@ -32,7 +32,7 @@ import { useTranslation } from '@/utils/i18n';
 import { SchemeStatus, Scheme } from '@/types';
 import { Colors, Spacing, Radius, FontFamily, FontSize, FontWeight, LetterSpacing } from '@/constants';
 import { resolveSchemeRule, calculateNextDueDate } from '@/utils/schemeRules';
-import { showSuccess, showError, showWarning, showInfo } from '@/utils/toast';
+import { showSuccess, showError, showWarning, showInfo, showSuccessWithAction, showErrorWithAction } from '@/utils/toast';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -108,8 +108,7 @@ export default function MySchemesScreen() {
 
   /* Toast states removed */
 
-  // Media Library permissions & downloading state
-  const [permissionResponse, requestPermission] = usePermissions();
+  // Downloading state
   const [isDownloading, setIsDownloading] = useState(false);
 
   // Close modals when screen loses focus (user navigates away to another tab)
@@ -513,27 +512,62 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
 
       const pdfUri = await generateReceiptPDF(receipt);
 
-      if (Platform.OS === 'android') {
-        let perm = permissionResponse;
-        if (!perm || perm.status !== 'granted') {
-          perm = await requestPermission();
+      const openPdf = async () => {
+        let SharingModule: any;
+        try {
+          SharingModule = require('expo-sharing');
+          const isSharingAvailable = SharingModule && (await SharingModule.isAvailableAsync());
+          if (isSharingAvailable) {
+            await SharingModule.shareAsync(pdfUri, {
+              mimeType: 'application/pdf',
+              dialogTitle: 'Open PDF Receipt',
+            });
+          }
+        } catch (e) {
+          console.warn('Could not open PDF file', e);
         }
-        if (perm.status !== 'granted') {
-          showWarning('Storage permission is required to save the receipt PDF.', 'Permission Denied');
+      };
+
+      if (Platform.OS === 'android') {
+        // Use StorageAccessFramework to write the PDF to the public Downloads folder
+        // This is the correct approach for Android 10+ Scoped Storage
+
+        // Request permission to write to a directory (user picks Downloads)
+        const permResult = await StorageAccessFramework.requestDirectoryPermissionsAsync();
+
+        if (!permResult.granted) {
+          showWarning('Please select the Downloads folder to save the PDF.', 'Permission Required');
           setIsDownloading(false);
           return;
         }
 
-        const asset = await Asset.create(pdfUri);
+        const { directoryUri } = permResult;
 
-        let album = await Album.get('Download');
-        if (album) {
-          await album.add(asset);
-        } else {
-          await Album.create('Download', [asset]);
-        }
+        // Read the locally generated PDF as base64
+        const base64Content = await readAsStringAsync(pdfUri, {
+          encoding: EncodingType.Base64,
+        });
 
-        showSuccess('Receipt PDF has been saved to your Download folder.', 'PDF Downloaded');
+        const fileName = `${receipt.receiptNo || receipt.id}.pdf`;
+
+        // Create file in user-chosen directory (should be Downloads)
+        const safUri = await StorageAccessFramework.createFileAsync(
+          directoryUri,
+          fileName,
+          'application/pdf'
+        );
+
+        // Write base64 content into the SAF file
+        await writeAsStringAsync(safUri, base64Content, {
+          encoding: EncodingType.Base64,
+        });
+
+        showSuccessWithAction(
+          'Receipt PDF has been saved to your Downloads folder.',
+          'PDF Downloaded',
+          'OPEN',
+          openPdf
+        );
       } else if (Platform.OS === 'ios') {
         let SharingModule: any;
         try {
@@ -557,11 +591,16 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
       }
     } catch (error) {
       console.error('Error downloading PDF receipt:', error);
-      showError('An error occurred while generating or saving the receipt PDF. Please try again.', 'Download Failed');
+      showErrorWithAction(
+        'An error occurred while generating or saving the receipt PDF. Please try again.',
+        'Download Failed',
+        'RETRY',
+        () => handleDownloadPDF(receipt)
+      );
     } finally {
       setIsDownloading(false);
     }
-  }, [user, permissionResponse, requestPermission, generateReceiptPDF]);
+  }, [user, generateReceiptPDF]);
 
   const handleShareReceiptPDF = useCallback(async (receipt: TransactionItem & { receiptNo?: string }) => {
     try {
@@ -591,7 +630,12 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
       }
     } catch (error) {
       console.error('Error sharing PDF receipt:', error);
-      showError('Could not share PDF receipt.', 'Share Failed');
+      showErrorWithAction(
+        'Could not share PDF receipt.',
+        'Share Failed',
+        'RETRY',
+        () => handleShareReceiptPDF(receipt)
+      );
     }
   }, [generateReceiptPDF]);
 
@@ -852,10 +896,6 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
         {selectedReceipt && (
           <View style={styles.receiptDetailBackdrop}>
             <View style={[styles.receiptDetailContainer, { backgroundColor: colors.background.card }]}>
-              {/* Ticket silhouette side cutouts */}
-              <View style={[styles.cutoutLeft, { backgroundColor: 'rgba(0, 0, 0, 0.6)' }]} />
-              <View style={[styles.cutoutRight, { backgroundColor: 'rgba(0, 0, 0, 0.6)' }]} />
-
               <FlatList
                 data={[{ key: 'receipt' }]}
                 keyExtractor={(item) => item.key}
@@ -871,12 +911,12 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                       <Text style={[styles.receiptStoreSub, { color: colors.text.secondary }]}>OFFICIAL CHIT RECEIPT</Text>
                     </View>
 
-                    {/* Dashed Line */}
-                    <View style={[styles.dashedLine, { borderColor: colors.border.default }]} />
+                    {/* Divider Line */}
+                    <View style={[styles.dividerLine, { backgroundColor: colors.border.muted }]} />
 
                     {/* Meta details */}
                     <View style={styles.receiptMetaGrid}>
-                      <View style={styles.receiptMetaCol}>
+                      <View style={[styles.receiptMetaCol, { flex: 1.4 }]}>
                         <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>
                           {selectedReceipt.status === 'Success' ? t('receiptNo') : t('transactionId')}
                         </Text>
@@ -884,27 +924,27 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                           {selectedReceipt.status === 'Success' ? selectedReceipt.receiptNo : selectedReceipt.id}
                         </Text>
                       </View>
-                      <View style={styles.receiptMetaCol}>
-                        <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>{t('dateAndTime')}</Text>
-                        <Text style={[styles.receiptMetaValue, { color: colors.text.primary }]}>
+                      <View style={[styles.receiptMetaCol, styles.receiptMetaColRight, { flex: 1.0 }]}>
+                        <Text style={[styles.receiptMetaLabel, styles.receiptMetaLabelRight, { color: colors.text.secondary }]}>{t('dateAndTime')}</Text>
+                        <Text style={[styles.receiptMetaValue, styles.receiptMetaValueRight, { color: colors.text.primary }]}>
                           {selectedReceipt.date.includes(',') ? selectedReceipt.date : `${selectedReceipt.date}, 04:30 PM`}
                         </Text>
                       </View>
                     </View>
 
                     <View style={[styles.receiptMetaGrid, { marginTop: Spacing[3.5] }]}>
-                      <View style={styles.receiptMetaCol}>
+                      <View style={[styles.receiptMetaCol, { flex: 1.4 }]}>
                         <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>{t('schemeName2')}</Text>
-                        <Text style={[styles.receiptMetaValue, { color: colors.text.primary }]} numberOfLines={1}>{selectedReceipt.scheme}</Text>
+                        <Text style={[styles.receiptMetaValue, { color: colors.text.primary }]} numberOfLines={2}>{selectedReceipt.scheme}</Text>
                       </View>
-                      <View style={styles.receiptMetaCol}>
-                        <Text style={[styles.receiptMetaLabel, { color: colors.text.secondary }]}>{t('customerName')}</Text>
-                        <Text style={[styles.receiptMetaValue, { color: colors.text.primary }]}>{user?.name || 'Valued Member'}</Text>
+                      <View style={[styles.receiptMetaCol, styles.receiptMetaColRight, { flex: 1.0 }]}>
+                        <Text style={[styles.receiptMetaLabel, styles.receiptMetaLabelRight, { color: colors.text.secondary }]}>{t('customerName')}</Text>
+                        <Text style={[styles.receiptMetaValue, styles.receiptMetaValueRight, { color: colors.text.primary }]}>{user?.name || 'Valued Member'}</Text>
                       </View>
                     </View>
 
-                    {/* Dashed Line */}
-                    <View style={[styles.dashedLine, { borderColor: colors.border.default }]} />
+                    {/* Divider Line */}
+                    <View style={[styles.dividerLine, { backgroundColor: colors.border.muted }]} />
 
                     {/* Items/Dues Details */}
                     <View style={styles.receiptItemsTable}>
@@ -927,7 +967,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                         </Text>
                       </View>
 
-                      <View style={[styles.dashedLine, { borderColor: colors.border.default, marginVertical: Spacing[3] }]} />
+                      <View style={[styles.dividerLine, { backgroundColor: colors.border.muted, marginVertical: Spacing[3] }]} />
 
                       <View style={styles.receiptTotalRow}>
                         <Text style={[styles.receiptTotalLabel, { color: colors.text.primary }]}>
@@ -939,8 +979,8 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                       </View>
                     </View>
 
-                    {/* Dashed Line */}
-                    <View style={[styles.dashedLine, { borderColor: colors.border.default }]} />
+                    {/* Divider Line */}
+                    <View style={[styles.dividerLine, { backgroundColor: colors.border.muted }]} />
 
                     {/* Payment info */}
                     <View style={styles.receiptItemRow}>
@@ -968,28 +1008,8 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                       </View>
                     </View>
 
-                    {/* Dashed Line */}
-                    <View style={[styles.dashedLine, { borderColor: colors.border.default }]} />
-
-                    {/* Visual Barcode */}
-                    <View style={styles.barcodeContainer}>
-                      <View style={styles.barcodeLines}>
-                        {[1, 3, 1, 2, 4, 1, 2, 3, 1, 4, 2, 1, 3, 2, 1, 4, 1, 2, 3, 1, 2, 4, 1, 2].map((w, idx) => (
-                          <View
-                            key={idx}
-                            style={{
-                              width: w,
-                              height: 36,
-                              backgroundColor: colors.text.primary,
-                              marginHorizontal: 1,
-                            }}
-                          />
-                        ))}
-                      </View>
-                      <Text style={[styles.barcodeText, { color: colors.text.secondary }]}>
-                        * {selectedReceipt.status === 'Success' ? selectedReceipt.receiptNo : selectedReceipt.id} *
-                      </Text>
-                    </View>
+                    {/* Divider Line */}
+                    <View style={[styles.dividerLine, { backgroundColor: colors.border.muted }]} />
 
                     <Text style={[styles.receiptFooterText, { color: colors.text.secondary }]}>
                       {selectedReceipt.status === 'Success' ? t('thankYouGold') : t('retryTransaction')}
@@ -1222,26 +1242,6 @@ const getStyles = (colors: any) => StyleSheet.create({
     elevation: 10,
     position: 'relative',
   },
-  cutoutLeft: {
-    position: 'absolute',
-    left: -10,
-    top: '45%',
-    marginTop: -10,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    zIndex: 10,
-  },
-  cutoutRight: {
-    position: 'absolute',
-    right: -10,
-    top: '45%',
-    marginTop: -10,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    zIndex: 10,
-  },
   receiptScrollArea: {
     maxHeight: '75%',
   },
@@ -1267,11 +1267,8 @@ const getStyles = (colors: any) => StyleSheet.create({
     fontWeight: FontWeight.medium,
     letterSpacing: 1.2,
   },
-  dashedLine: {
-    borderStyle: 'dashed',
-    borderWidth: 1,
-    borderRadius: 1,
-    height: 0.5,
+  dividerLine: {
+    height: 1,
     width: '100%',
     marginVertical: Spacing[4],
   },
@@ -1282,6 +1279,9 @@ const getStyles = (colors: any) => StyleSheet.create({
   receiptMetaCol: {
     flex: 1,
   },
+  receiptMetaColRight: {
+    alignItems: 'flex-end',
+  },
   receiptMetaLabel: {
     fontFamily: FontFamily.regular,
     fontSize: 10,
@@ -1289,10 +1289,16 @@ const getStyles = (colors: any) => StyleSheet.create({
     letterSpacing: 0.3,
     marginBottom: 4,
   },
+  receiptMetaLabelRight: {
+    textAlign: 'right',
+  },
   receiptMetaValue: {
     fontFamily: FontFamily.bold,
     fontSize: FontSize.sm,
     fontWeight: FontWeight.bold,
+  },
+  receiptMetaValueRight: {
+    textAlign: 'right',
   },
   receiptItemsTable: {
     width: '100%',
@@ -1339,23 +1345,6 @@ const getStyles = (colors: any) => StyleSheet.create({
     fontSize: 10,
     fontWeight: FontWeight.bold,
     color: Colors.semantic.success,
-  },
-  barcodeContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: Spacing[2],
-  },
-  barcodeLines: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 36,
-  },
-  barcodeText: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.xs,
-    letterSpacing: 4,
-    marginTop: 6,
-    textAlign: 'center',
   },
   receiptFooterText: {
     fontFamily: FontFamily.medium,

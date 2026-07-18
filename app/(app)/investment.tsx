@@ -6,7 +6,7 @@
  * shows a scheme information popup on join click, and handles scheme joining.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -109,7 +109,29 @@ export default function InvestmentScreen() {
   const [isAnniversaryVisible, setIsAnniversaryVisible] = useState(false);
 
   // Section Expansion States (Accordion)
-  const [expandedSection, setExpandedSection] = useState<'basic' | 'kyc' | 'nominee' | null>('basic');
+  const isBasicFilled = 
+    profileName.trim() !== '' &&
+    phoneLocal.trim() !== '' &&
+    !(phoneCountry === '+91' && phoneLocal.trim().length !== 10) &&
+    email.trim() !== '' &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
+    city.trim() !== '' &&
+    state.trim() !== '' &&
+    pincode.trim().length === 6;
+
+  const isKycFilled = 
+    aadhaar.trim().length === 12 &&
+    pan.trim().length === 10;
+
+  const isNomineeFilled = 
+    nomineeName.trim() !== '' &&
+    nomineeRelationship !== '';
+
+  const [expandedSections, setExpandedSections] = useState<Record<'basic' | 'kyc' | 'nominee', boolean>>({
+    basic: !isBasicFilled,
+    kyc: !isKycFilled,
+    nominee: !isNomineeFilled,
+  });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   
@@ -129,10 +151,10 @@ export default function InvestmentScreen() {
   const [lastSchemeId, setLastSchemeId] = useState<string>('');
 
   const toggleSection = (section: 'basic' | 'kyc' | 'nominee') => {
-    setExpandedSection(expandedSection === section ? null : section);
+    setExpandedSections(prev => ({ ...prev, [section]: !prev[section] }));
   };
 
-  const validate = (): boolean => {
+  const validate = (): Record<string, string> => {
     const newErrors: Record<string, string> = {};
 
     // 1. Amount selection validation
@@ -150,7 +172,6 @@ export default function InvestmentScreen() {
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       newErrors.email = 'Valid email is required';
     }
-    if (!address.trim()) newErrors.address = 'Address is required';
     if (!city.trim()) newErrors.city = 'City is required';
     if (!state.trim()) newErrors.state = 'State is required';
     if (pincode.trim().length !== 6) newErrors.pincode = 'Pincode must be 6 digits';
@@ -174,12 +195,24 @@ export default function InvestmentScreen() {
     if (!nomineeName.trim()) newErrors.nomineeName = 'Nominee Name is required';
     if (!nomineeRelationship) newErrors.nomineeRelationship = 'Nominee Relationship is required';
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return newErrors;
   };
 
   const handleJoinClick = () => {
-    if (!validate()) {
+    const validationErrors = validate();
+    setErrors(validationErrors);
+    const isValid = Object.keys(validationErrors).length === 0;
+    if (!isValid) {
+      const hasBasicError = !!(validationErrors.profileName || validationErrors.phone || validationErrors.email || validationErrors.city || validationErrors.state || validationErrors.pincode);
+      const hasKycError = !!(validationErrors.aadhaar || validationErrors.pan);
+      const hasNomineeError = !!(validationErrors.nomineeName || validationErrors.nomineeRelationship);
+
+      setExpandedSections(prev => ({
+        basic: hasBasicError ? true : prev.basic,
+        kyc: hasKycError ? true : prev.kyc,
+        nominee: hasNomineeError ? true : prev.nominee,
+      }));
+
       setIsIncompleteModalVisible(true);
       return;
     }
@@ -358,12 +391,12 @@ export default function InvestmentScreen() {
           <View style={styles.accordionContainer}>
             {renderSectionHeader(
               '1. Basic Information', 
-              expandedSection === 'basic', 
+              expandedSections.basic, 
               () => toggleSection('basic'),
-              !!(errors.profileName || errors.phone || errors.email || errors.address || errors.city || errors.state || errors.pincode)
+              !!(errors.profileName || errors.phone || errors.email || errors.city || errors.state || errors.pincode)
             )}
             
-            {expandedSection === 'basic' && (
+            {expandedSections.basic && (
               <View style={[styles.accordionBody, { backgroundColor: colors.background.elevated, borderColor: colors.border.default }]}>
                 {/* Full name */}
                 <Text style={[styles.fieldLabel, { color: colors.text.secondary }]}>Full Name *</Text>
@@ -394,21 +427,35 @@ export default function InvestmentScreen() {
                   placeholderTextColor={colors.text.muted}
                   keyboardType="email-address"
                 />
-                {errors.email && <Text style={[styles.fieldError, { color: colors.text.negative }]}>{errors.email}</Text>}
+                {errors.email && <Text style={[styles.fieldError, { color: colors.text.negative }, { marginBottom: Spacing[2] }]}>{errors.email}</Text>}
+
+                {!email.includes('@') && email.trim().length > 0 && (
+                  <View style={styles.suggestionRow}>
+                    {['@gmail.com', '@yahoo.com', '@outlook.com', '@hotmail.com', '@icloud.com'].map((domain) => (
+                      <TouchableOpacity
+                        key={domain}
+                        style={[styles.suggestionChip, { backgroundColor: colors.background.muted }]}
+                        onPress={() => setEmail((prev) => prev.trim() + domain)}
+                      >
+                        <Text style={[styles.suggestionChipText, { color: colors.text.secondary }]}>
+                          {domain}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
 
                 {/* Address */}
-                <Text style={[styles.fieldLabel, { color: colors.text.secondary, marginTop: Spacing[3] }]}>Address *</Text>
+                <Text style={[styles.fieldLabel, { color: colors.text.secondary, marginTop: Spacing[3] }]}>Address</Text>
                 <TextInput
-                  style={[styles.inputField, { backgroundColor: colors.background.app, color: colors.text.primary, borderColor: errors.address ? colors.text.negative : colors.border.default }]}
+                  style={[styles.inputField, { backgroundColor: colors.background.app, color: colors.text.primary, borderColor: colors.border.default }]}
                   value={address}
                   onChangeText={(val) => {
                     setAddress(val);
-                    if (errors.address) setErrors(prev => ({ ...prev, address: '' }));
                   }}
                   placeholder="Street details"
                   placeholderTextColor={colors.text.muted}
                 />
-                {errors.address && <Text style={[styles.fieldError, { color: colors.text.negative }]}>{errors.address}</Text>}
 
                 {/* City */}
                 <Text style={[styles.fieldLabel, { color: colors.text.secondary, marginTop: Spacing[3] }]}>City *</Text>
@@ -465,12 +512,12 @@ export default function InvestmentScreen() {
           <View style={styles.accordionContainer}>
             {renderSectionHeader(
               '2. KYC Verification', 
-              expandedSection === 'kyc', 
+              expandedSections.kyc, 
               () => toggleSection('kyc'),
               !!(errors.aadhaar || errors.pan)
             )}
 
-            {expandedSection === 'kyc' && (
+            {expandedSections.kyc && (
               <View style={[styles.accordionBody, { backgroundColor: colors.background.elevated, borderColor: colors.border.default }]}>
                 {/* Aadhaar */}
                 <Text style={[styles.fieldLabel, { color: colors.text.secondary }]}>Aadhaar Card Number *</Text>
@@ -511,12 +558,12 @@ export default function InvestmentScreen() {
           <View style={styles.accordionContainer}>
             {renderSectionHeader(
               '3. Nominee Details', 
-              expandedSection === 'nominee', 
+              expandedSections.nominee, 
               () => toggleSection('nominee'),
               !!(errors.nomineeName || errors.nomineeRelationship)
             )}
 
-            {expandedSection === 'nominee' && (
+            {expandedSections.nominee && (
               <View style={[styles.accordionBody, { backgroundColor: colors.background.elevated, borderColor: colors.border.default }]}>
                 {/* Nominee Name */}
                 <Text style={[styles.fieldLabel, { color: colors.text.secondary }]}>Nominee Full Name *</Text>
@@ -1242,5 +1289,21 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     fontFamily: FontFamily.semiBold,
     fontSize: FontSize.sm,
     fontWeight: FontWeight.semiBold,
+  },
+  suggestionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing[2],
+    marginTop: Spacing[2],
+    marginBottom: Spacing[2],
+  },
+  suggestionChip: {
+    paddingVertical: 6,
+    paddingHorizontal: Spacing[3],
+    borderRadius: Radius.full,
+  },
+  suggestionChipText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
   },
 });

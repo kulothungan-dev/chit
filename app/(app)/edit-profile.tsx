@@ -74,14 +74,6 @@ export const INDIAN_STATES = [
   { label: 'Uttar Pradesh', value: 'Uttar Pradesh' },
   { label: 'Uttarakhand', value: 'Uttarakhand' },
   { label: 'West Bengal', value: 'West Bengal' },
-  { label: 'Andaman and Nicobar Islands', value: 'Andaman and Nicobar Islands' },
-  { label: 'Chandigarh', value: 'Chandigarh' },
-  { label: 'Dadra and Nagar Haveli and Daman and Diu', value: 'Dadra and Nagar Haveli and Daman and Diu' },
-  { label: 'Delhi', value: 'Delhi' },
-  { label: 'Jammu and Kashmir', value: 'Jammu and Kashmir' },
-  { label: 'Ladakh', value: 'Ladakh' },
-  { label: 'Lakshadweep', value: 'Lakshadweep' },
-  { label: 'Puducherry', value: 'Puducherry' },
 ];
 
 export const COUNTRY_CODES = [
@@ -310,7 +302,6 @@ export default function EditProfileScreen() {
           newErrors.email = 'Invalid email address format';
         }
       }
-      if (!address.trim()) newErrors.address = 'Address is required';
       if (!city.trim()) newErrors.city = 'City is required';
       if (!state.trim()) newErrors.state = 'State is required';
 
@@ -582,7 +573,6 @@ export default function EditProfileScreen() {
               onChangeText={setAddress}
               error={errors.address}
               autoCapitalize="sentences"
-              required
             />
 
             <FormInput

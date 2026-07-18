@@ -1,12 +1,5 @@
-/**
- * AGS Thangamaligai — Screen: Rate Chart
- *
- * Route: /(app)/(tabs)/rate-chart
- * Displays historical metal price charts, statistical summary cards, and daily history tables.
- */
-
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
-import { View, Text, FlatList, StyleSheet, ActivityIndicator, InteractionManager } from 'react-native';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { View, Text, FlatList, StyleSheet, ActivityIndicator, InteractionManager, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
@@ -42,9 +35,9 @@ type DurationType = '7D' | '30D' | '6M';
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function RateChartScreen() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { t } = useTranslation();
-  const styles = getStyles(colors);
+  const styles = getStyles(colors, isDark);
   
   const METAL_OPTIONS = useMemo(() => [
     { label: t('gold24K'), value: MetalType.GOLD },
@@ -63,20 +56,32 @@ export default function RateChartScreen() {
   // ── Filters & Analytics ─────────────────────────────────────────────────────
 
   const [loading, setLoading] = useState(false);
-  const [activeHistory, setActiveHistory] = useState<any[]>(() => {
-    // Initial mount data (7 days gold)
-    return mockGoldHistory.slice(0, 7);
-  });
+  const [activeHistory, setActiveHistory] = useState<any[]>([]);
 
-  const filteredHistory = useMemo(() => {
-    if (selectedDuration === '6M') {
-      return selectedMetal === MetalType.GOLD ? mockGoldHistory6M : mockSilverHistory6M;
+  // Cache ref: records history lists by `${metal}_${duration}` key
+  const cacheRef = useRef<Record<string, any[]>>({});
+
+  const fetchData = useCallback(async (metal: MetalType, duration: DurationType): Promise<any[]> => {
+    const cacheKey = `${metal}_${duration}`;
+    if (cacheRef.current[cacheKey]) {
+      return cacheRef.current[cacheKey];
     }
-    const rawData =
-      selectedMetal === MetalType.GOLD ? mockGoldHistory : mockSilverHistory;
-    const limit = selectedDuration === '7D' ? 7 : 30;
-    return rawData.slice(0, limit);
-  }, [selectedMetal, selectedDuration]);
+
+    // Simulate API fetch delay
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    let data: any[] = [];
+    if (duration === '6M') {
+      data = metal === MetalType.GOLD ? mockGoldHistory6M : mockSilverHistory6M;
+    } else {
+      const rawData = metal === MetalType.GOLD ? mockGoldHistory : mockSilverHistory;
+      const limit = duration === '7D' ? 7 : 30;
+      data = rawData.slice(0, limit);
+    }
+
+    cacheRef.current[cacheKey] = data;
+    return data;
+  }, []);
 
   // Sync active history with transition spinner to simulate dynamic API loading
   const [isTransitionFinished, setIsTransitionFinished] = useState(false);
@@ -89,13 +94,38 @@ export default function RateChartScreen() {
   }, []);
 
   useEffect(() => {
-    setLoading(true);
-    const timer = setTimeout(() => {
-      setActiveHistory(filteredHistory);
-      setLoading(false);
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [filteredHistory]);
+    let isMounted = true;
+
+    const loadDataAndPrefetch = async () => {
+      const cacheKey = `${selectedMetal}_${selectedDuration}`;
+      if (cacheRef.current[cacheKey]) {
+        // Cache Hit: Update immediately without loading spinner
+        setActiveHistory(cacheRef.current[cacheKey]);
+      } else {
+        // Cache Miss: Show loading indicator, but keep current chart visible
+        setLoading(true);
+        const data = await fetchData(selectedMetal, selectedDuration);
+        if (isMounted) {
+          setActiveHistory(data);
+          setLoading(false);
+        }
+      }
+
+      // Background prefetching for other durations of the active metal
+      const otherDurations: DurationType[] = ['7D', '30D', '6M'];
+      for (const dur of otherDurations) {
+        if (dur !== selectedDuration) {
+          fetchData(selectedMetal, dur);
+        }
+      }
+    };
+
+    loadDataAndPrefetch();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedMetal, selectedDuration, fetchData]);
 
   const stats = useMemo(() => {
     if (activeHistory.length === 0) {
@@ -140,20 +170,41 @@ export default function RateChartScreen() {
     <View style={styles.headerBlock}>
       {/* ── Dropdowns Row ── */}
       <View style={styles.filtersRow}>
-        <Dropdown
-          label={t('metalType')}
-          value={selectedMetal}
-          options={METAL_OPTIONS}
-          onValueChange={handleMetalChange}
-          style={styles.filterCol}
-        />
-        <Dropdown
-          label={t('duration')}
-          value={selectedDuration}
-          options={DURATION_OPTIONS}
-          onValueChange={handleDurationChange}
-          style={styles.filterCol}
-        />
+        <View style={styles.filterCol}>
+          <Dropdown
+            label={t('metalType')}
+            value={selectedMetal}
+            options={METAL_OPTIONS}
+            onValueChange={handleMetalChange}
+          />
+        </View>
+        <View style={styles.filterCol}>
+          <Text style={styles.durationLabel}>{t('duration')}</Text>
+          <View style={styles.durationTabs}>
+            {(['7D', '30D', '6M'] as DurationType[]).map((dur) => {
+              const isSelected = selectedDuration === dur;
+              const displayText = dur === '30D' ? '1M' : dur;
+              return (
+                <TouchableOpacity
+                  key={dur}
+                  style={[
+                    styles.durationTab,
+                    isSelected && styles.durationTabActive,
+                  ]}
+                  onPress={() => handleDurationChange(dur)}
+                  activeOpacity={0.85}
+                >
+                  <Text style={[
+                    styles.durationTabText,
+                    isSelected ? styles.durationTabTextActive : styles.durationTabTextInactive
+                  ]}>
+                    {displayText}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
       </View>
 
       {/* ── Chart Header ── */}
@@ -171,7 +222,7 @@ export default function RateChartScreen() {
 
       {/* ── Line Chart ── */}
       {isTransitionFinished ? (
-        <RateLineChart historyData={activeHistory} loading={loading} />
+        <RateLineChart historyData={activeHistory} duration={selectedDuration} loading={loading} />
       ) : (
         <View style={styles.chartPlaceholder}>
           <ActivityIndicator size="large" color={Colors.brand.primary} />
@@ -226,7 +277,7 @@ export default function RateChartScreen() {
 // Styles
 // ─────────────────────────────────────────────────────────────────────────────
 
-const getStyles = (colors: any) => StyleSheet.create({
+const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background.app,
@@ -245,6 +296,49 @@ const getStyles = (colors: any) => StyleSheet.create({
   },
   filterCol: {
     flex: 1,
+  },
+  durationLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+    color: colors.text.muted,
+    marginBottom: Spacing[1.5],
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  durationTabs: {
+    flexDirection: 'row',
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#F2F4F7',
+    padding: 3,
+    borderRadius: 12,
+    alignItems: 'center',
+    height: 42,
+  },
+  durationTab: {
+    flex: 1,
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+  },
+  durationTabActive: {
+    backgroundColor: isDark ? '#2D3748' : '#FFFFFF',
+    // Subtle shadow for active tab
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  durationTabText: {
+    fontFamily: FontFamily.semiBold,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.semiBold,
+  },
+  durationTabTextActive: {
+    color: colors.text.primary,
+  },
+  durationTabTextInactive: {
+    color: colors.text.secondary,
   },
   tableHeader: {
     flexDirection: 'row',

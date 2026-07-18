@@ -43,7 +43,7 @@ import {
   Spacing,
   Layout,
 } from '@/constants';
-import { showSuccess, showError } from '@/utils/toast';
+import { showSuccess, showError, showSuccessWithAction } from '@/utils/toast';
 
 export default function PayScreen() {
   const router = useRouter();
@@ -118,7 +118,14 @@ export default function PayScreen() {
     if (simulateFailure) {
       showError(`Your payment of ${formattedCustomAmount} for ${schemeName} could not be processed.`, 'Payment Failed');
     } else {
-      showSuccess(`Payment of ${formattedCustomAmount} was successful!`, 'Payment Successful');
+      showSuccessWithAction(
+        `Payment of ${formattedCustomAmount} was successful!`,
+        'Payment Successful',
+        'VIEW',
+        () => {
+          router.push('/(app)/payment-history');
+        }
+      );
       router.back();
     }
   }, [recordPaymentAttempt, schemeId, simulateFailure, customAmount, customGoldRate, liveGoldRate, idempotencyKey, formattedCustomAmount, schemeName, router]);

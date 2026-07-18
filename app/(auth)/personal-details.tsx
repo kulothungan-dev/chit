@@ -169,7 +169,6 @@ export default function PersonalDetailsScreen() {
   const validate = () => {
     const e: Record<string, string> = {};
     if (!fullName.trim())         e.fullName = t('fullNameRequired');
-    if (!address.trim())          e.address  = t('addressRequired');
     if (!city.trim())             e.city     = t('cityRequired');
     if (!state.trim())            e.state    = t('stateRequired');
     
@@ -192,7 +191,6 @@ export default function PersonalDetailsScreen() {
   const isFormValid =
     fullName.trim().length > 0 &&
     email.trim().length > 0 &&
-    address.trim().length > 0 &&
     city.trim().length > 0 &&
     state.trim().length > 0 &&
     pincode.trim().length > 0;
@@ -323,7 +321,6 @@ export default function PersonalDetailsScreen() {
               isFocused={isAddressFocused}
               onFocus={() => setIsAddressFocused(true)}
               onBlur={() => setIsAddressFocused(false)}
-              required
             />
 
             {/* City */}

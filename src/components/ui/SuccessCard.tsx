@@ -37,9 +37,9 @@ export interface SuccessCardProps {
   /** Descriptive body text */
   subtitle?: string;
   /** CTA button label */
-  ctaLabel: string;
+  ctaLabel?: string;
   /** Called when the CTA is pressed */
-  onCta: () => void;
+  onCta?: () => void;
   /** Optional bottom extra note */
   extraNote?: string;
 }
@@ -143,16 +143,18 @@ export function SuccessCard({ title, subtitle, ctaLabel, onCta, extraNote }: Suc
       </View>
 
       {/* ── CTA button ── */}
-      <Animated.View
-        style={[
-          styles.btnWrapper,
-          { opacity: btnOpacity, transform: [{ translateY: btnY }] },
-        ]}
-      >
-        <TouchableOpacity style={styles.btn} onPress={onCta} activeOpacity={0.85}>
-          <Text style={styles.btnText}>{ctaLabel}</Text>
-        </TouchableOpacity>
-      </Animated.View>
+      {ctaLabel && onCta ? (
+        <Animated.View
+          style={[
+            styles.btnWrapper,
+            { opacity: btnOpacity, transform: [{ translateY: btnY }] },
+          ]}
+        >
+          <TouchableOpacity style={styles.btn} onPress={onCta} activeOpacity={0.85}>
+            <Text style={styles.btnText}>{ctaLabel}</Text>
+          </TouchableOpacity>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }

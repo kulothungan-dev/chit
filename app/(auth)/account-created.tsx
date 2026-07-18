@@ -50,10 +50,13 @@ export default function AccountCreatedScreen() {
     });
   }, [draftUser, storeLogin, token]);
 
-  const handleContinue = () => {
-    // Navigate straight into the app (protected tabs)
-    router.replace('/(app)/(tabs)' as Href);
-  };
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      router.replace('/(app)/(tabs)' as Href);
+    }, 2500);
+
+    return () => clearTimeout(timer);
+  }, [router]);
 
   return (
     <SafeAreaView style={styles.root}>
@@ -62,8 +65,6 @@ export default function AccountCreatedScreen() {
       <SuccessCard
         title={t('accountCreatedTitle')}
         subtitle={t('accountCreatedSubtitle')}
-        ctaLabel={t('continueToDashboard')}
-        onCta={handleContinue}
       />
     </SafeAreaView>
   );

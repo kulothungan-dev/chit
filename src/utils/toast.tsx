@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Platform, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Platform, Dimensions, TouchableOpacity } from 'react-native';
 import Toast, { ToastConfig } from 'react-native-toast-message';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
@@ -67,6 +67,46 @@ export const toastConfig: ToastConfig = {
         {text1 ? <Text style={styles.titleText}>{text1}</Text> : null}
         {text2 ? <Text style={styles.messageText}>{text2}</Text> : null}
       </View>
+    </View>
+  ),
+
+  successAction: ({ text1, text2, props }) => (
+    <View style={[styles.card, styles.successCard]}>
+      <View style={[styles.accentBar, { backgroundColor: Colors.semantic.success }]} />
+      <View style={styles.iconContainer}>
+        <View style={[styles.iconCircle, { backgroundColor: 'rgba(27, 138, 60, 0.12)' }]}>
+          <MaterialCommunityIcons name="check-circle" size={22} color={Colors.semantic.success} />
+        </View>
+      </View>
+      <View style={styles.textContainer}>
+        {text1 ? <Text style={styles.titleText}>{text1}</Text> : null}
+        {text2 ? <Text style={styles.messageText}>{text2}</Text> : null}
+      </View>
+      {props?.actionLabel && props?.onActionPress ? (
+        <TouchableOpacity style={styles.actionButton} onPress={props.onActionPress}>
+          <Text style={styles.actionText}>{props.actionLabel}</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  ),
+
+  errorAction: ({ text1, text2, props }) => (
+    <View style={[styles.card, styles.errorCard]}>
+      <View style={[styles.accentBar, { backgroundColor: '#D32F2F' }]} />
+      <View style={styles.iconContainer}>
+        <View style={[styles.iconCircle, { backgroundColor: 'rgba(211, 47, 47, 0.12)' }]}>
+          <MaterialCommunityIcons name="alert-circle" size={22} color="#D32F2F" />
+        </View>
+      </View>
+      <View style={styles.textContainer}>
+        {text1 ? <Text style={styles.titleText}>{text1}</Text> : null}
+        {text2 ? <Text style={styles.messageText}>{text2}</Text> : null}
+      </View>
+      {props?.actionLabel && props?.onActionPress ? (
+        <TouchableOpacity style={styles.actionButton} onPress={props.onActionPress}>
+          <Text style={styles.actionTextError}>{props.actionLabel}</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   ),
 };
@@ -238,6 +278,81 @@ export const showInfo = (message: string, title: string = 'Notification') => {
   });
 };
 
+const translateActionLabel = (label: string): string => {
+  const matches: Record<string, string> = {
+    'VIEW': 'காண்க',
+    'OPEN': 'திறக்கவும்',
+    'RETRY': 'மீண்டும் முயற்சி',
+  };
+  return matches[label.toUpperCase()] || label;
+};
+
+/**
+ * Triggers a success toast notification with an action link.
+ */
+export const showSuccessWithAction = (
+  message: string,
+  title: string = 'Success',
+  actionLabel: string,
+  onActionPress: () => void
+) => {
+  const lang = useUIStore.getState().language;
+  const tMsg = translateToast(message, lang);
+  const tTitle = translateTitle(title, lang);
+  const tActionLabel = lang === 'Tamil' ? translateActionLabel(actionLabel) : actionLabel;
+
+  if (!shouldShowToast(tMsg)) return;
+  Toast.show({
+    type: 'successAction',
+    text1: tTitle,
+    text2: tMsg,
+    position: 'top',
+    visibilityTime: 5000,
+    autoHide: true,
+    topOffset: Platform.OS === 'ios' ? 60 : 40,
+    props: {
+      actionLabel: tActionLabel,
+      onActionPress: () => {
+        Toast.hide();
+        onActionPress();
+      },
+    },
+  });
+};
+
+/**
+ * Triggers an error toast notification with an action link.
+ */
+export const showErrorWithAction = (
+  message: string,
+  title: string = 'Error',
+  actionLabel: string,
+  onActionPress: () => void
+) => {
+  const lang = useUIStore.getState().language;
+  const tMsg = translateToast(message, lang);
+  const tTitle = translateTitle(title, lang);
+  const tActionLabel = lang === 'Tamil' ? translateActionLabel(actionLabel) : actionLabel;
+
+  if (!shouldShowToast(tMsg)) return;
+  Toast.show({
+    type: 'errorAction',
+    text1: tTitle,
+    text2: tMsg,
+    position: 'top',
+    visibilityTime: 6000,
+    autoHide: true,
+    topOffset: Platform.OS === 'ios' ? 60 : 40,
+    props: {
+      actionLabel: tActionLabel,
+      onActionPress: () => {
+        Toast.hide();
+        onActionPress();
+      },
+    },
+  });
+};
+
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
@@ -305,5 +420,24 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xs,
     color: '#CCCCCC', // Soft off-white
     lineHeight: 16,
+  },
+  actionButton: {
+    paddingVertical: Spacing[1.5],
+    paddingHorizontal: Spacing[3],
+    marginLeft: Spacing[2],
+    borderRadius: Radius.sm,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  actionText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.xs,
+    color: Colors.brand.primary,
+  },
+  actionTextError: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.xs,
+    color: '#FF7043',
   },
 });
