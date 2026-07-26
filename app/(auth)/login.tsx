@@ -75,9 +75,10 @@ export default function LoginScreen() {
   const isReady = phone.length === 10 && mpin.length === 4;
 
   const handlePhoneChange = (val: string) => {
-    setPhone(val);
+    const cleaned = val.replace(/\D/g, '').slice(0, 10);
+    setPhone(cleaned);
     if (errors.phone) setErrors((e) => ({ ...e, phone: '' }));
-    if (val.length === 10) mpinRef.current?.focus();
+    if (cleaned.length === 10) mpinRef.current?.focus();
   };
 
   const validate = () => {
@@ -168,7 +169,10 @@ export default function LoginScreen() {
                 <Text style={styles.prefixCode}>+91</Text>
               </View>
               <TextInput
-                style={styles.customTextInput}
+                style={[
+                  styles.customTextInput,
+                  { letterSpacing: phone ? 1.2 : 0 }
+                ]}
                 placeholder={t('phonePlaceholder')}
                 placeholderTextColor="#C4C4C4"
                 keyboardType="number-pad"
@@ -472,7 +476,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.regular,
     fontSize: FontSize.md,
     color: '#1A1A1A',
-    letterSpacing: 1.2,
   },
   inputLeftIcon: {
     marginRight: Spacing[3],

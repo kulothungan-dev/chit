@@ -16,13 +16,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-import { FontFamily, FontSize, Spacing, Radius } from '@/constants';
+import { FontFamily, FontSize, Spacing, Radius, Colors } from '@/constants';
 import { AppHeader } from '@/components/ui';
 import { MpinDots } from '@/components/ui/MpinDots';
 import { NumPad } from '@/components/ui/NumPad';
 import { AuthButton } from '@/components/ui/AuthButton';
 import { showSuccess } from '@/utils/toast';
 import { getSecureItem, saveSecureItem } from '@/utils/storage';
+import { useTranslation } from '@/utils/i18n';
+import { useTheme } from '@/hooks/useTheme';
 
 const GOLD = '#C89B3C';
 const MPIN_LEN = 4;
@@ -31,6 +33,9 @@ type Phase = 'current' | 'new' | 'confirm';
 
 export default function ChangePinScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
+  const { colors, isDark } = useTheme();
+  const styles = getStyles(colors, isDark);
 
   const [phase, setPhase] = useState<Phase>('current');
   const [currentMpin, setCurrentMpin] = useState('');
@@ -69,7 +74,7 @@ export default function ChangePinScreen() {
       if (phase === 'current') {
         const targetPin = storedMpin || '1234'; // Default fallback
         if (next !== targetPin) {
-          setError('Incorrect current MPIN. Please try again.');
+          setError(t('incorrectCurrentMpin'));
           setCurrentMpin('');
         } else {
           // Transition to enter new mpin after short delay
@@ -97,21 +102,21 @@ export default function ChangePinScreen() {
 
   const handleUpdate = () => {
     if (currentMpin.length < MPIN_LEN) {
-      setError('Please enter your 4-digit current MPIN.');
+      setError(t('enterCurrentMpinError'));
       setPhase('current');
       return;
     }
     if (newMpin.length < MPIN_LEN) {
-      setError('Please enter your 4-digit new MPIN.');
+      setError(t('enterNewMpinError'));
       setPhase('new');
       return;
     }
     if (confirmMpin.length < MPIN_LEN) {
-      setError('Please confirm your new 4-digit MPIN.');
+      setError(t('enterConfirmMpinError'));
       return;
     }
     if (newMpin !== confirmMpin) {
-      setError('New MPINs do not match. Please try again.');
+      setError(t('newMpinMismatch'));
       setConfirmMpin('');
       setPhase('confirm');
       return;
@@ -125,7 +130,7 @@ export default function ChangePinScreen() {
         console.error('Failed to save updated MPIN:', err);
       }
       setLoading(false);
-      showSuccess('Security MPIN updated successfully!', 'Success');
+      showSuccess(t('mpinUpdatedSuccess'), 'Success');
       router.back();
     }, 1000);
   };
@@ -137,18 +142,18 @@ export default function ChangePinScreen() {
     switch (phase) {
       case 'current':
         return {
-          title: 'Enter current\nMPIN',
-          subtitle: 'Enter your current 4-digit Security MPIN.',
+          title: t('enterCurrentMpinTitle'),
+          subtitle: t('enterCurrentMpinSubtitle'),
         };
       case 'new':
         return {
-          title: 'Enter new\nMPIN',
-          subtitle: 'Enter a new 4-digit MPIN for future logins.',
+          title: t('enterNewMpinTitle'),
+          subtitle: t('enterNewMpinSubtitle'),
         };
       case 'confirm':
         return {
-          title: 'Confirm new\nMPIN',
-          subtitle: 'Re-enter the new 4-digit MPIN to confirm.',
+          title: t('confirmNewMpinScreenTitle'),
+          subtitle: t('confirmNewMpinScreenSubtitle'),
         };
     }
   };
@@ -158,12 +163,15 @@ export default function ChangePinScreen() {
   return (
     <SafeAreaView style={styles.root} edges={['left', 'right']}>
       <AppHeader
-        title="Change Security MPIN"
+        title={t('changeMpinTitle')}
         variant="brand"
         showBack
         onBackPress={() => router.back()}
       />
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={isDark ? '#1A1A1A' : '#FFFFFF'}
+      />
 
       <View style={styles.inner}>
         {/* ── Lock icon ── */}
@@ -198,7 +206,7 @@ export default function ChangePinScreen() {
         {/* ── CTA button ── */}
         <View style={styles.btnWrapper}>
           <AuthButton
-            label="Update MPIN"
+            label={t('updateMpin')}
             onPress={handleUpdate}
             loading={loading}
             disabled={!allFilled}
@@ -211,64 +219,66 @@ export default function ChangePinScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  inner: {
-    flex: 1,
-    alignItems: 'center',
-    paddingTop: Spacing[10],
-    paddingBottom: Spacing[6],
-  },
-  iconBox: {
-    width: 72,
-    height: 72,
-    borderRadius: 20,
-    backgroundColor: '#FBF3E0',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing[5],
-    shadowColor: GOLD,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
-    elevation: 4,
-  },
-  title: {
-    fontFamily: FontFamily.bold,
-    fontSize: 26,
-    color: '#1A1A1A',
-    textAlign: 'center',
-    lineHeight: 34,
-    marginBottom: Spacing[2],
-  },
-  subtitle: {
-    fontFamily: FontFamily.regular,
-    fontSize: FontSize.sm,
-    color: '#888888',
-    textAlign: 'center',
-    paddingHorizontal: Spacing[8],
-    marginBottom: Spacing[5],
-  },
-  errorText: {
-    fontFamily: FontFamily.medium,
-    fontSize: FontSize.xs,
-    color: '#E53935',
-    textAlign: 'center',
-    marginTop: Spacing[2],
-    paddingHorizontal: Spacing[6],
-  },
-  padWrapper: {
-    width: '100%',
-    marginTop: Spacing[6],
-    flex: 1,
-    justifyContent: 'center',
-  },
-  btnWrapper: {
-    width: '100%',
-    paddingHorizontal: Spacing[6],
-    marginTop: Spacing[4],
-  },
-});
+function getStyles(colors: ReturnType<typeof useTheme>['colors'], isDark: boolean) {
+  return StyleSheet.create({
+    root: {
+      flex: 1,
+      backgroundColor: colors.background.app,
+    },
+    inner: {
+      flex: 1,
+      alignItems: 'center',
+      paddingTop: Spacing[10],
+      paddingBottom: Spacing[6],
+    },
+    iconBox: {
+      width: 72,
+      height: 72,
+      borderRadius: 20,
+      backgroundColor: isDark ? 'rgba(200,155,60,0.15)' : '#FBF3E0',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: Spacing[5],
+      shadowColor: GOLD,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: isDark ? 0.35 : 0.18,
+      shadowRadius: 10,
+      elevation: 4,
+    },
+    title: {
+      fontFamily: FontFamily.bold,
+      fontSize: 26,
+      color: colors.text.primary,
+      textAlign: 'center',
+      lineHeight: 34,
+      marginBottom: Spacing[2],
+    },
+    subtitle: {
+      fontFamily: FontFamily.regular,
+      fontSize: FontSize.sm,
+      color: colors.text.secondary,
+      textAlign: 'center',
+      paddingHorizontal: Spacing[8],
+      marginBottom: Spacing[5],
+    },
+    errorText: {
+      fontFamily: FontFamily.medium,
+      fontSize: FontSize.xs,
+      color: Colors.semantic.error,
+      textAlign: 'center',
+      marginTop: Spacing[2],
+      paddingHorizontal: Spacing[6],
+    },
+    padWrapper: {
+      width: '100%',
+      marginTop: Spacing[6],
+      flex: 1,
+      justifyContent: 'center',
+    },
+    btnWrapper: {
+      width: '100%',
+      paddingHorizontal: Spacing[6],
+      marginTop: Spacing[4],
+    },
+  });
+}

@@ -34,7 +34,7 @@ export interface PhoneInputFieldProps extends Omit<TextInputProps, 'style'> {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export const PhoneInputField = forwardRef<TextInput, PhoneInputFieldProps>(
-  ({ label, error, containerStyle, onFocus, onBlur, ...props }, ref) => {
+  ({ label, error, containerStyle, onFocus, onBlur, onChangeText, ...props }, ref) => {
     const [isFocused, setIsFocused] = useState(false);
 
     const handleFocus = (e: any) => {
@@ -45,6 +45,11 @@ export const PhoneInputField = forwardRef<TextInput, PhoneInputFieldProps>(
     const handleBlur = (e: any) => {
       setIsFocused(false);
       onBlur?.(e);
+    };
+
+    const handleChangeText = (text: string) => {
+      const digitsOnly = text.replace(/\D/g, '').slice(0, 10);
+      onChangeText?.(digitsOnly);
     };
 
     const borderColor = error
@@ -78,12 +83,16 @@ export const PhoneInputField = forwardRef<TextInput, PhoneInputFieldProps>(
           {/* Text input */}
           <TextInput
             ref={ref}
-            style={styles.input}
+            style={[
+              styles.input,
+              { letterSpacing: props.value ? 1.2 : 0 },
+            ]}
             placeholderTextColor="#AAAAAA"
             keyboardType="number-pad"
             maxLength={10}
             onFocus={handleFocus}
             onBlur={handleBlur}
+            onChangeText={handleChangeText}
             autoCorrect={false}
             autoComplete="tel"
             {...props}
@@ -150,7 +159,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md,
     color: '#1A1A1A',
     paddingRight: Spacing[3],
-    letterSpacing: 1.2,
   },
   errorText: {
     fontFamily: FontFamily.regular,

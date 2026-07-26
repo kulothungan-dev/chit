@@ -10,6 +10,7 @@ import { LineChart } from 'react-native-chart-kit';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Colors, FontFamily, FontSize } from '@/constants';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 import type { RateHistory } from '@/types';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -89,6 +90,7 @@ export const RateLineChart = memo<RateLineChartProps>(({
 }) => {
   const { width } = useWindowDimensions();
   const { colors, isDark } = useTheme();
+  const { t } = useTranslation();
 
   const [selectedPoint, setSelectedPoint] = useState<RateHistory | null>(null);
 
@@ -320,14 +322,14 @@ export const RateLineChart = memo<RateLineChartProps>(({
             </Text>
           </View>
           <View style={styles.detailsRow}>
-            <View>
-              <Text style={[styles.detailsLabel, { color: colors.text.muted }]}>Rate per gram</Text>
+            <View style={styles.detailsCol}>
+              <Text style={[styles.detailsLabel, { color: colors.text.muted }]}>{t('ratePerGram')}</Text>
               <Text style={[styles.detailsValue, { color: colors.text.primary }]}>
                 {formatCurrency(activePoint.ratePerGram)}
               </Text>
             </View>
-            <View style={styles.detailsChangeContainer}>
-              <Text style={[styles.detailsLabel, { color: colors.text.muted }]}>Change</Text>
+            <View style={[styles.detailsCol, { alignItems: 'flex-end' }]}>
+              <Text style={[styles.detailsLabel, { color: colors.text.muted }]}>{t('changeLabel')}</Text>
               <View style={styles.trendRow}>
                 <MaterialCommunityIcons 
                   name={activePoint.change > 0 ? 'arrow-up-thin' : activePoint.change < 0 ? 'arrow-down-thin' : 'minus'} 

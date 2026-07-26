@@ -317,6 +317,31 @@ export const translations = {
     emailRequired: 'Email address is required',
     emailInvalid: 'Enter a valid email address',
 
+    // Edit Profile Wizard
+    editProfileStep: 'Edit Profile (Step',
+    stepBasicLabel: 'Basic',
+    stepKycLabel: 'KYC',
+    stepNomineeLabel: 'Nominee',
+    basicDetailsHeading: 'Basic Details',
+    basicDetailsSubheading: 'Please update your basic contact details and address.',
+    kycHeadingEdit: 'KYC Verification',
+    kycSubheading: 'Enter your government ID credentials for security.',
+    nomineeHeadingEdit: 'Nominee Details',
+    nomineeSubheading: 'Add nominee information to manage your account fallback.',
+    phoneNumberLabel: 'Phone Number',
+    nomineeFullNameLabel: 'Nominee Full Name',
+    nomineeFullNamePlaceholder: "Enter Nominee's Name",
+    nomineeRelationshipLabel: 'Nominee Relationship',
+    nomineePhoneLabel: 'Nominee Phone Number',
+    nomineePhonePlaceholder: "Enter Nominee's Phone",
+    editProfileCancel: 'Cancel',
+    editProfileBack: 'Back',
+    editProfileNext: 'Next',
+    editProfileFinish: 'Finish',
+    aadhaarCardNumberLabel: 'Aadhaar Card Number',
+    panCardNumberLabel: 'PAN Card Number',
+    searchStatePlaceholder: 'Search State...',
+
     // MPIN Reset Success Screen
     mpinResetSuccessTitle: 'MPIN reset successful',
     mpinResetSuccessSubtitle: 'Your MPIN has been changed. Please sign in with your new MPIN.',
@@ -347,6 +372,102 @@ export const translations = {
     statusPending: 'Pending',
     backToHistory: 'Back to history',
     notCredited: 'Not credited',
+
+    // Change MPIN Screen
+    changeMpinTitle: 'Change Security MPIN',
+    enterCurrentMpinTitle: 'Enter current\nMPIN',
+    enterCurrentMpinSubtitle: 'Enter your current 4-digit Security MPIN.',
+    enterNewMpinTitle: 'Enter new\nMPIN',
+    enterNewMpinSubtitle: 'Enter a new 4-digit MPIN for future logins.',
+    confirmNewMpinScreenTitle: 'Confirm new\nMPIN',
+    confirmNewMpinScreenSubtitle: 'Re-enter the new 4-digit MPIN to confirm.',
+    incorrectCurrentMpin: 'Incorrect current MPIN. Please try again.',
+    enterCurrentMpinError: 'Please enter your 4-digit current MPIN.',
+    enterNewMpinError: 'Please enter your 4-digit new MPIN.',
+    enterConfirmMpinError: 'Please confirm your new 4-digit MPIN.',
+    newMpinMismatch: 'New MPINs do not match. Please try again.',
+    updateMpin: 'Update MPIN',
+    mpinUpdatedSuccess: 'Security MPIN updated successfully!',
+
+    // SchemeCard Buttons
+    schemeHistoryBtn: 'History',
+    schemePayBtn: 'Pay',
+
+    // Profile detail labels
+    phoneNumberDetail: 'Phone Number',
+    addressDetail: 'Address',
+    pincodeDetail: 'Pincode',
+    dateOfBirthDetail: 'Date of Birth',
+    anniversaryDetail: 'Anniversary Date',
+    aadhaarCardDetail: 'Aadhaar Card',
+    panCardDetail: 'PAN Card',
+    nomineeNameDetail: 'Nominee Name',
+    relationshipDetail: 'Relationship',
+    nomineePhoneDetail: 'Nominee Phone',
+    statusPendingBadge: 'Pending',
+    statusIncompleteBadge: 'Incomplete',
+    statusVerifiedBadge: 'Verified',
+    statusRejectedBadge: 'Rejected',
+    statusAddedBadge: 'Added',
+    myMoneySection: 'My Money',
+    accountControlSection: 'Account Control',
+    securityAccessSection: 'Security & Access',
+    selectLanguageTitle: 'Select Language',
+    profilePhotoTitle: 'Profile Photo',
+    changePhotoBtn: 'Change Photo',
+    editContactBtn: 'Edit contact',
+    editKycBtn: 'Edit KYC',
+    editNomineeBtn: 'Edit nominee',
+
+    // SchemeCard mini-boxes
+    totalAmountLabel: 'Total Amount',
+    totalWeightLabel: 'Total Weight',
+
+    // ConfirmPaymentWidget
+    todaysRate: "TODAY'S RATE",
+    orderSummary: 'Order Summary',
+    schemeNo: 'Scheme No',
+    chitName: 'Chit Name',
+    paymentFrequency: 'Payment Frequency',
+    dueDuration: 'Due Duration',
+    nextDueDateLabel: 'Next Due Date',
+    chitMode: 'Chit Mode',
+    bonusLabel: 'Bonus',
+    orSelectFixed: 'Or Select fixed amount',
+    payCashfree: 'Pay CashFree',
+
+    // CalendarPicker
+    calendarCancel: 'Cancel',
+    calendarConfirm: 'Confirm',
+
+    // ResendTimer
+    resendOtp: 'Resend OTP',
+
+    // Optional label
+    optionalLabel: 'Optional',
+
+    // InvestmentCalculator (Home)
+    schemeBenefitsCalculator: 'Scheme Benefits Calculator',
+    liveRates: 'LIVE RATES',
+    goldPurity: 'GOLD PURITY',
+    chooseScheme: 'CHOOSE SCHEME',
+    estimatedSavings: 'ESTIMATED SAVINGS SUMMARY',
+    joinSchemeNow: 'Join This Scheme Now',
+    enterAmount: 'Enter amount',
+
+    // RateLineChart
+    ratePerGram: 'Rate per gram',
+    changeLabel: 'Change',
+
+    // Investment screen
+    schemeInvestmentTitle: 'Scheme Investment',
+    namePlaceholderInvestment: 'e.g. Venkatesh Prasad',
+    streetPlaceholder: 'Street details',
+    cityPlaceholder: 'City Name',
+    joinNewSchemeBtn: 'Join New Scheme',
+
+    // Scheme Details
+    schemeBenefitsLabel: 'Scheme Benefits',
   },
   Tamil: {
     profile: 'என் சுயவிவரம்',
@@ -452,7 +573,7 @@ export const translations = {
     fullName: 'முழு பெயர்',
     emailAddress: 'மின்னஞ்சல் முகவரி',
     confirmSecurityMpin: 'பாதுகாப்பு MPIN உறுதிப்படுத்தவும்',
-    phonePlaceholder: 'உங்கள் கைபேசி எண்ணை உள்ளிடவும்',
+    phonePlaceholder: 'கைபேசி எண் உள்ளிடவும்',
     mpinPlaceholder: '4 இலக்க MPIN உள்ளிடவும்',
     setMpinPlaceholder: '4 இலக்க MPIN அமைக்கவும்',
     reenterMpinPlaceholder: '4 இலக்க MPIN மீண்டும் உள்ளிடவும்',
@@ -656,6 +777,31 @@ export const translations = {
     emailRequired: 'மின்னஞ்சல் முகவரி தேவை',
     emailInvalid: 'செல்லுபடியாகும் மின்னஞ்சல் முகவரியை உள்ளிடவும்',
 
+    // Edit Profile Wizard
+    editProfileStep: 'சுயவிவரத்தை திருத்து (படி',
+    stepBasicLabel: 'அடிப்படை',
+    stepKycLabel: 'கேஒய்சி',
+    stepNomineeLabel: 'வாரிசுதாரர்',
+    basicDetailsHeading: 'அடிப்படை விவரங்கள்',
+    basicDetailsSubheading: 'உங்கள் அடிப்படை தொடர்பு விவரங்களையும் முகவரியையும் புதுப்பிக்கவும்.',
+    kycHeadingEdit: 'கேஒய்சி சரிபார்ப்பு',
+    kycSubheading: 'பாதுகாப்பிற்காக உங்கள் அரசு அடையாளச் சான்றுகளை உள்ளிடவும்.',
+    nomineeHeadingEdit: 'வாரிசுதாரர் விவரங்கள்',
+    nomineeSubheading: 'உங்கள் கணக்கு மாற்றுக்கான வாரிசுதாரர் தகவலைச் சேர்க்கவும்.',
+    phoneNumberLabel: 'கைபேசி எண்',
+    nomineeFullNameLabel: 'வாரிசுதாரரரின் முழு பெயர்',
+    nomineeFullNamePlaceholder: 'வாரிசுதாரரரின் பெயரை உள்ளிடவும்',
+    nomineeRelationshipLabel: 'வாரிசுதாரர் உறவுமுறை',
+    nomineePhoneLabel: 'வாரிசுதாரர் கைபேசி எண்',
+    nomineePhonePlaceholder: 'வாரிசுதாரரரின் தொலைபேசியை உள்ளிடவும்',
+    editProfileCancel: 'ரத்து செய்',
+    editProfileBack: 'பின்செல்',
+    editProfileNext: 'அடுத்து',
+    editProfileFinish: 'முடிக்க',
+    aadhaarCardNumberLabel: 'ஆதார் அட்டை எண்',
+    panCardNumberLabel: 'பான் அட்டை எண்',
+    searchStatePlaceholder: 'மாநிலத்தைத் தேடுங்கள்...',
+
     // MPIN Reset Success Screen
     mpinResetSuccessTitle: 'MPIN வெற்றிகரமாக மீட்டமைக்கப்பட்டது',
     mpinResetSuccessSubtitle: 'உங்களது MPIN மாற்றப்பட்டுள்ளது. தயவுசெய்து உங்கள் புதிய MPIN கொண்டு உள்நுழையவும்.',
@@ -686,13 +832,109 @@ export const translations = {
     statusPending: 'நிலுவையில் உள்ளது',
     backToHistory: 'வரலாற்றிற்குச் செல்லவும்',
     notCredited: 'வரவு வைக்கப்படவில்லை',
+
+    // Change MPIN Screen
+    changeMpinTitle: 'பாதுகாப்பு MPIN மாற்றுக',
+    enterCurrentMpinTitle: 'தற்போதைய\nMPIN உள்ளிடவும்',
+    enterCurrentMpinSubtitle: 'உங்கள் தற்போதைய 4 இலக்க பாதுகாப்பு MPIN-ஐ உள்ளிடவும்.',
+    enterNewMpinTitle: 'புதிய\nMPIN உள்ளிடவும்',
+    enterNewMpinSubtitle: 'எதிர்கால உள்நுழைவுகளுக்கு புதிய 4 இலக்க MPIN-ஐ உள்ளிடவும்.',
+    confirmNewMpinScreenTitle: 'புதிய MPIN-ஐ\nஉறுதிப்படுத்தவும்',
+    confirmNewMpinScreenSubtitle: 'உறுதிப்படுத்த புதிய 4 இலக்க MPIN-ஐ மீண்டும் உள்ளிடவும்.',
+    incorrectCurrentMpin: 'தவறான தற்போதைய MPIN. மீண்டும் முயற்சிக்கவும்.',
+    enterCurrentMpinError: 'உங்கள் 4 இலக்க தற்போதைய MPIN-ஐ உள்ளிடவும்.',
+    enterNewMpinError: 'உங்கள் 4 இலக்க புதிய MPIN-ஐ உள்ளிடவும்.',
+    enterConfirmMpinError: 'உங்கள் புதிய 4 இலக்க MPIN-ஐ உறுதிப்படுத்தவும்.',
+    newMpinMismatch: 'புதிய MPINகள் பொருந்தவில்லை. மீண்டும் முயற்சிக்கவும்.',
+    updateMpin: 'MPIN புதுப்பிக்கவும்',
+    mpinUpdatedSuccess: 'பாதுகாப்பு MPIN வெற்றிகரமாக புதுப்பிக்கப்பட்டது!',
+
+    // SchemeCard Buttons
+    schemeHistoryBtn: 'வரலாறு',
+    schemePayBtn: 'செலுத்து',
+
+    // Profile detail labels
+    phoneNumberDetail: 'தொலைபேசி எண்',
+    addressDetail: 'முகவரி',
+    pincodeDetail: 'அஞ்சல் குறியீடு',
+    dateOfBirthDetail: 'பிறந்த தேதி',
+    anniversaryDetail: 'திருமண நாள்',
+    aadhaarCardDetail: 'ஆதார் அட்டை',
+    panCardDetail: 'பான் அட்டை',
+    nomineeNameDetail: 'வாரிசுதாரர் பெயர்',
+    relationshipDetail: 'உறவுமுறை',
+    nomineePhoneDetail: 'வாரிசுதாரர் தொலைபேசி',
+    statusPendingBadge: 'நிலுவையில்',
+    statusIncompleteBadge: 'முழுமையடையவில்லை',
+    statusVerifiedBadge: 'சரிபார்க்கப்பட்டது',
+    statusRejectedBadge: 'நிராகரிக்கப்பட்டது',
+    statusAddedBadge: 'சேர்க்கப்பட்டது',
+    myMoneySection: 'என் பணம்',
+    accountControlSection: 'கணக்கு கட்டுப்பாடு',
+    securityAccessSection: 'பாதுகாப்பு & அணுகல்',
+    selectLanguageTitle: 'மொழியைத் தேர்ந்தெடுக்கவும்',
+    profilePhotoTitle: 'சுயவிவர புகைப்படம்',
+    changePhotoBtn: 'புகைப்படத்தை மாற்று',
+    editContactBtn: 'தொடர்பை திருத்து',
+    editKycBtn: 'கேஒய்சி திருத்து',
+    editNomineeBtn: 'வாரிசுதாரரை திருத்து',
+
+    // SchemeCard mini-boxes
+    totalAmountLabel: 'மொத்த தொகை',
+    totalWeightLabel: 'மொத்த எடை',
+
+    // ConfirmPaymentWidget
+    todaysRate: 'இன்றைய விலை',
+    orderSummary: 'ஆர்டர் சுருக்கம்',
+    schemeNo: 'திட்ட எண்',
+    chitName: 'சீட்டு பெயர்',
+    paymentFrequency: 'கட்டண அலைவரிசை',
+    dueDuration: 'நிலுவை காலம்',
+    nextDueDateLabel: 'அடுத்த நிலுவை தேதி',
+    chitMode: 'சீட்டு முறை',
+    bonusLabel: 'போனஸ்',
+    orSelectFixed: 'அல்லது நிலையான தொகையைத் தேர்ந்தெடுக்கவும்',
+    payCashfree: 'கேஷ்ஃப்ரீ மூலம் செலுத்து',
+
+    // CalendarPicker
+    calendarCancel: 'ரத்து செய்',
+    calendarConfirm: 'உறுதிப்படுத்து',
+
+    // ResendTimer
+    resendOtp: 'OTP மீண்டும் அனுப்பு',
+
+    // Optional label
+    optionalLabel: 'விருப்பத்திற்குரியது',
+
+    // InvestmentCalculator (Home)
+    schemeBenefitsCalculator: 'திட்ட நன்மைகள் கணிப்பான்',
+    liveRates: 'நேரடி விலைகள்',
+    goldPurity: 'தங்கத்தின் தூய்மை',
+    chooseScheme: 'திட்டத்தைத் தேர்ந்தெடுக்கவும்',
+    estimatedSavings: 'மதிப்பிடப்பட்ட சேமிப்பு சுருக்கம்',
+    joinSchemeNow: 'இப்போதே இந்த திட்டத்தில் சேருங்கள்',
+    enterAmount: 'தொகையை உள்ளிடவும்',
+
+    // RateLineChart
+    ratePerGram: 'கிராமுக்கு விலை',
+    changeLabel: 'மாற்றம்',
+
+    // Investment screen
+    schemeInvestmentTitle: 'திட்ட முதலீடு',
+    namePlaceholderInvestment: 'எ.கா. வெங்கடேஷ் பிரசாத்',
+    streetPlaceholder: 'தெரு விவரங்கள்',
+    cityPlaceholder: 'நகர பெயர்',
+    joinNewSchemeBtn: 'புதிய திட்டத்தில் சேர்',
+
+    // Scheme Details
+    schemeBenefitsLabel: 'திட்ட நன்மைகள்',
   },
 };
 
 
 export function useTranslation() {
-  const language = useUIStore((state) => (state as any).language || 'English') as LanguageType;
-  
+  const language = useUIStore((state) => state.language) as LanguageType;
+
   const t = (key: keyof typeof translations['English']): string => {
     const langDict = translations[language] || translations['English'];
     return langDict[key] || translations['English'][key];

@@ -11,6 +11,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, TouchableOpacity, StyleSheet, View } from 'react-native';
 import { FontFamily, FontSize, Spacing } from '@/constants';
+import { useTranslation } from '@/utils/i18n';
 
 const GOLD = '#C89B3C';
 
@@ -30,6 +31,7 @@ function formatTime(s: number) {
 export function ResendTimer({ seconds = 60, onResend }: ResendTimerProps) {
   const [remaining, setRemaining] = useState(seconds);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const { t } = useTranslation();
 
   // Reset and restart whenever `seconds` prop changes (e.g. after resend)
   useEffect(() => {
@@ -61,7 +63,7 @@ export function ResendTimer({ seconds = 60, onResend }: ResendTimerProps) {
         </Text>
       ) : (
         <TouchableOpacity onPress={handleResend} activeOpacity={0.7}>
-          <Text style={styles.resendLink}>Resend OTP</Text>
+          <Text style={styles.resendLink}>{t('resendOtp')}</Text>
         </TouchableOpacity>
       )}
     </View>

@@ -19,6 +19,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing, Shadows } from '../../constants';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 
 const { width } = Dimensions.get('window');
 
@@ -51,6 +52,7 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({
   disableFutureDates = false,
 }) => {
   const { colors, isDark } = useTheme();
+  const { t } = useTranslation();
   const styles = getStyles(colors, isDark);
 
   // Parse initial date
@@ -343,14 +345,14 @@ export const CalendarPicker: React.FC<CalendarPickerProps> = ({
               {/* Actions Footer */}
               <View style={styles.footer}>
                 <TouchableOpacity onPress={onClose} style={styles.cancelBtn}>
-                  <Text style={styles.cancelBtnText}>Cancel</Text>
+                  <Text style={styles.cancelBtnText}>{t('calendarCancel')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={handleConfirm}
                   disabled={!selectedDate}
                   style={[styles.selectBtn, !selectedDate && styles.disabledSelectBtn]}
                 >
-                  <Text style={styles.selectBtnText}>Confirm</Text>
+                  <Text style={styles.selectBtnText}>{t('calendarConfirm')}</Text>
                 </TouchableOpacity>
               </View>
             </View>

@@ -11,6 +11,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Card } from '@/components/ui';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing } from '@/constants';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 import type { Scheme } from '@/types';
 import { SchemeStatus, SchemeType } from '@/types';
 
@@ -60,6 +61,7 @@ export const SchemeCard = memo<SchemeCardProps>(({
   onCardPress,
 }) => {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = getStyles(colors);
   const isActive = scheme.status === SchemeStatus.ACTIVE;
   const isCompleted = scheme.status === SchemeStatus.COMPLETED;
@@ -139,11 +141,11 @@ export const SchemeCard = memo<SchemeCardProps>(({
       {/* ── Mini Boxes (Total Amount / Total Weight) ── */}
       <View style={styles.boxesRow}>
         <View style={styles.miniBox}>
-          <Text style={styles.miniBoxLabel}>Total Amount</Text>
+          <Text style={styles.miniBoxLabel}>{t('totalAmountLabel')}</Text>
           <Text style={styles.miniBoxValue}>{formatCurrency(scheme.totalSavedAmount)}</Text>
         </View>
         <View style={styles.miniBox}>
-          <Text style={styles.miniBoxLabel}>Total Weight</Text>
+          <Text style={styles.miniBoxLabel}>{t('totalWeightLabel')}</Text>
           <Text style={styles.miniBoxValue}>{scheme.totalWeightSaved.toFixed(3)}gms</Text>
         </View>
       </View>
@@ -158,7 +160,7 @@ export const SchemeCard = memo<SchemeCardProps>(({
           accessibilityLabel={`View payment history for ${schemeTitle}`}
         >
           <MaterialCommunityIcons name="clock-outline" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
-          <Text style={styles.buttonText}>History</Text>
+          <Text style={styles.buttonText}>{t('schemeHistoryBtn')}</Text>
         </TouchableOpacity>
 
         {isActive && (
@@ -170,7 +172,7 @@ export const SchemeCard = memo<SchemeCardProps>(({
             accessibilityLabel={`Pay for ${schemeTitle}`}
           >
             <MaterialCommunityIcons name="currency-inr" size={18} color="#FFFFFF" style={{ marginRight: 4 }} />
-            <Text style={styles.buttonText}>Pay</Text>
+            <Text style={styles.buttonText}>{t('schemePayBtn')}</Text>
           </TouchableOpacity>
         )}
       </View>

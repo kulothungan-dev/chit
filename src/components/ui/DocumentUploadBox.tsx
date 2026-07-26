@@ -23,6 +23,7 @@ import {
 } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { FontFamily, FontSize, Spacing, Radius } from '@/constants';
+import { useTranslation } from '@/utils/i18n';
 
 const GOLD       = '#C89B3C';
 const GOLD_LIGHT = '#FBF3E0';
@@ -64,6 +65,7 @@ export function DocumentUploadBox({
   loading = false,
   error,
 }: DocumentUploadBoxProps) {
+  const { t } = useTranslation();
 
   const handlePress = () => {
     if (loading) return;
@@ -110,7 +112,7 @@ export function DocumentUploadBox({
                 </Text>
                 {optional && !hasFile && (
                   <View style={styles.optionalBadge}>
-                    <Text style={styles.optionalText}>Optional</Text>
+                    <Text style={styles.optionalText}>{t('optionalLabel')}</Text>
                   </View>
                 )}
                 {hasFile && (

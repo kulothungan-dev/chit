@@ -78,7 +78,8 @@ export default function ForgotMpinScreen() {
   errorRef.current = error;
 
   const handlePhoneChange = useCallback((val: string) => {
-    setPhone(val.replace(/\D/g, '').slice(0, 10));
+    const cleaned = val.replace(/\D/g, '').slice(0, 10);
+    setPhone(cleaned);
     if (errorRef.current) setError('');
   }, []); // stable — never recreated
 
@@ -253,7 +254,10 @@ export default function ForgotMpinScreen() {
                 </View>
                 <TextInput
                   ref={phoneRef}
-                  style={styles.textInput}
+                  style={[
+                    styles.textInput,
+                    { letterSpacing: phone ? 1.2 : 0 }
+                  ]}
                   placeholder={t('phonePlaceholder')}
                   placeholderTextColor="#C4C4C4"
                   keyboardType="number-pad"
@@ -448,7 +452,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.regular,
     fontSize: FontSize.md,
     color: '#1A1A1A',
-    letterSpacing: 1.2,
   },
   errorText: {
     fontFamily: FontFamily.medium,

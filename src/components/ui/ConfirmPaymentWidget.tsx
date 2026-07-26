@@ -26,6 +26,7 @@ import { useRateStore } from '@/stores/rateStore';
 import { useSchemeStore } from '@/stores/schemeStore';
 import { resolveSchemeRule, formatFriendlyDate, calculateNextDueDate } from '@/utils/schemeRules';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
+import { useTranslation } from '@/utils/i18n';
 
 export interface ConfirmPaymentWidgetProps {
   schemeId: string;
@@ -44,6 +45,7 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
 }) => {
   const { colors, isDark } = useTheme();
   const { currentRates, fetchRates } = useRateStore();
+  const { t } = useTranslation();
 
   // Retrieve scheme and payment entry from Zustand store
   const schemes = useSchemeStore((state) => state.schemes);
@@ -223,7 +225,7 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
       <View style={[styles.rateCard, { backgroundColor: colors.background.elevated, borderColor: colors.border.muted }]}>
         <View style={styles.rateHeader}>
           <View>
-            <Text style={[styles.rateTitle, { color: colors.text.primary }]}>TODAY'S RATE</Text>
+            <Text style={[styles.rateTitle, { color: colors.text.primary }]}>{t('todaysRate')}</Text>
             <Text style={[styles.rateTime, { color: colors.text.muted }]}>
               Last Updated @ {lastUpdated || 'July 03 2026 09:47:10 AM'}
             </Text>
@@ -272,17 +274,17 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
 
       {/* ── ORDER SUMMARY CARD ── */}
       <View style={[styles.summaryCard, { backgroundColor: colors.background.elevated, borderColor: colors.border.muted }]}>
-        <Text style={[styles.summaryTitle, { color: colors.text.primary }]}>Order Summary</Text>
+        <Text style={[styles.summaryTitle, { color: colors.text.primary }]}>{t('orderSummary')}</Text>
         
         <View style={styles.summaryGrid}>
           {/* Row 1 */}
           <View style={styles.summaryRow}>
             <View style={styles.summaryCol}>
-              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>Scheme No</Text>
+              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>{t('schemeNo')}</Text>
               <Text style={[styles.gridValue, { color: colors.text.primary }]}>{schemeId}</Text>
             </View>
             <View style={styles.summaryCol}>
-              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>Chit Name</Text>
+              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>{t('chitName')}</Text>
               <Text style={[styles.gridValue, { color: colors.text.primary }]}>{schemeName}</Text>
             </View>
           </View>
@@ -290,11 +292,11 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
           {/* Row 2 */}
           <View style={[styles.summaryRow, { marginTop: Spacing[4] }]}>
             <View style={styles.summaryCol}>
-              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>Payment Frequency</Text>
+              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>{t('paymentFrequency')}</Text>
               <Text style={[styles.gridValue, { color: colors.text.primary }]}>{rule.frequency}</Text>
             </View>
             <View style={styles.summaryCol}>
-              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>Due Duration</Text>
+              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>{t('dueDuration')}</Text>
               <Text style={[styles.gridValue, { color: colors.text.primary }]}>{rule.dueDurationDays} {rule.dueDurationDays === 1 ? 'Day' : 'Days'}</Text>
             </View>
           </View>
@@ -302,11 +304,11 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
           {/* Row 3 */}
           <View style={[styles.summaryRow, { marginTop: Spacing[4] }]}>
             <View style={styles.summaryCol}>
-              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>Next Due Date</Text>
+              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>{t('nextDueDateLabel')}</Text>
               <Text style={[styles.gridValue, { color: colors.text.primary }]}>{formatFriendlyDate(rule.nextDueDate)}</Text>
             </View>
             <View style={styles.summaryCol}>
-              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>Chit Mode</Text>
+              <Text style={[styles.gridLabel, { color: colors.text.muted }]}>{t('chitMode')}</Text>
               <Text style={[styles.gridValue, { color: colors.text.primary }]}>METAL</Text>
             </View>
           </View>
@@ -378,7 +380,7 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
                   </Text>
                 </View>
                 <View style={styles.bonusRow}>
-                  <Text style={[styles.bonusTag, { color: colors.brand.primary }]}>Bonus</Text>
+                  <Text style={[styles.bonusTag, { color: colors.brand.primary }]}>{t('bonusLabel')}</Text>
                   <Text style={[styles.bonusWeightVal, { color: colors.brand.primary }]}>
                     {bonusWeight.toFixed(3)}g
                   </Text>
@@ -447,7 +449,7 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
                   </Text>
                 </View>
                 <View style={styles.bonusRow}>
-                  <Text style={[styles.bonusTag, { color: colors.brand.primary }]}>Bonus</Text>
+                  <Text style={[styles.bonusTag, { color: colors.brand.primary }]}>{t('bonusLabel')}</Text>
                   <Text style={[styles.bonusWeightVal, { color: colors.brand.primary }]}>
                     ₹ {Math.round(bonusAmount).toLocaleString('en-IN')}
                   </Text>
@@ -484,7 +486,7 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
         {/* ── SELECT FIXED AMOUNT BUTTONS ── */}
         {rule.amountInputBehavior === 'editable' && (
           <View style={styles.quickSelectorsContainer}>
-            <Text style={[styles.quickTitle, { color: colors.text.secondary }]}>Or Select fixed amount</Text>
+            <Text style={[styles.quickTitle, { color: colors.text.secondary }]}>{t('orSelectFixed')}</Text>
             
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll}>
               <TouchableOpacity onPress={() => addFixedAmount(50)} style={[styles.chipPill, { backgroundColor: colors.background.muted }]}>
@@ -542,7 +544,7 @@ export const ConfirmPaymentWidget: React.FC<ConfirmPaymentWidgetProps> = ({
         activeOpacity={0.88}
       >
         <MaterialCommunityIcons name="currency-usd" size={20} color="#FFF" style={{ marginRight: Spacing[1] }} />
-        <Text style={styles.payBtnText}>Pay CashFree</Text>
+        <Text style={styles.payBtnText}>{t('payCashfree')}</Text>
       </TouchableOpacity>
     </ScrollView>
   );

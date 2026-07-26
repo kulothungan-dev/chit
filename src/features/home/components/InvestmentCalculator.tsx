@@ -19,8 +19,9 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Card, Dropdown } from '@/components/ui';
-import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing } from '@/constants';
+import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 import { useTheme } from '@/hooks/useTheme';
+import { useTranslation } from '@/utils/i18n';
 import { useRateStore } from '@/stores/rateStore';
 import { mockSavingSchemes } from '../data/home.mock';
 
@@ -31,6 +32,7 @@ const QUICK_AMOUNTS = [1000, 2000, 5000, 10000, 20000];
 export const InvestmentCalculator = () => {
   const router = useRouter();
   const { colors, isDark } = useTheme();
+  const { t } = useTranslation();
   const { currentRates } = useRateStore();
 
   // State Inputs
@@ -136,11 +138,11 @@ export const InvestmentCalculator = () => {
       <View style={styles.headerRow}>
         <View style={styles.headerTitleWrap}>
           <MaterialCommunityIcons name="calculator-variant" size={20} color={Colors.gold.gold} />
-          <Text style={styles.cardTitle}>Scheme Benefits Calculator</Text>
+          <Text style={styles.cardTitle}>{t('schemeBenefitsCalculator')}</Text>
         </View>
         <View style={styles.liveBadge}>
           <View style={[styles.liveDot, { opacity: pulse ? 1 : 0.4 }]} />
-          <Text style={styles.liveText}>LIVE RATES</Text>
+          <Text style={styles.liveText}>{t('liveRates')}</Text>
         </View>
       </View>
 
@@ -160,7 +162,7 @@ export const InvestmentCalculator = () => {
             keyboardType="numeric"
             value={amountInput}
             onChangeText={(text) => setAmountInput(text.replace(/[^0-9]/g, ''))}
-            placeholder="Enter amount"
+            placeholder={t('enterAmount')}
             placeholderTextColor={colors.text.muted}
           />
         </View>
@@ -194,7 +196,7 @@ export const InvestmentCalculator = () => {
       <View style={styles.selectorsRow}>
         {/* Gold Purity Selector */}
         <View style={styles.halfSelector}>
-          <Text style={styles.inputLabel}>GOLD PURITY</Text>
+          <Text style={styles.inputLabel}>{t('goldPurity')}</Text>
           <View style={styles.purityToggle}>
             <TouchableOpacity
               style={[styles.purityBtn, goldType === '22K' && styles.purityBtnActive]}
@@ -220,7 +222,7 @@ export const InvestmentCalculator = () => {
         {/* Scheme Selector */}
         <View style={styles.halfSelector}>
           <Dropdown
-            label="CHOOSE SCHEME"
+            label={t('chooseScheme')}
             value={selectedSchemeId}
             options={schemeOptions}
             onValueChange={(val) => setSelectedSchemeId(val)}
@@ -240,7 +242,7 @@ export const InvestmentCalculator = () => {
       <View style={styles.summaryBox}>
         <View style={styles.summaryHeader}>
           <MaterialCommunityIcons name="seal" size={18} color={Colors.gold.gold} />
-          <Text style={styles.summaryTitle}>ESTIMATED SAVINGS SUMMARY</Text>
+          <Text style={styles.summaryTitle}>{t('estimatedSavings')}</Text>
         </View>
 
         <View style={styles.summaryGrid}>
@@ -285,7 +287,7 @@ export const InvestmentCalculator = () => {
         onPress={handleJoinPress}
         activeOpacity={0.88}
       >
-        <Text style={styles.submitBtnText}>Join This Scheme Now</Text>
+        <Text style={styles.submitBtnText}>{t('joinSchemeNow')}</Text>
         <MaterialCommunityIcons name="arrow-right" size={20} color="#FFFFFF" />
       </TouchableOpacity>
     </Card>

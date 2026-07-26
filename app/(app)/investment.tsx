@@ -322,7 +322,7 @@ export default function InvestmentScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background.app }]} edges={['left', 'right']}>
       <AppHeader
-        title="Scheme Investment"
+        title={t('schemeInvestmentTitle')}
         onBackPress={() => router.back()}
         showBack
       />
@@ -407,7 +407,7 @@ export default function InvestmentScreen() {
                     setProfileName(val);
                     if (errors.profileName) setErrors(prev => ({ ...prev, profileName: '' }));
                   }}
-                  placeholder="e.g. Venkatesh Prasad"
+                  placeholder={t('namePlaceholderInvestment')}
                   placeholderTextColor={colors.text.muted}
                 />
                 {errors.profileName && <Text style={[styles.fieldError, { color: colors.text.negative }]}>{errors.profileName}</Text>}
@@ -446,14 +446,14 @@ export default function InvestmentScreen() {
                 )}
 
                 {/* Address */}
-                <Text style={[styles.fieldLabel, { color: colors.text.secondary, marginTop: Spacing[3] }]}>Address</Text>
+                <Text style={[styles.fieldLabel, { color: colors.text.secondary, marginTop: Spacing[3] }]}>{t('addressDetail')}</Text>
                 <TextInput
                   style={[styles.inputField, { backgroundColor: colors.background.app, color: colors.text.primary, borderColor: colors.border.default }]}
                   value={address}
                   onChangeText={(val) => {
                     setAddress(val);
                   }}
-                  placeholder="Street details"
+                  placeholder={t('streetPlaceholder')}
                   placeholderTextColor={colors.text.muted}
                 />
 
@@ -466,7 +466,7 @@ export default function InvestmentScreen() {
                     setCity(val);
                     if (errors.city) setErrors(prev => ({ ...prev, city: '' }));
                   }}
-                  placeholder="City Name"
+                  placeholder={t('cityPlaceholder')}
                   placeholderTextColor={colors.text.muted}
                 />
                 {errors.city && <Text style={[styles.fieldError, { color: colors.text.negative }]}>{errors.city}</Text>}
@@ -474,7 +474,7 @@ export default function InvestmentScreen() {
                 {/* State */}
                 <View style={{ marginTop: Spacing[3] }}>
                   <Dropdown
-                    label="State *"
+                    label={`${t('stateLabel')} *`}
                     options={INDIAN_STATES}
                     value={state}
                     onValueChange={(val) => {
@@ -574,7 +574,7 @@ export default function InvestmentScreen() {
                     setNomineeName(val);
                     if (errors.nomineeName) setErrors(prev => ({ ...prev, nomineeName: '' }));
                   }}
-                  placeholder="Enter Nominee's Full Name"
+                  placeholder={t('nomineeFullNamePlaceholder')}
                   placeholderTextColor={colors.text.muted}
                 />
                 {errors.nomineeName && <Text style={[styles.fieldError, { color: colors.text.negative }]}>{errors.nomineeName}</Text>}
@@ -582,7 +582,7 @@ export default function InvestmentScreen() {
                 {/* Nominee Relationship */}
                 <View style={{ marginTop: Spacing[3] }}>
                   <Dropdown
-                    label="Nominee Relationship *"
+                    label={`${t('nomineeRelationshipLabel')} *`}
                     options={RELATIONSHIP_OPTIONS}
                     value={nomineeRelationship}
                     onValueChange={(val) => {
@@ -600,7 +600,7 @@ export default function InvestmentScreen() {
 
           {/* Join New Scheme Button */}
           <PrimaryButton
-            label="Join New Scheme"
+            label={t('joinNewSchemeBtn')}
             onPress={handleJoinClick}
             fullWidth
             style={styles.joinBtn}

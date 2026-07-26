@@ -427,7 +427,7 @@ export default function SchemeDetailsScreen() {
           {/* Scheme benefits / features for enhanced premium visual aesthetics */}
           <View style={styles.featuresContainer}>
             <View style={styles.featuresHeaderRow}>
-              <Text style={[styles.featuresHeading, { color: colors.text.primary, marginTop: Spacing[1] }]}>Scheme Benefits</Text>
+              <Text style={[styles.featuresHeading, { color: colors.text.primary, marginTop: Spacing[1] }]}>{t('schemeBenefitsLabel')}</Text>
               <View style={styles.controlsCol}>
                 {/* Language Switcher — LOCAL scope only, does NOT change global language */}
                 <View style={styles.zoomContainer}>

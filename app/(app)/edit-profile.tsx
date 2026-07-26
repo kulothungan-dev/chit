@@ -409,9 +409,9 @@ export default function EditProfileScreen() {
 
   const renderStepIndicator = () => {
     const steps = [
-      { id: 1, label: 'Basic' },
-      { id: 2, label: 'KYC' },
-      { id: 3, label: 'Nominee' },
+      { id: 1, label: t('stepBasicLabel') },
+      { id: 2, label: t('stepKycLabel') },
+      { id: 3, label: t('stepNomineeLabel') },
     ];
 
     return (
@@ -485,14 +485,14 @@ export default function EditProfileScreen() {
       case 1:
         return (
           <Card variant="default" style={StyleSheet.flatten([styles.card, { borderColor: colors.border.muted }])}>
-            <Text style={[styles.sectionHeading, { color: colors.text.primary }]}>Basic Details</Text>
+            <Text style={[styles.sectionHeading, { color: colors.text.primary }]}>{t('basicDetailsHeading')}</Text>
             <Text style={[styles.sectionSubheading, { color: colors.text.secondary }]}>
-              Please update your basic contact details and address.
+              {t('basicDetailsSubheading')}
             </Text>
 
             <FormInput
-              label="Full Name"
-              placeholder="Enter your name"
+              label={t('fullNameLabel')}
+              placeholder={t('enterYourName')}
               value={name}
               onChangeText={setName}
               error={errors.name}
@@ -502,7 +502,7 @@ export default function EditProfileScreen() {
 
             <View style={styles.phoneInputRowContainer}>
               <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>
-                Phone Number
+                {t('phoneNumberLabel')}
                 <Text style={{ color: colors.text.negative }}> *</Text>
               </Text>
               <View style={styles.phoneInputRow}>
@@ -541,8 +541,8 @@ export default function EditProfileScreen() {
             </View>
 
             <FormInput
-              label="Email Address"
-              placeholder="e.g. name@example.com"
+              label={t('emailAddress')}
+              placeholder={t('emailPlaceholder')}
               value={email}
               onChangeText={setEmail}
               error={errors.email}
@@ -567,8 +567,8 @@ export default function EditProfileScreen() {
             )}
 
             <FormInput
-              label="Address"
-              placeholder="Door No, Street Name"
+              label={t('addressLabel')}
+              placeholder={t('doorNoStreet')}
               value={address}
               onChangeText={setAddress}
               error={errors.address}
@@ -576,8 +576,8 @@ export default function EditProfileScreen() {
             />
 
             <FormInput
-              label="City"
-              placeholder="e.g. Chennai"
+              label={t('cityLabel')}
+              placeholder={t('cityExample')}
               value={city}
               onChangeText={setCity}
               error={errors.city}
@@ -587,12 +587,12 @@ export default function EditProfileScreen() {
 
             <View style={styles.dropdownWrapper}>
               <Dropdown
-                label="State"
+                label={t('stateLabel')}
                 options={INDIAN_STATES}
                 value={state}
                 onValueChange={(val) => setState(val)}
                 searchable
-                searchPlaceholder="Search State..."
+                searchPlaceholder={t('searchStatePlaceholder')}
                 required
               />
               {errors.state && (
@@ -603,8 +603,8 @@ export default function EditProfileScreen() {
             </View>
 
             <FormInput
-              label="Pincode"
-              placeholder="6-digit Pincode"
+              label={t('pincodeLabel')}
+              placeholder={t('pincodePlaceholder')}
               value={pincode}
               onChangeText={(txt) => setPincode(txt.replace(/[^0-9]/g, ''))}
               error={errors.pincode}
@@ -614,8 +614,8 @@ export default function EditProfileScreen() {
             />
 
             <FormInput
-              label="Date of Birth"
-              placeholder="YYYY-MM-DD"
+              label={t('dobOptionalLabel')}
+              placeholder={t('dobPlaceholder')}
               value={dob}
               onChangeText={setDob}
               error={errors.dob}
@@ -624,8 +624,8 @@ export default function EditProfileScreen() {
             />
 
             <FormInput
-              label="Anniversary Date"
-              placeholder="YYYY-MM-DD"
+              label={t('anniversaryOptionalLabel')}
+              placeholder={t('dobPlaceholder')}
               value={anniversaryDate}
               onChangeText={setAnniversaryDate}
               error={errors.anniversaryDate}
@@ -638,14 +638,14 @@ export default function EditProfileScreen() {
       case 2:
         return (
           <Card variant="default" style={StyleSheet.flatten([styles.card, { borderColor: colors.border.muted }])}>
-            <Text style={[styles.sectionHeading, { color: colors.text.primary }]}>KYC Verification</Text>
+            <Text style={[styles.sectionHeading, { color: colors.text.primary }]}>{t('kycHeadingEdit')}</Text>
             <Text style={[styles.sectionSubheading, { color: colors.text.secondary }]}>
-              Enter your government ID credentials for security.
+              {t('kycSubheading')}
             </Text>
 
             <FormInput
-              label="Aadhaar Card Number"
-              placeholder="12-digit Aadhaar Number"
+              label={t('aadhaarCardNumberLabel')}
+              placeholder={t('aadhaarPlaceholder')}
               value={aadhaar}
               onChangeText={(txt) => setAadhaar(txt.replace(/[^0-9]/g, ''))}
               error={errors.aadhaar}
@@ -655,8 +655,8 @@ export default function EditProfileScreen() {
             />
 
             <FormInput
-              label="PAN Card Number"
-              placeholder="10-character PAN Number"
+              label={t('panCardNumberLabel')}
+              placeholder={t('panPlaceholder')}
               value={pan}
               onChangeText={setPan}
               error={errors.pan}
@@ -670,14 +670,14 @@ export default function EditProfileScreen() {
       case 3:
         return (
           <Card variant="default" style={StyleSheet.flatten([styles.card, { borderColor: colors.border.muted }])}>
-            <Text style={[styles.sectionHeading, { color: colors.text.primary }]}>Nominee Details</Text>
+            <Text style={[styles.sectionHeading, { color: colors.text.primary }]}>{t('nomineeHeadingEdit')}</Text>
             <Text style={[styles.sectionSubheading, { color: colors.text.secondary }]}>
-              Add nominee information to manage your account fallback.
+              {t('nomineeSubheading')}
             </Text>
 
             <FormInput
-              label="Nominee Full Name"
-              placeholder="Enter Nominee's Name"
+              label={t('nomineeFullNameLabel')}
+              placeholder={t('nomineeFullNamePlaceholder')}
               value={nomineeName}
               onChangeText={setNomineeName}
               error={errors.nomineeName}
@@ -687,7 +687,7 @@ export default function EditProfileScreen() {
 
             <View style={styles.dropdownWrapper}>
               <Dropdown
-                label="Nominee Relationship"
+                label={t('nomineeRelationshipLabel')}
                 options={RELATIONSHIP_OPTIONS}
                 value={nomineeRelationship}
                 onValueChange={(val) => setNomineeRelationship(val)}
@@ -701,7 +701,7 @@ export default function EditProfileScreen() {
             </View>
 
             <View style={styles.phoneInputRowContainer}>
-              <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>Nominee Phone Number</Text>
+              <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>{t('nomineePhoneLabel')}</Text>
               <View style={styles.phoneInputRow}>
                 <View
                   style={[
@@ -724,7 +724,7 @@ export default function EditProfileScreen() {
                       flex: 1,
                     },
                   ]}
-                  placeholder="Enter Nominee's Phone"
+                  placeholder={t('nomineePhonePlaceholder')}
                   placeholderTextColor={colors.text.muted}
                   value={nomineePhoneLocal}
                   onChangeText={(val) => {
@@ -753,7 +753,7 @@ export default function EditProfileScreen() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background.app }]} edges={['left', 'right']}>
       {/* Header */}
       <AppHeader
-        title={`Edit Profile (Step ${step}/3)`}
+        title={`${t('editProfileStep')} ${step}/3)`}
         variant="brand"
         showBack={true}
         onBackPress={() => setIsDiscardModalVisible(true)}
@@ -782,12 +782,12 @@ export default function EditProfileScreen() {
             activeOpacity={0.7}
           >
             <Text style={[styles.backBtnText, { color: colors.text.secondary }]}>
-              {step === 1 ? 'Cancel' : 'Back'}
+              {step === 1 ? t('editProfileCancel') : t('editProfileBack')}
             </Text>
           </TouchableOpacity>
 
           <PrimaryButton
-            label={step === 3 ? 'Finish' : 'Next'}
+            label={step === 3 ? t('editProfileFinish') : t('editProfileNext')}
             variant="primary"
             onPress={handleNext}
             disabled={step === 2 && !(aadhaar.replace(/\s/g, '').length === 12 && pan.trim().length === 10)}
@@ -801,7 +801,7 @@ export default function EditProfileScreen() {
         value={dob}
         onClose={() => setIsDobPickerVisible(false)}
         onChange={setDob}
-        title="Select Date of Birth"
+        title={t('selectDobTitle')}
         disableFutureDates={true}
       />
 
@@ -810,7 +810,7 @@ export default function EditProfileScreen() {
         value={anniversaryDate}
         onClose={() => setIsAnniversaryPickerVisible(false)}
         onChange={setAnniversaryDate}
-        title="Select Anniversary Date"
+        title={t('selectAnniversaryTitle')}
         disableFutureDates={true}
       />
       <ConfirmationModal
