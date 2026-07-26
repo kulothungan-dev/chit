@@ -28,7 +28,7 @@ import {
   FlatList,
   TouchableWithoutFeedback,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, Href } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
@@ -46,6 +46,7 @@ const GOLD_MUTE = '#E2C396'; // soft beige/gold matching mockup inactive state
 
 export default function SignupScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const phoneRef = useRef<TextInput>(null);
 
   const { t, language } = useTranslation();
@@ -127,7 +128,10 @@ export default function SignupScreen() {
         keyboardVerticalOffset={0}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom + Spacing[6], Spacing[8]) },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >

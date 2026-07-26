@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { StatusBar, Alert } from 'react-native';
+import { StatusBar, Alert, Platform } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import {
@@ -97,6 +97,17 @@ export default function RootLayout() {
     PlayfairDisplay_400Regular,
     PlayfairDisplay_700Bold,
   });
+
+  useEffect(() => {
+    if (Platform.OS === 'android') {
+      try {
+        const NavigationBar = require('expo-navigation-bar');
+        NavigationBar.setStyle?.('light');
+      } catch {
+        // Native module not linked in current binary (e.g. Expo Go)
+      }
+    }
+  }, []);
 
   useEffect(() => {
     if (fontsLoaded || fontError) {

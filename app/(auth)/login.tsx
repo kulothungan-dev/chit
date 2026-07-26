@@ -29,7 +29,7 @@ import {
   TouchableWithoutFeedback,
   Keyboard,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, Href } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
@@ -46,6 +46,7 @@ const GOLD_MUTE = '#E2C396'; // soft beige/gold matching mockup inactive state
 
 export default function LoginScreen() {
   const router      = useRouter();
+  const insets      = useSafeAreaInsets();
   const storeLogin  = useAuthStore((s) => s.login);
   const mpinRef     = useRef<TextInput>(null);
 
@@ -134,7 +135,10 @@ export default function LoginScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom + Spacing[6], Spacing[10]) },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >

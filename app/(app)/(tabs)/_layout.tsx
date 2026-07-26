@@ -4,6 +4,7 @@
 
 import { Tabs } from 'expo-router';
 import { Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Colors, FontFamily, FontSize, Layout } from '@/constants';
@@ -13,6 +14,8 @@ import { useTranslation } from '@/utils/i18n';
 export default function TabsLayout() {
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const bottomInset = insets.bottom;
 
   return (
     <Tabs
@@ -21,8 +24,13 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.background.tabBar,
           borderTopWidth: 0,
-          height: Layout.tabBarHeight,
-          paddingBottom: 8,
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          elevation: 0,
+          height: Layout.tabBarHeight + bottomInset,
+          paddingBottom: bottomInset > 0 ? bottomInset + 4 : 8,
           paddingTop: 6,
         },
         tabBarActiveTintColor: colors.brand.primary,

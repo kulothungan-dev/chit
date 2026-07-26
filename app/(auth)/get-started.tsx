@@ -16,7 +16,7 @@ import {
   TouchableOpacity,
   Dimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, Href } from 'expo-router';
 import { FontFamily, FontSize, Spacing, Radius } from '@/constants';
 import { AuthButton } from '@/components/ui/AuthButton';
@@ -30,6 +30,7 @@ const GOLD_DARK = '#9B7520';
 
 export default function GetStartedScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { t, language } = useTranslation();
   const setLanguage = useUIStore((state) => state.setLanguage);
 
@@ -49,7 +50,7 @@ export default function GetStartedScreen() {
     <SafeAreaView style={styles.root}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-      <View style={styles.inner}>
+      <View style={[styles.inner, { paddingBottom: Math.max(insets.bottom + Spacing[4], Spacing[8]) }]}>
         {/* Brand logo container */}
         <View style={styles.logoWrapper}>
           <View style={styles.iconBox}>
