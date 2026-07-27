@@ -12,16 +12,17 @@ import { NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
  */
 export function useScrollToTop(threshold = 300) {
   const [visible, setVisible] = useState(false);
+  const visibleRef = useRef(false);
   const ref = useRef<any>(null);
 
   const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = event.nativeEvent.contentOffset.y;
-    if (y > threshold) {
-      if (!visible) setVisible(true);
-    } else {
-      if (visible) setVisible(false);
+    const shouldBeVisible = y > threshold;
+    if (shouldBeVisible !== visibleRef.current) {
+      visibleRef.current = shouldBeVisible;
+      setVisible(shouldBeVisible);
     }
-  }, [visible, threshold]);
+  }, [threshold]);
 
   const scrollToTop = useCallback(() => {
     if (ref.current) {

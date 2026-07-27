@@ -282,6 +282,16 @@ export default function RateChartScreen() {
     stats,
   ]);
 
+  const renderRateHistoryRow = useCallback(({ item }: { item: any }) => (
+    <RateHistoryRow rate={item} />
+  ), []);
+
+  const getRateItemLayout = useCallback((data: any, index: number) => ({
+    length: 45,
+    offset: 45 * index,
+    index,
+  }), []);
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       {/* ── AppHeader ── */}
@@ -301,7 +311,12 @@ export default function RateChartScreen() {
         data={activeHistory}
         extraData={activeHistory}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <RateHistoryRow rate={item} />}
+        renderItem={renderRateHistoryRow}
+        getItemLayout={getRateItemLayout}
+        initialNumToRender={15}
+        maxToRenderPerBatch={15}
+        windowSize={5}
+        removeClippedSubviews={true}
         ListHeaderComponent={renderHeader}
         contentContainerStyle={[styles.listContent, { paddingBottom: tabScrollBottom }]}
         showsVerticalScrollIndicator={false}

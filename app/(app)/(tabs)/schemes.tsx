@@ -332,6 +332,75 @@ export default function MySchemesScreen() {
     setSelectedSchemeForReceipts(scheme);
   }, []);
 
+  const renderSchemeCardItem = useCallback(({ item }: { item: Scheme }) => (
+    <SchemeCard
+      scheme={item}
+      onPayPress={handlePayPress}
+      onHistoryPress={handleHistoryPress}
+    />
+  ), [handlePayPress, handleHistoryPress]);
+
+  const renderReceiptItem = useCallback(({ item }: { item: TransactionItem & { receiptNo?: string } }) => {
+    const isSuccess = item.status === 'Success';
+    return (
+      <TouchableOpacity
+        style={[
+          styles.receiptCard,
+          {
+            backgroundColor: colors.background.elevated,
+            borderColor: isSuccess ? colors.border.default : 'rgba(201, 42, 42, 0.2)',
+            borderLeftWidth: 4,
+            borderLeftColor: isSuccess ? colors.brand.primary : Colors.semantic.error,
+          }
+        ]}
+        onPress={() => setSelectedReceipt(item)}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={`View details of receipt ${isSuccess ? item.receiptNo : item.id}`}
+      >
+        <View style={styles.receiptCardLeft}>
+          <View style={[styles.receiptIconContainer, { backgroundColor: isSuccess ? 'rgba(212, 175, 55, 0.1)' : 'rgba(201, 42, 42, 0.1)' }]}>
+            <MaterialCommunityIcons
+              name={isSuccess ? "file-document-outline" : "alert-circle-outline"}
+              size={24}
+              color={isSuccess ? Colors.gold.gold : Colors.semantic.error}
+            />
+          </View>
+          <View style={styles.receiptTextContainer}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+              <Text 
+                style={[styles.receiptNumberText, { color: colors.text.primary, flexShrink: 1 }]}
+                numberOfLines={1}
+                ellipsizeMode="middle"
+              >
+                {isSuccess ? item.receiptNo : item.id}
+              </Text>
+              {!isSuccess && (
+                <View style={{ backgroundColor: 'rgba(201, 42, 42, 0.1)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, flexShrink: 0 }}>
+                  <Text style={{ fontSize: 9, fontFamily: FontFamily.bold, color: Colors.semantic.error }}>FAILED</Text>
+                </View>
+              )}
+            </View>
+            <Text style={[styles.receiptDateText, { color: colors.text.secondary }]}>{item.date}</Text>
+          </View>
+        </View>
+        <View style={styles.receiptCardRight}>
+          <Text style={[styles.receiptAmountText, { color: isSuccess ? colors.text.primary : Colors.semantic.error }]}>{item.amount}</Text>
+          <Text style={[styles.receiptWeightText, { color: isSuccess ? Colors.gold.gold : colors.text.muted }]}>
+            {isSuccess ? item.weight : '--'}
+          </Text>
+        </View>
+        <MaterialCommunityIcons name="chevron-right" size={20} color={colors.text.secondary} style={{ marginLeft: Spacing[2] }} />
+      </TouchableOpacity>
+    );
+  }, [colors, styles]);
+
+  const getReceiptItemLayout = useCallback((data: any, index: number) => ({
+    length: 78 + Spacing[3],
+    offset: (78 + Spacing[3]) * index,
+    index,
+  }), []);
+
   /* triggerToast callback removed */
 
   const generateReceiptPDF = useCallback(async (receipt: TransactionItem & { receiptNo?: string }): Promise<string> => {
@@ -723,6 +792,16 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
     const showScrollTop = tab.key === 'ACTIVE' ? showActiveScrollTop : showCompletedScrollTop;
     const scrollToTop = tab.key === 'ACTIVE' ? scrollActiveToTop : scrollCompletedToTop;
 
+    const getSchemeItemLayout = (data: any, index: number) => {
+      const isCompleted = tab.key === 'COMPLETED';
+      const height = isCompleted ? 300 : 366;
+      return {
+        length: height,
+        offset: height * index,
+        index,
+      };
+    };
+
     return (
       <View style={{ width: screenWidth, flex: 1 }}>
         <FlatList
@@ -731,13 +810,12 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
           scrollEventThrottle={16}
           data={listData}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <SchemeCard
-              scheme={item}
-              onPayPress={handlePayPress}
-              onHistoryPress={handleHistoryPress}
-            />
-          )}
+          renderItem={renderSchemeCardItem}
+          getItemLayout={getSchemeItemLayout}
+          initialNumToRender={5}
+          maxToRenderPerBatch={5}
+          windowSize={3}
+          removeClippedSubviews={true}
           contentContainerStyle={[styles.listContent, { paddingBottom: tabScrollBottom }]}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
@@ -757,8 +835,6 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
     );
   }, [
     screenWidth,
-    handlePayPress,
-    handleHistoryPress,
     styles.listContent,
     resolvedSchemes,
     tabScrollBottom,
@@ -768,7 +844,8 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
     handleActiveScroll,
     handleCompletedScroll,
     scrollActiveToTop,
-    scrollCompletedToTop
+    scrollCompletedToTop,
+    renderSchemeCardItem
   ]);
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -821,6 +898,10 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
           renderItem={renderTabPage}
           onMomentumScrollEnd={handleMomentumScrollEnd}
           getItemLayout={getItemLayout}
+          initialNumToRender={2}
+          maxToRenderPerBatch={2}
+          windowSize={3}
+          removeClippedSubviews={true}
           style={styles.horizontalPager}
         />
       </View>
@@ -867,60 +948,12 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
               scrollEventThrottle={16}
               data={schemeReceipts}
               keyExtractor={(item) => item.id}
-              renderItem={({ item }) => {
-                const isSuccess = item.status === 'Success';
-                return (
-                  <TouchableOpacity
-                    style={[
-                      styles.receiptCard,
-                      {
-                        backgroundColor: colors.background.elevated,
-                        borderColor: isSuccess ? colors.border.default : 'rgba(201, 42, 42, 0.2)',
-                        borderLeftWidth: 4,
-                        borderLeftColor: isSuccess ? colors.brand.primary : Colors.semantic.error,
-                      }
-                    ]}
-                    onPress={() => setSelectedReceipt(item)}
-                    activeOpacity={0.7}
-                    accessibilityRole="button"
-                    accessibilityLabel={`View details of receipt ${isSuccess ? item.receiptNo : item.id}`}
-                  >
-                    <View style={styles.receiptCardLeft}>
-                      <View style={[styles.receiptIconContainer, { backgroundColor: isSuccess ? 'rgba(212, 175, 55, 0.1)' : 'rgba(201, 42, 42, 0.1)' }]}>
-                        <MaterialCommunityIcons
-                          name={isSuccess ? "file-document-outline" : "alert-circle-outline"}
-                          size={24}
-                          color={isSuccess ? Colors.gold.gold : Colors.semantic.error}
-                        />
-                      </View>
-                      <View style={styles.receiptTextContainer}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-                          <Text 
-                            style={[styles.receiptNumberText, { color: colors.text.primary, flexShrink: 1 }]}
-                            numberOfLines={1}
-                            ellipsizeMode="middle"
-                          >
-                            {isSuccess ? item.receiptNo : item.id}
-                          </Text>
-                          {!isSuccess && (
-                            <View style={{ backgroundColor: 'rgba(201, 42, 42, 0.1)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, flexShrink: 0 }}>
-                              <Text style={{ fontSize: 9, fontFamily: FontFamily.bold, color: Colors.semantic.error }}>FAILED</Text>
-                            </View>
-                          )}
-                        </View>
-                        <Text style={[styles.receiptDateText, { color: colors.text.secondary }]}>{item.date}</Text>
-                      </View>
-                    </View>
-                    <View style={styles.receiptCardRight}>
-                      <Text style={[styles.receiptAmountText, { color: isSuccess ? colors.text.primary : Colors.semantic.error }]}>{item.amount}</Text>
-                      <Text style={[styles.receiptWeightText, { color: isSuccess ? Colors.gold.gold : colors.text.muted }]}>
-                        {isSuccess ? item.weight : '--'}
-                      </Text>
-                    </View>
-                    <MaterialCommunityIcons name="chevron-right" size={20} color={colors.text.secondary} style={{ marginLeft: Spacing[2] }} />
-                  </TouchableOpacity>
-                );
-              }}
+              renderItem={renderReceiptItem}
+              getItemLayout={getReceiptItemLayout}
+              initialNumToRender={10}
+              maxToRenderPerBatch={10}
+              windowSize={5}
+              removeClippedSubviews={true}
               style={{ flex: 1 }}
               contentContainerStyle={[styles.receiptListContent, { paddingBottom: scrollBottom }]}
               showsVerticalScrollIndicator={false}

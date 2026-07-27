@@ -49,7 +49,6 @@ import {
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useRateStore } from '../../../src/stores/rateStore';
-import { useSchemeStore } from '../../../src/stores/schemeStore';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 import type { SavingSchemeProduct } from '../../../src/features/home/types/home.types';
@@ -85,6 +84,38 @@ function formatLastUpdated(isoString: string, t: any): string {
   }
 }
 
+// ─── Memoized Isolated Rate Section ──────────────────────────────────────────
+const HomeRateSection = React.memo(() => {
+  const { t } = useTranslation();
+  const { colors, isDark } = useTheme();
+  const styles = getStyles(colors, isDark);
+  const { currentRates, simulateFluctuation } = useRateStore();
+
+  useEffect(() => {
+    // Fluctuate rates every 6 seconds to simulate live rate tracking
+    const interval = setInterval(() => {
+      simulateFluctuation();
+    }, 6000);
+    return () => clearInterval(interval);
+  }, [simulateFluctuation]);
+
+  return (
+    <>
+      {/* ── 1. Last Updated ── */}
+      <Text style={styles.lastUpdated}>
+        {formatLastUpdated(currentRates.lastUpdatedAt, t)}
+      </Text>
+
+      {/* ── 2. Rate Row ── */}
+      <View style={styles.rateRow}>
+        <RateCard data={currentRates.gold} />
+        <View style={styles.rateGap} />
+        <RateCard data={currentRates.silver} />
+      </View>
+    </>
+  );
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Screen Component
 // ─────────────────────────────────────────────────────────────────────────────
@@ -95,23 +126,14 @@ export default function HomeDashboard() {
   const { tabScrollBottom, tabBarOffset } = useAppSafeArea();
   const { ref: scrollRef, visible: showScrollTop, handleScroll, scrollToTop } = useScrollToTop(350);
   const styles = getStyles(colors, isDark);
+  const { t } = useTranslation();
 
   // Calculate dynamic dimensions for snapping carousel
   const cardWidth = width * 0.84; // Card takes 84% screen width
   const cardGap = 14;            // Gap between cards
   const snapToInterval = cardWidth + cardGap;
 
-  // Retrieve schemes and payments
-  const rawSchemes = useSchemeStore((state) => state.schemes);
-  const payments = useSchemeStore((state) => state.payments);
 
-  const activeSchemes = rawSchemes.filter(s => {
-    const entry = payments[s.schemeId];
-    const additionalPaid = entry?.additionalPaid ?? 0;
-    const effectiveMonthsCompleted = s.monthsCompleted + additionalPaid;
-    if (s.status === 'COMPLETED') return false;
-    return effectiveMonthsCompleted < s.totalMonths;
-  });
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
@@ -138,18 +160,19 @@ export default function HomeDashboard() {
     } as any);
   }, [router]);
 
-  // ── Translation Hook ─────────────────────────────────────────────────────
-  const { t } = useTranslation();
-
-  const { currentRates, simulateFluctuation } = useRateStore();
-
-  useEffect(() => {
-    // Fluctuate rates every 6 seconds to simulate live rate tracking
-    const interval = setInterval(() => {
-      simulateFluctuation();
-    }, 6000);
-    return () => clearInterval(interval);
-  }, [simulateFluctuation]);
+  const renderSchemeSeparator = useCallback(() => <View style={{ width: cardGap }} />, [cardGap]);
+  const renderSavingSchemeItem = useCallback(({ item }: { item: SavingSchemeProduct }) => (
+    <SavingSchemeCard
+      scheme={item}
+      onPress={handleSavingSchemePress}
+      width={cardWidth}
+    />
+  ), [handleSavingSchemePress, cardWidth]);
+  const getSavingSchemeItemLayout = useCallback((data: any, index: number) => ({
+    length: snapToInterval,
+    offset: snapToInterval * index,
+    index,
+  }), [snapToInterval]);
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -177,17 +200,8 @@ export default function HomeDashboard() {
         showsVerticalScrollIndicator={false}
         removeClippedSubviews
       >
-        {/* ── 1. Last Updated ── */}
-        <Text style={styles.lastUpdated}>
-          {formatLastUpdated(currentRates.lastUpdatedAt, t)}
-        </Text>
-
-        {/* ── 2. Rate Row ── */}
-        <View style={styles.rateRow}>
-          <RateCard data={currentRates.gold} />
-          <View style={styles.rateGap} />
-          <RateCard data={currentRates.silver} />
-        </View>
+        {/* ── 1. Isolated Live Rates Section ── */}
+        <HomeRateSection />
 
         {/* ── 3. Banner Carousel ── */}
         <BannerCarousel banners={mockBanners} />
@@ -209,14 +223,13 @@ export default function HomeDashboard() {
             snapToAlignment="start"
             style={styles.schemeFlatList}
             contentContainerStyle={styles.schemeScrollList}
-            ItemSeparatorComponent={() => <View style={{ width: cardGap }} />}
-            renderItem={({ item }) => (
-              <SavingSchemeCard
-                scheme={item}
-                onPress={handleSavingSchemePress}
-                width={cardWidth}
-              />
-            )}
+            ItemSeparatorComponent={renderSchemeSeparator}
+            renderItem={renderSavingSchemeItem}
+            getItemLayout={getSavingSchemeItemLayout}
+            initialNumToRender={2}
+            maxToRenderPerBatch={2}
+            windowSize={3}
+            removeClippedSubviews
           />
         </View>
 

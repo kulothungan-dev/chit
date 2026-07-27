@@ -5,7 +5,7 @@
  * Displays all transaction history and gold credits in a premium list view.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -37,6 +37,19 @@ export default function PaymentHistoryScreen() {
   const styles = getStyles(colors, isDark);
 
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionItem | null>(null);
+
+  const renderTransactionItem = useCallback(({ item }: { item: TransactionItem }) => (
+    <TransactionCard
+      item={item}
+      onPress={setSelectedTransaction}
+    />
+  ), []);
+
+  const getTransactionItemLayout = useCallback((data: any, index: number) => ({
+    length: 102 + Spacing[3],
+    offset: (102 + Spacing[3]) * index,
+    index,
+  }), []);
 
   const payments = useSchemeStore((state) => state.payments);
   const schemes = useSchemeStore((state) => state.schemes);
@@ -231,12 +244,12 @@ export default function PaymentHistoryScreen() {
         scrollEventThrottle={16}
         data={resolvedTransactions}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <TransactionCard
-            item={item}
-            onPress={(txn) => setSelectedTransaction(txn)}
-          />
-        )}
+        renderItem={renderTransactionItem}
+        getItemLayout={getTransactionItemLayout}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={5}
+        removeClippedSubviews={true}
         style={{ flex: 1 }}
         contentContainerStyle={[styles.listContent, { paddingBottom: scrollBottom }]}
         showsVerticalScrollIndicator={false}
