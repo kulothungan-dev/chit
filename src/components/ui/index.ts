@@ -102,3 +102,6 @@ export type { NumPadProps } from './NumPad';
 
 export { SuccessCard } from './SuccessCard';
 export type { SuccessCardProps } from './SuccessCard';
+
+export { ScrollToTopButton } from './ScrollToTopButton';
+

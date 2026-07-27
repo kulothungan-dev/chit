@@ -27,9 +27,10 @@ import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
-import { AppHeader } from '../../../src/components/ui';
+import { AppHeader, ScrollToTopButton } from '../../../src/components/ui';
 import { useTheme } from '../../../src/hooks/useTheme';
 import { useAppSafeArea } from '@/hooks/useAppSafeArea';
+import { useScrollToTop } from '@/hooks/useScrollToTop';
 import { useTranslation } from '@/utils/i18n';
 
 // ── Feature Components ────────────────────────────────────────────────────────
@@ -91,7 +92,8 @@ export default function HomeDashboard() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { colors, isDark } = useTheme();
-  const { scrollBottom } = useAppSafeArea();
+  const { tabScrollBottom, tabBarOffset } = useAppSafeArea();
+  const { ref: scrollRef, visible: showScrollTop, handleScroll, scrollToTop } = useScrollToTop(350);
   const styles = getStyles(colors, isDark);
 
   // Calculate dynamic dimensions for snapping carousel
@@ -164,10 +166,13 @@ export default function HomeDashboard() {
 
       {/* ── Scrollable Content ── */}
       <ScrollView
+        ref={scrollRef}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: scrollBottom },
+          { paddingBottom: tabScrollBottom },
         ]}
         showsVerticalScrollIndicator={false}
         removeClippedSubviews
@@ -218,6 +223,7 @@ export default function HomeDashboard() {
         {/* ── 5. Certification Banner ── */}
         <CertificationBanner data={mockCertification} />
       </ScrollView>
+      <ScrollToTopButton visible={showScrollTop} onPress={scrollToTop} bottomOffset={tabBarOffset} />
     </SafeAreaView>
   );
 }

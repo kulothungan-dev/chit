@@ -14,7 +14,7 @@ import { File, Paths } from 'expo-file-system';
 import { StorageAccessFramework, readAsStringAsync, writeAsStringAsync, EncodingType } from 'expo-file-system/legacy';
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
-import { AppHeader, EmptyState, TabSelector, ConfirmationModal } from '@/components/ui';
+import { AppHeader, EmptyState, TabSelector, ConfirmationModal, ScrollToTopButton } from '@/components/ui';
 import type { TransactionItem } from '@/components/ui';
 
 // ── Feature Components ────────────────────────────────────────────────────────
@@ -27,6 +27,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useSchemeStore } from '@/stores/schemeStore';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppSafeArea } from '@/hooks/useAppSafeArea';
+import { useScrollToTop } from '@/hooks/useScrollToTop';
 import { useTranslation } from '@/utils/i18n';
 
 // ── Types & Constants ─────────────────────────────────────────────────────────
@@ -94,7 +95,29 @@ const DUMMY_LEDGER: TransactionItem[] = [
 export default function MySchemesScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const { scrollBottom, actionBarBottom } = useAppSafeArea();
+  const { scrollBottom, actionBarBottom, tabScrollBottom, tabBarOffset } = useAppSafeArea();
+  
+  const {
+    ref: activeScrollRef,
+    visible: showActiveScrollTop,
+    handleScroll: handleActiveScroll,
+    scrollToTop: scrollActiveToTop,
+  } = useScrollToTop(350);
+
+  const {
+    ref: completedScrollRef,
+    visible: showCompletedScrollTop,
+    handleScroll: handleCompletedScroll,
+    scrollToTop: scrollCompletedToTop,
+  } = useScrollToTop(350);
+
+  const {
+    ref: receiptsScrollRef,
+    visible: showReceiptsScrollTop,
+    handleScroll: handleReceiptsScroll,
+    scrollToTop: scrollReceiptsToTop,
+  } = useScrollToTop(350);
+
   const { width: screenWidth } = useWindowDimensions();
   const styles = getStyles(colors);
   const router = useRouter();
@@ -695,10 +718,17 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
 
   const renderTabPage = useCallback(({ item: tab }: { item: typeof tabs[0] }) => {
     const listData = resolvedSchemes.filter((scheme) => scheme.status === tab.key);
+    const scrollRef = tab.key === 'ACTIVE' ? activeScrollRef : completedScrollRef;
+    const handleScroll = tab.key === 'ACTIVE' ? handleActiveScroll : handleCompletedScroll;
+    const showScrollTop = tab.key === 'ACTIVE' ? showActiveScrollTop : showCompletedScrollTop;
+    const scrollToTop = tab.key === 'ACTIVE' ? scrollActiveToTop : scrollCompletedToTop;
 
     return (
-      <View style={{ width: screenWidth }}>
+      <View style={{ width: screenWidth, flex: 1 }}>
         <FlatList
+          ref={scrollRef}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
           data={listData}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
@@ -708,7 +738,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
               onHistoryPress={handleHistoryPress}
             />
           )}
-          contentContainerStyle={[styles.listContent, { paddingBottom: scrollBottom }]}
+          contentContainerStyle={[styles.listContent, { paddingBottom: tabScrollBottom }]}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <EmptyState
@@ -722,9 +752,24 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
             />
           }
         />
+        <ScrollToTopButton visible={showScrollTop} onPress={scrollToTop} bottomOffset={tabBarOffset} />
       </View>
     );
-  }, [screenWidth, handlePayPress, handleHistoryPress, styles.listContent, resolvedSchemes]);
+  }, [
+    screenWidth,
+    handlePayPress,
+    handleHistoryPress,
+    styles.listContent,
+    resolvedSchemes,
+    tabScrollBottom,
+    tabBarOffset,
+    showActiveScrollTop,
+    showCompletedScrollTop,
+    handleActiveScroll,
+    handleCompletedScroll,
+    scrollActiveToTop,
+    scrollCompletedToTop
+  ]);
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -815,8 +860,11 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
               </View>
             </View>
 
-             {/* Receipts FlatList */}
+            {/* Receipts FlatList */}
             <FlatList
+              ref={receiptsScrollRef}
+              onScroll={handleReceiptsScroll}
+              scrollEventThrottle={16}
               data={schemeReceipts}
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => {
@@ -884,6 +932,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                 />
               }
             />
+            <ScrollToTopButton visible={showReceiptsScrollTop} onPress={scrollReceiptsToTop} />
           </SafeAreaView>
         )}
       </Modal>

@@ -19,10 +19,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-import { AppHeader, TransactionCard, TransactionDetailModal, EmptyState } from '@/components/ui';
+import { AppHeader, TransactionCard, TransactionDetailModal, EmptyState, ScrollToTopButton } from '@/components/ui';
 import type { TransactionItem } from '@/components/ui';
 import { useSchemeStore } from '@/stores/schemeStore';
 import { useTheme } from '@/hooks/useTheme';
+import { useAppSafeArea } from '@/hooks/useAppSafeArea';
+import { useScrollToTop } from '@/hooks/useScrollToTop';
 import { useTranslation } from '@/utils/i18n';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 
@@ -30,6 +32,8 @@ export default function PaymentHistoryScreen() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
   const { t } = useTranslation();
+  const { scrollBottom } = useAppSafeArea();
+  const { ref: scrollRef, visible: showScrollTop, handleScroll, scrollToTop } = useScrollToTop(350);
   const styles = getStyles(colors, isDark);
 
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionItem | null>(null);
@@ -222,6 +226,9 @@ export default function PaymentHistoryScreen() {
 
       {/* ── Transaction List using TransactionCard ── */}
       <FlatList
+        ref={scrollRef}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         data={resolvedTransactions}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
@@ -231,7 +238,7 @@ export default function PaymentHistoryScreen() {
           />
         )}
         style={{ flex: 1 }}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: scrollBottom }]}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <EmptyState
@@ -241,6 +248,7 @@ export default function PaymentHistoryScreen() {
           />
         }
       />
+      <ScrollToTopButton visible={showScrollTop} onPress={scrollToTop} />
 
       {/* ── Transaction Detail Modal ── */}
       <TransactionDetailModal

@@ -21,7 +21,7 @@
 
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Spacing } from '@/constants';
+import { Spacing, Layout } from '@/constants';
 
 /**
  * Extra clearance reserved for the Android Floating Accessibility Button.
@@ -54,6 +54,18 @@ export function useAppSafeArea() {
    */
   const actionBarRight = insets.right + ANDROID_A11Y_EXTRA;
 
+  /**
+   * Bottom padding for scrollable containers inside a screen with the Bottom Tab Bar.
+   * Account for tab bar height, a11y offset, and inner padding.
+   */
+  const tabScrollBottom = Layout.tabBarHeight + insets.bottom + Spacing[4] + ANDROID_A11Y_EXTRA;
+
+  /**
+   * Bottom placement offset for Floating Action Buttons (like upscroll) inside tab screens.
+   * Places it floating nicely above the absolute tab bar.
+   */
+  const tabBarOffset = Layout.tabBarHeight + insets.bottom + Spacing[3];
+
   return {
     /** Raw safe-area insets from the system */
     insets,
@@ -63,6 +75,10 @@ export function useAppSafeArea() {
     actionBarBottom,
     /** paddingRight for a fixed bottom action bar (accessibility button clearance) */
     actionBarRight,
+    /** paddingBottom for scrollables inside a tab screen */
+    tabScrollBottom,
+    /** FAB bottom offset above bottom tab bar */
+    tabBarOffset,
   };
 }
 

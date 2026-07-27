@@ -3,7 +3,7 @@ import { View, Text, FlatList, StyleSheet, ActivityIndicator, InteractionManager
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
-import { AppHeader, Dropdown } from '@/components/ui';
+import { AppHeader, Dropdown, ScrollToTopButton } from '@/components/ui';
 
 // ── Feature Components ────────────────────────────────────────────────────────
 import { RateLineChart } from '@/features/rates/components/RateLineChart';
@@ -21,6 +21,7 @@ import {
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useTheme } from '@/hooks/useTheme';
 import { useAppSafeArea } from '@/hooks/useAppSafeArea';
+import { useScrollToTop } from '@/hooks/useScrollToTop';
 import { useTranslation } from '@/utils/i18n';
 
 // ── Types & Constants ─────────────────────────────────────────────────────────
@@ -38,7 +39,8 @@ type DurationType = '7D' | '30D' | '6M';
 export default function RateChartScreen() {
   const { colors, isDark } = useTheme();
   const { t } = useTranslation();
-  const { scrollBottom } = useAppSafeArea();
+  const { tabScrollBottom, tabBarOffset } = useAppSafeArea();
+  const { ref: scrollRef, visible: showScrollTop, handleScroll, scrollToTop } = useScrollToTop(350);
   const styles = getStyles(colors, isDark);
   
   const METAL_OPTIONS = useMemo(() => [
@@ -168,7 +170,7 @@ export default function RateChartScreen() {
 
   // ── Render Header List item ──────────────────────────────────────────────────
 
-  const renderHeader = () => (
+  const renderHeader = useCallback(() => (
     <View style={styles.headerBlock}>
       {/* ── Dropdowns Row ── */}
       <View style={styles.filtersRow}>
@@ -248,7 +250,37 @@ export default function RateChartScreen() {
         <Text style={[styles.tableHeaderLabel, styles.changeCol]}>{t('dailyChange')}</Text>
       </View>
     </View>
-  );
+  ), [
+    styles.headerBlock,
+    styles.filtersRow,
+    styles.filterCol,
+    styles.durationLabel,
+    styles.durationTabs,
+    styles.durationTab,
+    styles.durationTabActive,
+    styles.durationTabText,
+    styles.durationTabTextActive,
+    styles.durationTabTextInactive,
+    styles.chartTitleContainer,
+    styles.chartTitleText,
+    styles.chartSubtitleText,
+    styles.chartPlaceholder,
+    styles.tableHeader,
+    styles.tableHeaderLabel,
+    styles.dateCol,
+    styles.rateCol,
+    styles.changeCol,
+    t,
+    selectedMetal,
+    METAL_OPTIONS,
+    handleMetalChange,
+    selectedDuration,
+    handleDurationChange,
+    isTransitionFinished,
+    activeHistory,
+    loading,
+    stats,
+  ]);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
@@ -263,14 +295,18 @@ export default function RateChartScreen() {
 
       {/* ── Main List (to support scrollable headers) ── */}
       <FlatList
+        ref={scrollRef}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         data={activeHistory}
         extraData={activeHistory}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <RateHistoryRow rate={item} />}
         ListHeaderComponent={renderHeader}
-        contentContainerStyle={[styles.listContent, { paddingBottom: scrollBottom }]}
+        contentContainerStyle={[styles.listContent, { paddingBottom: tabScrollBottom }]}
         showsVerticalScrollIndicator={false}
       />
+      <ScrollToTopButton visible={showScrollTop} onPress={scrollToTop} bottomOffset={tabBarOffset} />
     </SafeAreaView>
   );
 }

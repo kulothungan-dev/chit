@@ -41,13 +41,14 @@ try {
 }
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
-import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge, ConfirmationModal } from '@/components/ui';
+import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge, ConfirmationModal, ScrollToTopButton } from '@/components/ui';
 
 // ── State Stores ─────────────────────────────────────────────────────────────
 import { useAuthStore } from '@/stores/authStore';
 import { useUIStore } from '@/stores/uiStore';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppSafeArea } from '@/hooks/useAppSafeArea';
+import { useScrollToTop } from '@/hooks/useScrollToTop';
 import { useTranslation } from '@/utils/i18n';
 import { useSchemeStore } from '@/stores/schemeStore';
 
@@ -76,7 +77,8 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout, isBiometricEnabled, setBiometricEnabled } = useAuthStore();
   const { colors, isDark, toggleThemeMode } = useTheme();
-  const { scrollBottom, actionBarBottom } = useAppSafeArea();
+  const { tabScrollBottom, tabBarOffset, actionBarBottom } = useAppSafeArea();
+  const { ref: scrollRef, visible: showScrollTop, handleScroll, scrollToTop } = useScrollToTop(350);
   const styles = getStyles(colors, isDark);
 
   const { t, language } = useTranslation();
@@ -286,8 +288,11 @@ export default function ProfileScreen() {
       />
 
       <ScrollView
+        ref={scrollRef}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottom }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: tabScrollBottom }]}
         showsVerticalScrollIndicator={false}
       >
         {/* ── Profile Overview & Avatar ── */}
@@ -816,6 +821,7 @@ export default function ProfileScreen() {
           </View>
         </View>
       </ScrollView>
+      <ScrollToTopButton visible={showScrollTop} onPress={scrollToTop} bottomOffset={tabBarOffset} />
 
       {/* ── Logout Confirmation Modal ── */}
       <ConfirmationModal
