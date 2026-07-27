@@ -41,6 +41,9 @@ import { OtpVerifyModal } from '@/components/ui/OtpVerifyModal';
 
 import { useAuthStore } from '@/stores/authStore';
 
+import { useTheme } from '@/hooks/useTheme';
+import { useAppSafeArea } from '@/hooks/useAppSafeArea';
+
 const GOLD      = '#C89B3C';
 const GOLD_MUTE = '#E2C396'; // soft beige/gold matching mockup inactive state
 
@@ -49,6 +52,8 @@ export default function SignupScreen() {
   const insets = useSafeAreaInsets();
   const phoneRef = useRef<TextInput>(null);
 
+  const { colors, isDark } = useTheme();
+  const { scrollBottom } = useAppSafeArea();
   const { t, language } = useTranslation();
   const setLanguage = useUIStore((state) => state.setLanguage);
   const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
@@ -110,16 +115,16 @@ export default function SignupScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.app} />
 
       {/* Settings / Language Button */}
       <TouchableOpacity
-        style={styles.settingsBtn}
+        style={[styles.settingsBtn, { backgroundColor: isDark ? '#262626' : '#F3F4F6' }]}
         onPress={() => setIsLanguageModalVisible(true)}
         activeOpacity={0.7}
       >
-        <MaterialCommunityIcons name="cog-outline" size={22} color="#9CA3AF" />
+        <MaterialCommunityIcons name="cog-outline" size={22} color={isDark ? '#D1D5DB' : '#9CA3AF'} />
       </TouchableOpacity>
 
       <KeyboardAvoidingView
@@ -130,13 +135,13 @@ export default function SignupScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: Math.max(insets.bottom + Spacing[6], Spacing[8]) },
+            { paddingBottom: scrollBottom },
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* ── Brand logo ── */}
-          <View style={styles.iconBox}>
+          <View style={[styles.iconBox, { backgroundColor: colors.background.card }]}>
             <Image
               source={require('../../assets/icon.png')}
               style={styles.logoImage}
@@ -155,7 +160,12 @@ export default function SignupScreen() {
           {/* ── Phone input ── */}
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>{t('mobileNumber').toUpperCase()}</Text>
-            <View style={[styles.customInputContainer, isPhoneFocused && styles.customInputFocused, !!error && styles.customInputError]}>
+            <View style={[
+              styles.customInputContainer,
+              { backgroundColor: colors.background.card, borderColor: colors.border.default },
+              isPhoneFocused && styles.customInputFocused,
+              !!error && styles.customInputError
+            ]}>
               <View style={styles.phonePrefixContainer}>
                 <MaterialCommunityIcons
                   name="cellphone"
@@ -163,17 +173,17 @@ export default function SignupScreen() {
                   color="#9CA3AF"
                   style={styles.phoneIcon}
                 />
-                <View style={styles.dividerLine} />
-                <Text style={styles.prefixCode}>+91</Text>
+                <View style={[styles.dividerLine, { backgroundColor: colors.border.default }]} />
+                <Text style={[styles.prefixCode, { color: colors.text.primary }]}>+91</Text>
               </View>
               <TextInput
                 ref={phoneRef}
                 style={[
                   styles.customTextInput,
-                  { letterSpacing: phone ? 1.2 : 0 }
+                  { color: colors.text.primary, letterSpacing: phone ? 1.2 : 0 }
                 ]}
                 placeholder={t('phonePlaceholder')}
-                placeholderTextColor="#C4C4C4"
+                placeholderTextColor={colors.text.muted}
                 keyboardType="number-pad"
                 maxLength={10}
                 value={phone}
@@ -189,7 +199,7 @@ export default function SignupScreen() {
 
           {/* ── Helper text (always visible when no error) ── */}
           {!error && (
-            <Text style={styles.helperText}>
+            <Text style={[styles.helperText, { color: colors.text.secondary }]}>
               {t('enterValid10Digit')}
             </Text>
           )}
@@ -207,7 +217,7 @@ export default function SignupScreen() {
 
           {/* ── Login link ── */}
           <View style={styles.loginRow}>
-            <Text style={styles.loginText}>{t('alreadyHaveAccount')} </Text>
+            <Text style={[styles.loginText, { color: colors.text.secondary }]}>{t('alreadyHaveAccount')} </Text>
             <TouchableOpacity
               onPress={() => router.replace('/(auth)/login')}
               activeOpacity={0.7}
@@ -239,15 +249,15 @@ export default function SignupScreen() {
         <TouchableWithoutFeedback onPress={() => setIsLanguageModalVisible(false)}>
           <View style={styles.backdrop}>
             <TouchableWithoutFeedback>
-              <View style={styles.sheetContent}>
+              <View style={[styles.sheetContent, { backgroundColor: colors.background.card }]}>
                 {/* Header */}
-                <View style={styles.sheetHeader}>
-                  <Text style={styles.sheetTitle}>{t('selectLanguage')}</Text>
+                <View style={[styles.sheetHeader, { borderBottomColor: colors.border.muted }]}>
+                  <Text style={[styles.sheetTitle, { color: colors.text.primary }]}>{t('selectLanguage')}</Text>
                   <TouchableOpacity
                     onPress={() => setIsLanguageModalVisible(false)}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
-                    <MaterialCommunityIcons name="close" size={22} color="#666666" />
+                    <MaterialCommunityIcons name="close" size={22} color={colors.text.secondary} />
                   </TouchableOpacity>
                 </View>
 
@@ -268,12 +278,14 @@ export default function SignupScreen() {
                         }}
                         style={[
                           styles.optionItem,
+                          { borderBottomColor: colors.border.muted },
                           isSelected && styles.selectedOptionItem,
                         ]}
                       >
                         <Text
                           style={[
                             styles.optionText,
+                            { color: colors.text.secondary },
                             isSelected && styles.selectedOptionText,
                           ]}
                         >

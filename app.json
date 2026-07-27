@@ -62,7 +62,8 @@
           "savePhotosPermission": "Allow $(PRODUCT_NAME) to save receipts to your device.",
           "isAccessMediaLocationEnabled": false
         }
-      ]
+      ],
+      "expo-splash-screen"
     ]
   }
 }

@@ -16,11 +16,13 @@ import { AppHeader, Card } from '@/components/ui';
 
 // ── Theme & Constants ────────────────────────────────────────────────────────
 import { useTheme } from '@/hooks/useTheme';
+import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 import { FontFamily, FontSize, FontWeight, Spacing, Radius, Colors } from '@/constants';
 
 export default function AboutAGSScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { scrollBottom } = useAppSafeArea();
   const styles = getStyles(colors);
 
   const handleBack = useCallback(() => {
@@ -39,7 +41,7 @@ export default function AboutAGSScreen() {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottom }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Heritage Section */}
@@ -150,7 +152,7 @@ const getStyles = (colors: any) =>
     scrollContent: {
       paddingHorizontal: Spacing[4],
       paddingTop: Spacing[5],
-      paddingBottom: Spacing[8],
+      // paddingBottom set dynamically via useAppSafeArea
     },
     card: {
       marginBottom: Spacing[4],

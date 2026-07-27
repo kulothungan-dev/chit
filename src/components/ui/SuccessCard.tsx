@@ -24,6 +24,7 @@ import {
 } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
+import { useTheme } from '@/hooks/useTheme';
 
 const GOLD         = '#C89B3C';
 const GOLD_DARK    = '#9B7520';
@@ -45,6 +46,8 @@ export interface SuccessCardProps {
 }
 
 export function SuccessCard({ title, subtitle, ctaLabel, onCta, extraNote }: SuccessCardProps) {
+  const { colors, isDark } = useTheme();
+
   // Animation values
   const circleScale   = useRef(new Animated.Value(0)).current;
   const circleOpacity = useRef(new Animated.Value(0)).current;
@@ -90,13 +93,14 @@ export function SuccessCard({ title, subtitle, ctaLabel, onCta, extraNote }: Suc
   }, []);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.background.app }]}>
       {/* ── Centre content ── */}
       <View style={styles.centre}>
         {/* Green checkmark circle */}
         <Animated.View
           style={[
             styles.outerRing,
+            isDark && { backgroundColor: 'rgba(52, 199, 89, 0.15)' },
             { opacity: circleOpacity, transform: [{ scale: circleScale }] },
           ]}
         >
@@ -111,6 +115,7 @@ export function SuccessCard({ title, subtitle, ctaLabel, onCta, extraNote }: Suc
         <Animated.Text
           style={[
             styles.title,
+            { color: colors.text.primary },
             { opacity: textOpacity, transform: [{ translateY: textY }] },
           ]}
         >
@@ -122,6 +127,7 @@ export function SuccessCard({ title, subtitle, ctaLabel, onCta, extraNote }: Suc
           <Animated.Text
             style={[
               styles.subtitle,
+              { color: colors.text.secondary },
               { opacity: textOpacity, transform: [{ translateY: textY }] },
             ]}
           >

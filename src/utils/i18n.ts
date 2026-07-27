@@ -440,9 +440,6 @@ export const translations = {
     calendarCancel: 'Cancel',
     calendarConfirm: 'Confirm',
 
-    // ResendTimer
-    resendOtp: 'Resend OTP',
-
     // Optional label
     optionalLabel: 'Optional',
 
@@ -899,9 +896,6 @@ export const translations = {
     // CalendarPicker
     calendarCancel: 'ரத்து செய்',
     calendarConfirm: 'உறுதிப்படுத்து',
-
-    // ResendTimer
-    resendOtp: 'OTP மீண்டும் அனுப்பு',
 
     // Optional label
     optionalLabel: 'விருப்பத்திற்குரியது',

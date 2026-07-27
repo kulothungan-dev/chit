@@ -26,6 +26,7 @@ import { SchemeCard } from '@/features/schemes/components/SchemeCard';
 import { useAuthStore } from '@/stores/authStore';
 import { useSchemeStore } from '@/stores/schemeStore';
 import { useTheme } from '@/hooks/useTheme';
+import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 import { useTranslation } from '@/utils/i18n';
 
 // ── Types & Constants ─────────────────────────────────────────────────────────
@@ -93,6 +94,7 @@ const DUMMY_LEDGER: TransactionItem[] = [
 export default function MySchemesScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const { scrollBottom, actionBarBottom } = useAppSafeArea();
   const { width: screenWidth } = useWindowDimensions();
   const styles = getStyles(colors);
   const router = useRouter();
@@ -706,7 +708,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
               onHistoryPress={handleHistoryPress}
             />
           )}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: scrollBottom }]}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <EmptyState
@@ -872,7 +874,7 @@ ${isSuccess ? 'Thank you for saving gold with us!' : 'Please try again or contac
                 );
               }}
               style={{ flex: 1 }}
-              contentContainerStyle={styles.receiptListContent}
+              contentContainerStyle={[styles.receiptListContent, { paddingBottom: scrollBottom }]}
               showsVerticalScrollIndicator={false}
               ListEmptyComponent={
                 <EmptyState

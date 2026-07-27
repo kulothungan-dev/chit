@@ -29,6 +29,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 // ── Shared UI ────────────────────────────────────────────────────────────────
 import { AppHeader } from '../../../src/components/ui';
 import { useTheme } from '../../../src/hooks/useTheme';
+import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 import { useTranslation } from '@/utils/i18n';
 
 // ── Feature Components ────────────────────────────────────────────────────────
@@ -90,6 +91,7 @@ export default function HomeDashboard() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { colors, isDark } = useTheme();
+  const { scrollBottom } = useAppSafeArea();
   const styles = getStyles(colors, isDark);
 
   // Calculate dynamic dimensions for snapping carousel
@@ -165,7 +167,7 @@ export default function HomeDashboard() {
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Spacing[8] },
+          { paddingBottom: scrollBottom },
         ]}
         showsVerticalScrollIndicator={false}
         removeClippedSubviews

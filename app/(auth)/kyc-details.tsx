@@ -21,6 +21,8 @@ import { AuthButton } from '@/components/ui/AuthButton';
 import { useAuthStore } from '@/stores/authStore';
 import { useTranslation } from '@/utils/i18n';
 
+import { useTheme } from '@/hooks/useTheme';
+
 const GOLD = '#C89B3C';
 
 interface CustomInputProps {
@@ -56,15 +58,18 @@ function CustomInput({
   maxLength,
   required = false,
 }: CustomInputProps) {
+  const { colors } = useTheme();
+
   return (
     <View style={styles.inputGroup}>
-      <Text style={styles.inputLabel}>
+      <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>
         {label.toUpperCase()}
         {required && <Text style={{ color: '#E53935' }}> *</Text>}
       </Text>
       <View
         style={[
           styles.customInputContainer,
+          { backgroundColor: colors.background.card, borderColor: colors.border.default },
           isFocused && styles.customInputFocused,
           !!error && styles.customInputError,
         ]}
@@ -72,13 +77,13 @@ function CustomInput({
         <MaterialCommunityIcons
           name={leftIcon as any}
           size={20}
-          color="#9CA3AF"
+          color={colors.text.secondary}
           style={styles.inputLeftIcon}
         />
         <TextInput
-          style={styles.customTextInput}
+          style={[styles.customTextInput, { color: colors.text.primary }]}
           placeholder={placeholder}
-          placeholderTextColor="#C4C4C4"
+          placeholderTextColor={colors.text.muted}
           value={value}
           onChangeText={onChangeText}
           keyboardType={keyboardType}
@@ -97,6 +102,7 @@ function CustomInput({
 export default function KycDetailsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
+  const { colors, isDark } = useTheme();
 
   const [pan, setPan]               = useState('');
   const [aadhaar, setAadhaar]       = useState('');
@@ -165,12 +171,12 @@ export default function KycDetailsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.app} />
 
       {/* Back button */}
       <TouchableOpacity
-        style={styles.backBtn}
+        style={[styles.backBtn, { backgroundColor: colors.background.card }]}
         onPress={() => router.back()}
         activeOpacity={0.7}
         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -189,7 +195,7 @@ export default function KycDetailsScreen() {
           showsVerticalScrollIndicator={false}
         >
           {/* ── Brand logo ── */}
-          <View style={styles.iconBox}>
+          <View style={[styles.iconBox, { backgroundColor: colors.background.card }]}>
             <Image
               source={require('../../assets/icon.png')}
               style={styles.logoImage}

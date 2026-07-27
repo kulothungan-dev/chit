@@ -14,10 +14,12 @@ import { useRouter, Href } from 'expo-router';
 
 import { SuccessCard } from '@/components/ui/SuccessCard';
 import { useTranslation } from '@/utils/i18n';
+import { useTheme } from '@/hooks/useTheme';
 
 export default function MpinResetSuccessScreen() {
   const router = useRouter();
   const { t } = useTranslation();
+  const { colors, isDark } = useTheme();
 
   const handleSignIn = () => {
     // Navigate back to the login screen
@@ -25,8 +27,8 @@ export default function MpinResetSuccessScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.app} />
 
       <SuccessCard
         title={t('mpinResetSuccessTitle')}
@@ -42,6 +44,5 @@ export default function MpinResetSuccessScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
 });

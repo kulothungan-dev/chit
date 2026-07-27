@@ -69,10 +69,13 @@ const SLIDES: SlideData[] = [
 ];
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
+import { useTheme } from '@/hooks/useTheme';
+
 export default function OnboardingScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [showSplash, setShowSplash]   = useState(false);
   const scrollRef = useRef<ScrollView>(null);
+  const { colors, isDark } = useTheme();
 
   const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
   const router = useRouter();
@@ -102,8 +105,8 @@ export default function OnboardingScreen() {
   const isLast = activeIndex === SLIDES.length - 1;
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.app} />
 
       {showSplash ? (
         <SplashScreenView onFinish={handleSplashFinish} />
@@ -115,7 +118,7 @@ export default function OnboardingScreen() {
             <View />
             {!isLast && (
               <TouchableOpacity onPress={handleSkip} activeOpacity={0.7} hitSlop={{ top: 10, bottom: 10, left: 16, right: 16 }}>
-                <Text style={styles.skipText}>Skip</Text>
+                <Text style={[styles.skipText, { color: colors.text.secondary }]}>Skip</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -151,7 +154,7 @@ export default function OnboardingScreen() {
                   key={i}
                   style={[
                     styles.dot,
-                    i === activeIndex ? styles.dotActive : styles.dotInactive,
+                    i === activeIndex ? styles.dotActive : [styles.dotInactive, { backgroundColor: isDark ? '#404040' : '#D9D9D9' }],
                   ]}
                 />
               ))}

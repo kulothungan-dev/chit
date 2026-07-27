@@ -36,19 +36,23 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { FontFamily, FontSize, Spacing, Radius } from '@/constants';
 import { useAuthStore } from '@/stores/authStore';
 import { useUIStore } from '@/stores/uiStore';
+import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/utils/i18n';
+import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
 import { AuthButton } from '@/components/ui/AuthButton';
 import { getSecureItem } from '@/utils/storage';
 
 const GOLD      = '#C89B3C';
-const GOLD_MUTE = '#E2C396'; // soft beige/gold matching mockup inactive state
+const GOLD_MUTE = '#E2C396';
 
 export default function LoginScreen() {
   const router      = useRouter();
   const insets      = useSafeAreaInsets();
   const storeLogin  = useAuthStore((s) => s.login);
   const mpinRef     = useRef<TextInput>(null);
+  const { colors, isDark, toggleThemeMode, themeMode } = useTheme();
+  const { scrollBottom } = useAppSafeArea();
 
   const { t, language } = useTranslation();
   const setLanguage = useUIStore((state) => state.setLanguage);
@@ -118,16 +122,16 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
 
       {/* Settings / Language Button */}
       <TouchableOpacity
-        style={styles.settingsBtn}
+        style={[styles.settingsBtn, { backgroundColor: isDark ? '#262626' : '#F3F4F6' }]}
         onPress={() => setIsLanguageModalVisible(true)}
         activeOpacity={0.7}
       >
-        <MaterialCommunityIcons name="cog-outline" size={22} color="#9CA3AF" />
+        <MaterialCommunityIcons name="cog-outline" size={22} color={isDark ? '#D1D5DB' : '#9CA3AF'} />
       </TouchableOpacity>
 
       <KeyboardAvoidingView
@@ -137,13 +141,13 @@ export default function LoginScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: Math.max(insets.bottom + Spacing[6], Spacing[10]) },
+            { paddingBottom: scrollBottom },
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* ── Brand logo ── */}
-          <View style={styles.iconBox}>
+          <View style={[styles.iconBox, { backgroundColor: colors.background.card }]}>
             <Image
               source={require('../../assets/icon.png')}
               style={styles.logoImage}
@@ -161,24 +165,29 @@ export default function LoginScreen() {
           {/* ── Mobile number ── */}
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>{t('mobileNumber').toUpperCase()}</Text>
-            <View style={[styles.customInputContainer, isPhoneFocused && styles.customInputFocused, !!errors.phone && styles.customInputError]}>
+            <View style={[
+              styles.customInputContainer,
+              { backgroundColor: colors.background.card, borderColor: colors.border.default },
+              isPhoneFocused && styles.customInputFocused,
+              !!errors.phone && styles.customInputError
+            ]}>
               <View style={styles.phonePrefixContainer}>
                 <MaterialCommunityIcons
                   name="cellphone"
                   size={20}
-                  color="#9CA3AF"
+                  color={isDark ? '#9CA3AF' : '#9CA3AF'}
                   style={styles.phoneIcon}
                 />
-                <View style={styles.dividerLine} />
-                <Text style={styles.prefixCode}>+91</Text>
+                <View style={[styles.dividerLine, { backgroundColor: colors.border.default }]} />
+                <Text style={[styles.prefixCode, { color: colors.text.primary }]}>+91</Text>
               </View>
               <TextInput
                 style={[
                   styles.customTextInput,
-                  { letterSpacing: phone ? 1.2 : 0 }
+                  { color: colors.text.primary, letterSpacing: phone ? 1.2 : 0 }
                 ]}
                 placeholder={t('phonePlaceholder')}
-                placeholderTextColor="#C4C4C4"
+                placeholderTextColor={colors.text.muted}
                 keyboardType="number-pad"
                 maxLength={10}
                 value={phone}
@@ -195,7 +204,12 @@ export default function LoginScreen() {
           {/* ── 4-digit MPIN ── */}
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>{t('securityMpin').toUpperCase()}</Text>
-            <View style={[styles.customInputContainer, isMpinFocused && styles.customInputFocused, !!errors.mpin && styles.customInputError]}>
+            <View style={[
+              styles.customInputContainer,
+              { backgroundColor: colors.background.card, borderColor: colors.border.default },
+              isMpinFocused && styles.customInputFocused,
+              !!errors.mpin && styles.customInputError
+            ]}>
               <MaterialCommunityIcons
                 name="lock-outline"
                 size={20}
@@ -207,7 +221,7 @@ export default function LoginScreen() {
                   style={[
                     styles.customTextInput,
                     {
-                      color: mpin ? '#1A1A1A' : '#C4C4C4',
+                      color: mpin ? colors.text.primary : colors.text.muted,
                       textAlignVertical: 'center',
                       lineHeight: 56,
                     }
@@ -285,7 +299,7 @@ export default function LoginScreen() {
 
           {/* ── Signup link ── */}
           <View style={styles.signupRow}>
-            <Text style={styles.signupText}>{t('newToAgs')} </Text>
+            <Text style={[styles.signupText, { color: colors.text.secondary }]}>{t('newToAgs')} </Text>
             <TouchableOpacity
               onPress={() => router.push('/(auth)/signup' as Href)}
               activeOpacity={0.7}
@@ -296,7 +310,7 @@ export default function LoginScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* ── Language Selection Modal ── */}
+      {/* ── Settings & Language Modal ── */}
       <Modal
         visible={isLanguageModalVisible}
         transparent
@@ -306,17 +320,43 @@ export default function LoginScreen() {
         <TouchableWithoutFeedback onPress={() => setIsLanguageModalVisible(false)}>
           <View style={styles.backdrop}>
             <TouchableWithoutFeedback>
-              <View style={styles.sheetContent}>
+              <View style={[styles.sheetContent, { backgroundColor: colors.background.card }]}>
                 {/* Header */}
-                <View style={styles.sheetHeader}>
-                  <Text style={styles.sheetTitle}>{t('selectLanguage')}</Text>
+                <View style={[styles.sheetHeader, { borderBottomColor: colors.border.muted }]}>
+                  <Text style={[styles.sheetTitle, { color: colors.text.primary }]}>{t('selectLanguage')}</Text>
                   <TouchableOpacity
                     onPress={() => setIsLanguageModalVisible(false)}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
-                    <MaterialCommunityIcons name="close" size={22} color="#666666" />
+                    <MaterialCommunityIcons name="close" size={22} color={colors.text.secondary} />
                   </TouchableOpacity>
                 </View>
+
+                {/* Theme Mode Toggle Row */}
+                <TouchableOpacity
+                  style={[
+                    styles.optionItem,
+                    { borderBottomColor: colors.border.muted }
+                  ]}
+                  onPress={toggleThemeMode}
+                  activeOpacity={0.7}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <MaterialCommunityIcons
+                      name={isDark ? 'weather-night' : 'white-balance-sunny'}
+                      size={22}
+                      color={GOLD}
+                    />
+                    <Text style={[styles.optionText, { color: colors.text.primary, fontFamily: FontFamily.medium }]}>
+                      {isDark ? 'Dark Mode' : 'Light Mode'}
+                    </Text>
+                  </View>
+                  <MaterialCommunityIcons
+                    name={isDark ? 'toggle-switch' : 'toggle-switch-off-outline'}
+                    size={32}
+                    color={isDark ? GOLD : colors.text.muted}
+                  />
+                </TouchableOpacity>
 
                 {/* Options List */}
                 <FlatList
@@ -335,12 +375,14 @@ export default function LoginScreen() {
                         }}
                         style={[
                           styles.optionItem,
+                          { borderBottomColor: colors.border.muted },
                           isSelected && styles.selectedOptionItem,
                         ]}
                       >
                         <Text
                           style={[
                             styles.optionText,
+                            { color: colors.text.primary },
                             isSelected && styles.selectedOptionText,
                           ]}
                         >

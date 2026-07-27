@@ -22,6 +22,7 @@ import { FontFamily, FontSize, Spacing, Radius } from '@/constants';
 import { AuthButton } from '@/components/ui/AuthButton';
 import { useTranslation } from '@/utils/i18n';
 import { useUIStore } from '@/stores/uiStore';
+import { useTheme } from '@/hooks/useTheme';
 import { LinearGradient } from 'expo-linear-gradient';
 
 const { width: W } = Dimensions.get('window');
@@ -31,6 +32,7 @@ const GOLD_DARK = '#9B7520';
 export default function GetStartedScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors, isDark } = useTheme();
   const { t, language } = useTranslation();
   const setLanguage = useUIStore((state) => state.setLanguage);
 
@@ -47,20 +49,20 @@ export default function GetStartedScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
 
       <View style={[styles.inner, { paddingBottom: Math.max(insets.bottom + Spacing[4], Spacing[8]) }]}>
         {/* Brand logo container */}
         <View style={styles.logoWrapper}>
-          <View style={styles.iconBox}>
+          <View style={[styles.iconBox, { backgroundColor: colors.background.card }]}>
             <Image
               source={require('../../assets/icon.png')}
               style={styles.logoImage}
               resizeMode="contain"
             />
           </View>
-          <Text style={styles.brandTitle}>AGS</Text>
+          <Text style={[styles.brandTitle, { color: colors.text.primary }]}>AGS</Text>
           <Text style={styles.brandSubtitle}>THANGAMALIGAI</Text>
         </View>
 
@@ -68,7 +70,7 @@ export default function GetStartedScreen() {
         <View style={styles.textWrapper}>
           {/* Language Switcher */}
           <View style={styles.langWrapper}>
-            <View style={styles.langContainer}>
+            <View style={[styles.langContainer, isDark && { backgroundColor: '#262626', borderColor: colors.border.muted }]}>
               <TouchableOpacity
                 style={styles.langBtn}
                 onPress={() => setLanguage('Tamil')}
@@ -108,8 +110,10 @@ export default function GetStartedScreen() {
             </View>
           </View>
 
-          <Text style={styles.welcomeTitle}>{t('beginSavingsJourney' as any)}</Text>
-          <Text style={styles.welcomeSubtitle}>
+          <Text style={[styles.welcomeTitle, { color: colors.text.primary }]}>
+            {t('beginSavingsJourney' as any)}
+          </Text>
+          <Text style={[styles.welcomeSubtitle, { color: colors.text.secondary }]}>
             {t('getStartedSubtitle' as any)}
           </Text>
         </View>

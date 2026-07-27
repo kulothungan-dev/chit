@@ -38,6 +38,8 @@ import { NumPad } from '@/components/ui/NumPad';
 import { SuccessCard } from '@/components/ui/SuccessCard';
 import { saveSecureItem } from '@/utils/storage';
 
+import { useTheme } from '@/hooks/useTheme';
+
 const GOLD      = '#C89B3C';
 const GOLD_MUTE = '#E2C396';
 const MPIN_LEN  = 4;
@@ -47,6 +49,7 @@ type Phase = 'mobile' | 'mpin' | 'confirm' | 'success';
 export default function ForgotMpinScreen() {
   const router = useRouter();
   const { t } = useTranslation();
+  const { colors, isDark } = useTheme();
   const phoneRef = useRef<TextInput>(null);
 
   const [phase, setPhase] = useState<Phase>('mobile');
@@ -199,8 +202,8 @@ export default function ForgotMpinScreen() {
 
   if (phase === 'success') {
     return (
-      <SafeAreaView style={styles.root}>
-        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.app} />
         <SuccessCard
           title={t('resetSuccessTitle')}
           subtitle={t('resetSuccessMessage')}
@@ -215,11 +218,11 @@ export default function ForgotMpinScreen() {
 
   if (phase === 'mobile') {
     return (
-      <SafeAreaView style={styles.root}>
-        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.app} />
 
         {/* Back */}
-        <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+        <TouchableOpacity style={[styles.backBtn, { backgroundColor: colors.background.card }]} onPress={handleBack} activeOpacity={0.7} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={GOLD} />
         </TouchableOpacity>
 
@@ -244,22 +247,23 @@ export default function ForgotMpinScreen() {
               <Text style={styles.inputLabel}>{t('mobileNumber').toUpperCase()}</Text>
               <View style={useMemo(() => [
                 styles.inputContainer,
+                { backgroundColor: colors.background.card, borderColor: colors.border.default },
                 isPhoneFocused && styles.inputFocused,
                 !!error && styles.inputError,
-              ], [isPhoneFocused, error])}>
+              ], [isPhoneFocused, error, colors])}>
                 <View style={styles.phonePrefixContainer}>
                   <MaterialCommunityIcons name="cellphone" size={20} color="#9CA3AF" style={styles.phoneIcon} />
-                  <View style={styles.divider} />
-                  <Text style={styles.prefix}>+91</Text>
+                  <View style={[styles.divider, { backgroundColor: colors.border.default }]} />
+                  <Text style={[styles.prefix, { color: colors.text.primary }]}>+91</Text>
                 </View>
                 <TextInput
                   ref={phoneRef}
                   style={[
                     styles.textInput,
-                    { letterSpacing: phone ? 1.2 : 0 }
+                    { color: colors.text.primary, letterSpacing: phone ? 1.2 : 0 }
                   ]}
                   placeholder={t('phonePlaceholder')}
-                  placeholderTextColor="#C4C4C4"
+                  placeholderTextColor={colors.text.muted}
                   keyboardType="number-pad"
                   maxLength={10}
                   value={phone}
@@ -284,7 +288,7 @@ export default function ForgotMpinScreen() {
               style={styles.btn}
             />
 
-            <Text style={styles.helpFooter}>{t('forgotMpinFooter')}</Text>
+            <Text style={[styles.helpFooter, { color: colors.text.secondary }]}>{t('forgotMpinFooter')}</Text>
           </ScrollView>
         </KeyboardAvoidingView>
 
@@ -311,23 +315,23 @@ export default function ForgotMpinScreen() {
   const headerInfo = TITLES[phase];
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.app} />
 
       {/* Back */}
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+      <TouchableOpacity style={[styles.backBtn, { backgroundColor: colors.background.card }]} onPress={handleBack} activeOpacity={0.7} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
         <MaterialCommunityIcons name="arrow-left" size={24} color={GOLD} />
       </TouchableOpacity>
 
       <View style={styles.mpinInner}>
         {/* Lock icon */}
-        <View style={styles.iconBox}>
+        <View style={[styles.iconBox, isDark && { backgroundColor: 'rgba(200,155,60,0.15)' }]}>
           <MaterialCommunityIcons name="lock-outline" size={36} color={GOLD} />
         </View>
 
         {/* Title */}
-        <Text style={styles.title}>{headerInfo.title}</Text>
-        <Text style={styles.subtitle}>{headerInfo.subtitle}</Text>
+        <Text style={[styles.title, { color: colors.text.primary }]}>{headerInfo.title}</Text>
+        <Text style={[styles.subtitle, { color: colors.text.secondary }]}>{headerInfo.subtitle}</Text>
 
         {/* Dots */}
         <MpinDots length={MPIN_LEN} filled={currentDigit.length} hasError={!!error} />

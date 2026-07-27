@@ -29,6 +29,7 @@ import { AppHeader, PrimaryButton, Card, Dropdown, ConfirmationModal } from '@/c
 import { CalendarPicker } from '@/components/ui/CalendarPicker';
 import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/hooks/useTheme';
+import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 import { useTranslation } from '@/utils/i18n';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 import { useSchemeStore } from '@/stores/schemeStore';
@@ -64,6 +65,7 @@ export default function InvestmentScreen() {
   const liveGoldRate = useRateStore((state) => state.currentRates.gold.ratePerGram);
   const { colors, isDark } = useTheme();
   const { t, language } = useTranslation();
+  const { scrollBottom, actionBarBottom } = useAppSafeArea();
 
   const isFixed = type === 'FIXED_TERM';
   const schemeTitleText = routeName ? String(routeName) : (isFixed ? 'Fixed Term Swarna Plan' : 'Flexi Gold Accumulator');
@@ -332,7 +334,7 @@ export default function InvestmentScreen() {
         style={styles.keyboardView}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottom }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -745,7 +747,7 @@ export default function InvestmentScreen() {
         <TouchableWithoutFeedback onPress={() => setIsInfoPopupVisible(false)}>
           <View style={styles.modalOverlay}>
             <TouchableWithoutFeedback>
-              <View style={[styles.modalContent, { backgroundColor: colors.background.elevated }]}>
+              <View style={[styles.modalContent, { backgroundColor: colors.background.elevated, paddingBottom: actionBarBottom + Spacing[5] }]}>
                 {/* Close Button at top-right */}
                 <TouchableOpacity 
                   style={styles.modalCloseBtn} 
@@ -879,7 +881,7 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing[4],
     paddingTop: Spacing[3],
-    paddingBottom: Spacing[8],
+    // paddingBottom set dynamically via useAppSafeArea scrollBottom
   },
   schemePill: {
     flexDirection: 'row',

@@ -5,13 +5,14 @@
  *  - 6 individual single-character boxes in a row
  *  - Auto-advance focus on digit entry
  *  - Backspace moves focus to previous cell
- *  - Focused cell: red border (AuthTheme.red)
- *  - Filled cell: subtle red tint background
- *  - onComplete callback when all digits are entered
- *  - error state support
+ *  - iOS SMS One-Time Code AutoFill (`textContentType="oneTimeCode"`)
+ *  - Android SMS OTP AutoFill (`autoComplete="sms-otp"`)
+ *  - Multi-digit paste & autofill parsing
+ *  - Auto-trigger onComplete callback when all digits are entered
+ *  - Tap-to-focus on entire row to re-open keyboard
  */
 
-import React, { useRef, useState, forwardRef, useImperativeHandle } from 'react';
+import React, { useRef, useState, useEffect, forwardRef, useImperativeHandle, useCallback } from 'react';
 import {
   View,
   Text,
@@ -20,6 +21,8 @@ import {
   ViewStyle,
   NativeSyntheticEvent,
   TextInputKeyPressEventData,
+  Platform,
+  TouchableOpacity,
 } from 'react-native';
 import { FontFamily, FontSize, Spacing, Radius } from '@/constants';
 import { AuthTheme } from '@/constants/authTheme';
@@ -39,6 +42,8 @@ export interface OtpInputFieldProps {
   disabled?: boolean;
   /** Override container style */
   containerStyle?: ViewStyle;
+  /** Automatically focus first cell on mount */
+  autoFocus?: boolean;
 }
 
 export interface OtpInputFieldRef {
@@ -63,6 +68,7 @@ export const OtpInputField = forwardRef<OtpInputFieldRef, OtpInputFieldProps>(
       error,
       disabled = false,
       containerStyle,
+      autoFocus = true,
     },
     ref
   ) => {
@@ -70,34 +76,73 @@ export const OtpInputField = forwardRef<OtpInputFieldRef, OtpInputFieldProps>(
     const [focusedIndex, setFocusedIndex] = useState<number>(-1);
     const inputRefs = useRef<Array<TextInput | null>>(Array(length).fill(null));
 
+    const focusFirstEmptyCell = useCallback(() => {
+      if (disabled) return;
+      const firstEmpty = digits.findIndex((d) => d === '');
+      const idx = firstEmpty === -1 ? length - 1 : firstEmpty;
+      setFocusedIndex(idx);
+      inputRefs.current[idx]?.focus();
+    }, [digits, disabled, length]);
+
     // Expose clear, focus, and setValue to parent via ref
     useImperativeHandle(ref, () => ({
       clear: () => {
         const cleared = Array(length).fill('');
         setDigits(cleared);
         onChange?.('');
-        inputRefs.current[0]?.focus();
+        setFocusedIndex(0);
+        setTimeout(() => {
+          inputRefs.current[0]?.focus();
+        }, 50);
       },
-      focus: () => {
-        const firstEmpty = digits.findIndex((d) => d === '');
-        const idx = firstEmpty === -1 ? 0 : firstEmpty;
-        inputRefs.current[idx]?.focus();
-      },
+      focus: focusFirstEmptyCell,
       setValue: (otp: string) => {
-        const chars = otp.slice(0, length).split('');
+        const chars = otp.replace(/[^0-9]/g, '').slice(0, length).split('');
         const filled = Array(length).fill('').map((_, i) => chars[i] ?? '');
         setDigits(filled);
         const joined = filled.join('');
         onChange?.(joined);
-        if (joined.length === length && !joined.includes('')) {
+        if (joined.length === length && !filled.includes('')) {
           onComplete?.(joined);
         }
       },
     }));
 
+    // Auto focus on mount
+    useEffect(() => {
+      if (autoFocus && !disabled) {
+        const timer = setTimeout(() => {
+          inputRefs.current[0]?.focus();
+        }, 150);
+        return () => clearTimeout(timer);
+      }
+    }, [autoFocus, disabled]);
+
     const handleChange = (text: string, index: number) => {
-      // Only allow single digit
-      const digit = text.replace(/[^0-9]/g, '').slice(-1);
+      const digitsOnly = text.replace(/[^0-9]/g, '');
+
+      // Multi-digit paste or SMS OTP AutoFill handling
+      if (digitsOnly.length > 1) {
+        const newDigits = Array(length).fill('');
+        for (let i = 0; i < Math.min(digitsOnly.length, length); i++) {
+          newDigits[i] = digitsOnly[i];
+        }
+        setDigits(newDigits);
+        const otp = newDigits.join('');
+        onChange?.(otp);
+
+        const lastIdx = Math.min(digitsOnly.length, length) - 1;
+        inputRefs.current[lastIdx]?.focus();
+        setFocusedIndex(lastIdx);
+
+        if (otp.length === length && !newDigits.includes('')) {
+          onComplete?.(otp);
+        }
+        return;
+      }
+
+      // Single digit entry
+      const digit = digitsOnly.slice(-1);
       const newDigits = [...digits];
       newDigits[index] = digit;
       setDigits(newDigits);
@@ -106,11 +151,11 @@ export const OtpInputField = forwardRef<OtpInputFieldRef, OtpInputFieldProps>(
       onChange?.(otp);
 
       if (digit && index < length - 1) {
-        // Auto-advance to next cell
         inputRefs.current[index + 1]?.focus();
+        setFocusedIndex(index + 1);
       }
 
-      if (otp.length === length && !otp.includes('')) {
+      if (otp.length === length && !newDigits.includes('')) {
         onComplete?.(otp);
       }
     };
@@ -132,13 +177,20 @@ export const OtpInputField = forwardRef<OtpInputFieldRef, OtpInputFieldProps>(
           setDigits(newDigits);
           onChange?.(newDigits.join(''));
           inputRefs.current[index - 1]?.focus();
+          setFocusedIndex(index - 1);
         }
       }
     };
 
     return (
       <View style={[styles.wrapper, containerStyle]}>
-        <View style={styles.row}>
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={focusFirstEmptyCell}
+          style={styles.row}
+          accessibilityRole="none"
+          accessibilityLabel="OTP Input Container. Tap to open number pad keyboard."
+        >
           {Array.from({ length }).map((_, index) => {
             const isFocused = focusedIndex === index;
             const isFilled = !!digits[index];
@@ -168,7 +220,10 @@ export const OtpInputField = forwardRef<OtpInputFieldRef, OtpInputFieldProps>(
                   onFocus={() => setFocusedIndex(index)}
                   onBlur={() => setFocusedIndex(-1)}
                   keyboardType="number-pad"
-                  maxLength={1}
+                  textContentType="oneTimeCode"
+                  autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
+                  importantForAutofill="yes"
+                  maxLength={length}
                   editable={!disabled}
                   selectTextOnFocus
                   caretHidden={true}
@@ -177,7 +232,7 @@ export const OtpInputField = forwardRef<OtpInputFieldRef, OtpInputFieldProps>(
               </View>
             );
           })}
-        </View>
+        </TouchableOpacity>
 
         {/* Error message */}
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -200,6 +255,7 @@ const styles = StyleSheet.create({
     gap: Spacing[2.5] ?? 10,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingVertical: Spacing[1],
   },
   cell: {
     width: 46,

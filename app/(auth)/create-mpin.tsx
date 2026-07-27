@@ -34,6 +34,8 @@ import { AuthButton } from '@/components/ui/AuthButton';
 import { saveSecureItem } from '@/utils/storage';
 import { useTranslation } from '@/utils/i18n';
 
+import { useTheme } from '@/hooks/useTheme';
+
 const GOLD      = '#C89B3C';
 const MPIN_LEN  = 4;
 
@@ -43,6 +45,7 @@ export default function CreateMpinScreen() {
   const router = useRouter();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const { t } = useTranslation();
+  const { colors, isDark } = useTheme();
 
   const [phase, setPhase]       = useState<Phase>('create');
   const [mpin, setMpin]         = useState('');
@@ -124,22 +127,22 @@ export default function CreateMpinScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.app} />
 
       <View style={styles.inner}>
         {/* ── Lock icon ── */}
-        <View style={styles.iconBox}>
+        <View style={[styles.iconBox, isDark && { backgroundColor: 'rgba(200,155,60,0.15)' }]}>
           <MaterialCommunityIcons name="lock-outline" size={36} color={GOLD} />
         </View>
 
         {/* ── Title ── */}
-        <Text style={styles.title}>
+        <Text style={[styles.title, { color: colors.text.primary }]}>
           {getTitle()}
         </Text>
 
         {/* ── Subtitle ── */}
-        <Text style={styles.subtitle}>
+        <Text style={[styles.subtitle, { color: colors.text.secondary }]}>
           {getSubtitle()}
         </Text>
 

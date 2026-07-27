@@ -11,6 +11,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Spacing } from '@/constants';
+import { useTheme } from '@/hooks/useTheme';
 
 const GOLD = '#C89B3C';
 
@@ -24,6 +25,8 @@ export interface MpinDotsProps {
 }
 
 export function MpinDots({ length = 4, filled, hasError = false }: MpinDotsProps) {
+  const { colors, isDark } = useTheme();
+
   return (
     <View style={styles.row}>
       {Array.from({ length }).map((_, i) => (
@@ -35,7 +38,7 @@ export function MpinDots({ length = 4, filled, hasError = false }: MpinDotsProps
               ? hasError
                 ? styles.dotError
                 : styles.dotFilled
-              : styles.dotEmpty,
+              : [styles.dotEmpty, { backgroundColor: isDark ? colors.border.muted : '#D9D9D9' }],
           ]}
         />
       ))}

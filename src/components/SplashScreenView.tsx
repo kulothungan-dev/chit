@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FontFamily, FontWeight } from '@/constants';
+import { useTheme } from '@/hooks/useTheme';
 
 const { width: W, height: H } = Dimensions.get('window');
 
@@ -24,6 +25,10 @@ const { width: W, height: H } = Dimensions.get('window');
 const GOLD_TOP    = '#E8B84B';   // bright warm gold (top of gradient)
 const GOLD_MID    = '#C89B3C';   // primary gold
 const GOLD_BOTTOM = '#A67C24';   // deep rich gold (bottom)
+
+const DARK_TOP    = '#2A2010';
+const DARK_MID    = '#1A140A';
+const DARK_BOTTOM = '#100C06';
 
 interface SplashScreenViewProps {
   onFinish: () => void;
@@ -68,6 +73,7 @@ function DotLoader({ visible }: { visible: Animated.Value }) {
 
 // ─── Main splash ───────────────────────────────────────────────────────────────
 export default function SplashScreenView({ onFinish }: SplashScreenViewProps) {
+  const { isDark } = useTheme();
   const containerOpacity  = useRef(new Animated.Value(1)).current;
   const logoScale         = useRef(new Animated.Value(0.2)).current;
   const logoOpacity       = useRef(new Animated.Value(0)).current;
@@ -117,13 +123,17 @@ export default function SplashScreenView({ onFinish }: SplashScreenViewProps) {
     ]).start(() => onFinish());
   }, []);
 
+  const gradientColors = isDark
+    ? [DARK_TOP, DARK_MID, DARK_BOTTOM] as const
+    : [GOLD_TOP, GOLD_MID, GOLD_BOTTOM] as const;
+
   return (
     <Animated.View style={[styles.root, { opacity: containerOpacity }]}>
-      <StatusBar barStyle="light-content" backgroundColor={GOLD_MID} translucent />
+      <StatusBar barStyle="light-content" backgroundColor={isDark ? DARK_MID : GOLD_MID} translucent />
 
-      {/* Full-screen gold gradient */}
+      {/* Full-screen gold/dark gradient */}
       <LinearGradient
-        colors={[GOLD_TOP, GOLD_MID, GOLD_BOTTOM]}
+        colors={gradientColors}
         locations={[0, 0.5, 1]}
         style={StyleSheet.absoluteFill}
       />

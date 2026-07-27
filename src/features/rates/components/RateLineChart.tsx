@@ -322,13 +322,13 @@ export const RateLineChart = memo<RateLineChartProps>(({
             </Text>
           </View>
           <View style={styles.detailsRow}>
-            <View style={styles.detailsCol}>
+            <View style={styles.detailsChangeContainer}>
               <Text style={[styles.detailsLabel, { color: colors.text.muted }]}>{t('ratePerGram')}</Text>
               <Text style={[styles.detailsValue, { color: colors.text.primary }]}>
                 {formatCurrency(activePoint.ratePerGram)}
               </Text>
             </View>
-            <View style={[styles.detailsCol, { alignItems: 'flex-end' }]}>
+            <View style={[styles.detailsChangeContainer, { alignItems: 'flex-end' }]}>
               <Text style={[styles.detailsLabel, { color: colors.text.muted }]}>{t('changeLabel')}</Text>
               <View style={styles.trendRow}>
                 <MaterialCommunityIcons 

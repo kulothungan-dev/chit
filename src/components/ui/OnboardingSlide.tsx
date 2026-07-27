@@ -19,6 +19,8 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { MCIName } from '@/constants';
 import { FontFamily, FontSize, Spacing } from '@/constants';
 
+import { useTheme } from '@/hooks/useTheme';
+
 const { width: W } = Dimensions.get('window');
 
 // ─── Brand gold ───────────────────────────────────────────────────────────────
@@ -41,12 +43,14 @@ interface OnboardingSlideProps {
 function HighlightedText({
   text,
   highlights = [],
+  color,
 }: {
   text: string;
   highlights?: string[];
+  color?: string;
 }) {
   if (!highlights.length) {
-    return <Text style={styles.descText}>{text}</Text>;
+    return <Text style={[styles.descText, color ? { color } : undefined]}>{text}</Text>;
   }
 
   // Split text into tokens, preserving spaces
@@ -54,7 +58,7 @@ function HighlightedText({
   const parts = text.split(regex);
 
   return (
-    <Text style={styles.descText}>
+    <Text style={[styles.descText, color ? { color } : undefined]}>
       {parts.map((part, i) =>
         highlights.includes(part) ? (
           <Text key={i} style={styles.descHighlight}>
@@ -74,24 +78,26 @@ export default function OnboardingSlide({
   description,
   highlightWords = [],
 }: OnboardingSlideProps) {
+  const { colors, isDark } = useTheme();
+
   return (
     <View style={styles.slide}>
       {/* ── Icon illustration ── */}
-      <View style={styles.iconCircleOuter}>
+      <View style={[styles.iconCircleOuter, isDark && { backgroundColor: 'rgba(200,155,60,0.15)' }]}>
         {/* Decorative corner dots */}
         <View style={[styles.decorDot, { top: 8,  right: 16 }]} />
         <View style={[styles.decorDot, { bottom: 12, left: 14, width: 8, height: 8, borderRadius: 4 }]} />
 
-        <View style={styles.iconCircleInner}>
+        <View style={[styles.iconCircleInner, isDark && { backgroundColor: '#262626', borderColor: 'rgba(200,155,60,0.3)' }]}>
           <MaterialCommunityIcons name={iconName} size={52} color={GOLD} />
         </View>
       </View>
 
       {/* ── Title ── */}
-      <Text style={styles.title}>{title}</Text>
+      <Text style={[styles.title, { color: colors.text.primary }]}>{title}</Text>
 
       {/* ── Description ── */}
-      <HighlightedText text={description} highlights={highlightWords} />
+      <HighlightedText text={description} highlights={highlightWords} color={colors.text.secondary} />
     </View>
   );
 }

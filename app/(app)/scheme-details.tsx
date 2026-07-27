@@ -20,6 +20,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 import { AppHeader, PrimaryButton, Card } from '@/components/ui';
 import { useTheme } from '@/hooks/useTheme';
+import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 import { useTranslation } from '@/utils/i18n';
 import { useUIStore } from '@/stores/uiStore';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
@@ -319,6 +320,7 @@ export default function SchemeDetailsScreen() {
 
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const { scrollBottom } = useAppSafeArea();
 
   // Selected scheme properties
   const isFixed = type === 'FIXED_TERM';
@@ -402,7 +404,7 @@ export default function SchemeDetailsScreen() {
       />
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottom }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Scheme Card */}
@@ -539,7 +541,7 @@ const getStyles = (colors: any) => StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing[4],
     paddingTop: Spacing[4],
-    paddingBottom: Spacing[8],
+    // paddingBottom set dynamically via useAppSafeArea
   },
   schemeCard: {
     padding: Spacing[4],

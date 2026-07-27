@@ -14,6 +14,7 @@
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { useTheme } from '@/hooks/useTheme';
 import { FontFamily, FontSize, FontWeight, Spacing } from '@/constants';
 
 const GOLD = '#C89B3C';
@@ -30,12 +31,19 @@ export interface AuthFormHeaderProps {
 }
 
 export function AuthFormHeader({ badge, title, subtitle, align = 'left' }: AuthFormHeaderProps) {
+  const { colors } = useTheme();
   const isCenter = align === 'center';
   return (
     <View style={[styles.wrapper, isCenter && styles.wrapperCenter]}>
       {badge ? <Text style={[styles.badge, isCenter && styles.textCenter]}>{badge}</Text> : null}
-      <Text style={[styles.title, isCenter && styles.textCenter]}>{title}</Text>
-      {subtitle ? <Text style={[styles.subtitle, isCenter && styles.textCenter]}>{subtitle}</Text> : null}
+      <Text style={[styles.title, { color: colors.text.primary }, isCenter && styles.textCenter]}>
+        {title}
+      </Text>
+      {subtitle ? (
+        <Text style={[styles.subtitle, { color: colors.text.secondary }, isCenter && styles.textCenter]}>
+          {subtitle}
+        </Text>
+      ) : null}
     </View>
   );
 }

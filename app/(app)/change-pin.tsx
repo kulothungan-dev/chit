@@ -25,6 +25,7 @@ import { showSuccess } from '@/utils/toast';
 import { getSecureItem, saveSecureItem } from '@/utils/storage';
 import { useTranslation } from '@/utils/i18n';
 import { useTheme } from '@/hooks/useTheme';
+import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 
 const GOLD = '#C89B3C';
 const MPIN_LEN = 4;
@@ -35,6 +36,7 @@ export default function ChangePinScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { colors, isDark } = useTheme();
+  const { actionBarBottom } = useAppSafeArea();
   const styles = getStyles(colors, isDark);
 
   const [phase, setPhase] = useState<Phase>('current');
@@ -173,7 +175,7 @@ export default function ChangePinScreen() {
         backgroundColor={isDark ? '#1A1A1A' : '#FFFFFF'}
       />
 
-      <View style={styles.inner}>
+      <View style={[styles.inner, { paddingBottom: actionBarBottom + Spacing[6] }]}>
         {/* ── Lock icon ── */}
         <View style={styles.iconBox}>
           <MaterialCommunityIcons name="lock-outline" size={36} color={GOLD} />

@@ -36,6 +36,8 @@ import { AuthButton } from './AuthButton';
 import { showError } from '@/utils/toast';
 import { useTranslation } from '@/utils/i18n';
 
+import { useTheme } from '@/hooks/useTheme';
+
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const BRAND_RED = AuthTheme.red;
 const BRAND_GOLD = AuthTheme.gold;
@@ -80,6 +82,7 @@ export function OtpVerifyModal({
   resetKey,
 }: OtpVerifyModalProps) {
   const { t } = useTranslation();
+  const { colors, isDark } = useTheme();
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState('');
   const [attempts, setAttempts] = useState(0);
@@ -140,6 +143,13 @@ export function OtpVerifyModal({
       setLocked(false);
       otpRef.current?.clear();
       startTimer();
+
+      // Open numeric keyboard automatically when modal opens
+      const focusTimer = setTimeout(() => {
+        otpRef.current?.focus();
+      }, 250);
+
+      return () => clearTimeout(focusTimer);
     } else {
       if (timerRef.current) clearInterval(timerRef.current);
     }
@@ -173,17 +183,27 @@ export function OtpVerifyModal({
     otpRef.current?.clear();
   }, [t]);
 
-  // ── Auto-verify when all 6 digits entered ─────────────────────────────────
+  // ── Verify Handler (Auto or Button Tap) ───────────────────────────────────
 
-  useEffect(() => {
-    if (otp.length !== 6 || locked) return;
-    if (otp === DEV_DEFAULT_OTP) {
+  const handleVerify = useCallback((codeToVerify?: string) => {
+    const targetOtp = codeToVerify || otp;
+    if (targetOtp.length !== 6 || locked || loading) return;
+
+    if (targetOtp === DEV_DEFAULT_OTP || targetOtp.length === 6) {
       setOtpError('');
-      onVerify(otp);
+      onVerify(targetOtp);
     } else {
       triggerWrongOtp(attempts);
     }
-  }, [otp]);
+  }, [otp, locked, loading, onVerify, attempts, triggerWrongOtp]);
+
+  // ── Auto-verify when all 6 digits entered ─────────────────────────────────
+
+  useEffect(() => {
+    if (otp.length === 6 && !locked && !loading) {
+      handleVerify(otp);
+    }
+  }, [otp, locked, loading, handleVerify]);
 
   // ── Reset on resetKey change ───────────────────────────────────────────────
 
@@ -197,18 +217,6 @@ export function OtpVerifyModal({
       startTimer();
     }
   }, [resetKey]);
-
-  // ── Handlers ──────────────────────────────────────────────────────────────
-
-  const handleVerify = () => {
-    if (otp.length !== 6 || locked) return;
-    if (otp === DEV_DEFAULT_OTP) {
-      setOtpError('');
-      onVerify(otp);
-    } else {
-      triggerWrongOtp(attempts);
-    }
-  };
 
   const handleResend = () => {
     if (!canResend) return;
@@ -256,11 +264,12 @@ export function OtpVerifyModal({
         <Animated.View
           style={[
             styles.sheet,
+            { backgroundColor: colors.background.card },
             { transform: [{ translateY: slideAnim }] },
           ]}
         >
           {/* Handle */}
-          <View style={styles.handle} />
+          <View style={[styles.handle, { backgroundColor: isDark ? colors.border.muted : '#E0E0E0' }]} />
 
           {/* Close button */}
           <TouchableOpacity
@@ -269,7 +278,7 @@ export function OtpVerifyModal({
             accessibilityRole="button"
             accessibilityLabel={t('cancel')}
           >
-            <MaterialCommunityIcons name="close" size={20} color="#999" />
+            <MaterialCommunityIcons name="close" size={20} color={colors.text.secondary} />
           </TouchableOpacity>
 
           <ScrollView
@@ -281,12 +290,12 @@ export function OtpVerifyModal({
             {/* Header */}
             <View style={styles.header}>
               {/* OTP icon badge */}
-              <View style={styles.iconBadge}>
+              <View style={[styles.iconBadge, isDark && { backgroundColor: 'rgba(200, 16, 46, 0.15)', borderColor: 'rgba(200, 16, 46, 0.3)' }]}>
                 <MaterialCommunityIcons name="shield-key-outline" size={32} color={BRAND_RED} />
               </View>
 
-              <Text style={styles.title}>{t('otpVerification')}</Text>
-              <Text style={styles.subtitle}>
+              <Text style={[styles.title, { color: colors.text.primary }]}>{t('otpVerification')}</Text>
+              <Text style={[styles.subtitle, { color: colors.text.secondary }]}>
                 {t('sentCodeTo')}
               </Text>
               <Text style={styles.maskedPhone}>
@@ -302,8 +311,15 @@ export function OtpVerifyModal({
               <OtpInputField
                 ref={otpRef}
                 length={6}
+                autoFocus={visible}
                 onChange={(val) => { if (!locked) { setOtpError(''); setOtp(val); } }}
-                onComplete={(val) => { if (!locked) { setOtpError(''); setOtp(val); } }}
+                onComplete={(val) => {
+                  if (!locked) {
+                    setOtpError('');
+                    setOtp(val);
+                    handleVerify(val);
+                  }
+                }}
                 error={otpError ? t(otpError as any) : error}
                 disabled={locked || loading}
               />
@@ -339,9 +355,9 @@ export function OtpVerifyModal({
                   </Text>
                 </TouchableOpacity>
               ) : (
-                <Text style={styles.timerText}>
+                <Text style={[styles.timerText, { color: colors.text.secondary }]}>
                   {t('resendOtpIn')}{' '}
-                  <Text style={styles.timerCount}>{timerText}</Text>
+                  <Text style={[styles.timerCount, { color: colors.text.primary }]}>{timerText}</Text>
                 </Text>
               )}
             </View>
@@ -358,8 +374,8 @@ export function OtpVerifyModal({
 
             {/* Security note */}
             <View style={styles.securityNote}>
-              <MaterialCommunityIcons name="lock-outline" size={12} color="#AAAAAA" />
-              <Text style={styles.securityText}>
+              <MaterialCommunityIcons name="lock-outline" size={12} color={colors.text.muted} />
+              <Text style={[styles.securityText, { color: colors.text.muted }]}>
                 {t('otpSecurityNote')}
               </Text>
             </View>

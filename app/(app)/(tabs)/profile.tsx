@@ -47,6 +47,7 @@ import { AppHeader, Avatar, MenuItem, Card, Toggle, PrimaryButton, Badge, Confir
 import { useAuthStore } from '@/stores/authStore';
 import { useUIStore } from '@/stores/uiStore';
 import { useTheme } from '@/hooks/useTheme';
+import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 import { useTranslation } from '@/utils/i18n';
 import { useSchemeStore } from '@/stores/schemeStore';
 
@@ -74,7 +75,8 @@ const mockLogoutApiCall = async (): Promise<void> => {
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout, isBiometricEnabled, setBiometricEnabled } = useAuthStore();
-  const { colors, isDark } = useTheme();
+  const { colors, isDark, toggleThemeMode } = useTheme();
+  const { scrollBottom, actionBarBottom } = useAppSafeArea();
   const styles = getStyles(colors, isDark);
 
   const { t, language } = useTranslation();
@@ -285,7 +287,7 @@ export default function ProfileScreen() {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottom }]}
         showsVerticalScrollIndicator={false}
       >
         {/* ── Profile Overview & Avatar ── */}
@@ -662,6 +664,20 @@ export default function ProfileScreen() {
               subtitle={language}
               icon={{ name: 'translate', library: 'MI' }}
               onPress={() => setIsLanguageModalVisible(true)}
+              showDivider
+            />
+            <MenuItem
+              label="App Theme Mode"
+              subtitle={isDark ? 'Dark Mode' : 'Light Mode'}
+              icon={{ name: isDark ? 'brightness-2' : 'wb-sunny', library: 'MI' }}
+              onPress={toggleThemeMode}
+              showChevron={false}
+              rightElement={
+                <Toggle
+                  value={isDark}
+                  onValueChange={toggleThemeMode}
+                />
+              }
             />
           </Card>
         </View>
@@ -869,7 +885,7 @@ export default function ProfileScreen() {
         <TouchableWithoutFeedback onPress={() => setIsLanguageModalVisible(false)}>
           <View style={styles.backdrop}>
             <TouchableWithoutFeedback>
-              <View style={styles.sheetContent}>
+              <View style={[styles.sheetContent, { paddingBottom: actionBarBottom + Spacing[6] }]}>
                 {/* Header */}
                 <View style={styles.sheetHeader}>
                   <Text style={styles.sheetTitle}>Select Language</Text>

@@ -27,6 +27,7 @@ import {
 } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { FontFamily, Spacing, Radius } from '@/constants';
+import { useTheme } from '@/hooks/useTheme';
 
 const { width: W } = Dimensions.get('window');
 
@@ -48,6 +49,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     justifyContent: 'center',
+    alignItems: 'center',
     gap: Spacing[3],
   },
 
@@ -69,7 +71,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
 
-  // Ghost key — no border/background (icon-only keys)
+  // Ghost key — no border/background (icon-only keys), preserves exact key size
   keyGhost: {
     borderColor: 'transparent',
     backgroundColor: 'transparent',
@@ -81,6 +83,9 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.semiBold,
     fontSize: 22,
     color: '#1A1A1A',
+    textAlign: 'center',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });
 
@@ -103,6 +108,7 @@ export function NumPad({
   leftKeyIcon,
   onLeftKeyPress,
 }: NumPadProps) {
+  const { colors } = useTheme();
 
   const renderKey = (
     content: React.ReactNode,
@@ -112,12 +118,27 @@ export function NumPad({
   ) => {
     const isGhost = !content && !onPressKey;
     if (isGhost) {
-      return <View key={keyProp} style={[styles.key, style, { borderWidth: 0 }]} />;
+      return (
+        <View
+          key={keyProp}
+          style={[styles.key, styles.keyGhost]}
+        />
+      );
     }
+
+    const dynamicKeyStyle = [
+      styles.key,
+      {
+        backgroundColor: colors.background.elevated,
+        borderColor: colors.border.default,
+      },
+      style,
+    ];
+
     return (
       <TouchableOpacity
         key={keyProp}
-        style={[styles.key, style]}
+        style={dynamicKeyStyle}
         onPress={onPressKey}
         activeOpacity={0.65}
         disabled={!onPressKey}
@@ -134,7 +155,7 @@ export function NumPad({
         <View key={rowIdx} style={styles.row}>
           {row.map((digit) =>
             renderKey(
-              <Text style={styles.keyText}>{digit}</Text>,
+              <Text style={[styles.keyText, { color: colors.text.primary }]}>{digit}</Text>,
               () => onPress(digit),
               undefined,
               digit
@@ -145,7 +166,7 @@ export function NumPad({
 
       {/* Row 4: left key / 0 / backspace */}
       <View style={styles.row}>
-        {/* Left key — decorative fingerprint icon */}
+        {/* Left key — decorative or empty slot to maintain 3-col grid */}
         {renderKey(
           leftKeyIcon ? (
             <MaterialCommunityIcons
@@ -159,9 +180,9 @@ export function NumPad({
           'left-key'
         )}
 
-        {/* 0 */}
+        {/* 0 button */}
         {renderKey(
-          <Text style={styles.keyText}>0</Text>,
+          <Text style={[styles.keyText, { color: colors.text.primary }]}>0</Text>,
           () => onPress('0'),
           undefined,
           'zero-key'
@@ -169,7 +190,7 @@ export function NumPad({
 
         {/* Backspace */}
         {renderKey(
-          <MaterialCommunityIcons name="backspace-outline" size={22} color="#555555" />,
+          <MaterialCommunityIcons name="backspace-outline" size={22} color={colors.text.secondary} />,
           onBackspace,
           styles.keyGhost,
           'backspace-key'

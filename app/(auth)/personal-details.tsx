@@ -24,6 +24,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 import { useRouter, Href } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
@@ -35,6 +36,8 @@ import { CalendarPicker } from '@/components/ui/CalendarPicker';
 import { INDIAN_STATES } from '../(app)/edit-profile';
 import { useAuthStore } from '@/stores/authStore';
 import { useTranslation } from '@/utils/i18n';
+
+import { useTheme } from '@/hooks/useTheme';
 
 const GOLD = '#C89B3C';
 
@@ -77,26 +80,29 @@ function CustomInput({
   onPress,
   required = false,
 }: CustomInputProps) {
+  const { colors } = useTheme();
+
   const renderContainer = () => (
     <View
       style={[
         styles.customInputContainer,
+        { backgroundColor: colors.background.card, borderColor: colors.border.default },
         isFocused && styles.customInputFocused,
         !!error && styles.customInputError,
-        !editable && { backgroundColor: '#F9FAFB', borderColor: '#EBEBEB' }
+        !editable && { backgroundColor: colors.background.card, opacity: 0.8 }
       ]}
       pointerEvents={isDatePicker ? 'none' : 'auto'}
     >
       <MaterialCommunityIcons
         name={leftIcon as any}
         size={20}
-        color="#9CA3AF"
+        color={colors.text.secondary}
         style={styles.inputLeftIcon}
       />
       <TextInput
-        style={styles.customTextInput}
+        style={[styles.customTextInput, { color: colors.text.primary }]}
         placeholder={placeholder}
-        placeholderTextColor="#C4C4C4"
+        placeholderTextColor={colors.text.muted}
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}
@@ -111,7 +117,7 @@ function CustomInput({
         <MaterialCommunityIcons
           name="calendar"
           size={20}
-          color="#9CA3AF"
+          color={colors.text.secondary}
           style={{ marginLeft: 8 }}
         />
       )}
@@ -120,7 +126,7 @@ function CustomInput({
 
   return (
     <View style={styles.inputGroup}>
-      <Text style={styles.inputLabel}>
+      <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>
         {label.toUpperCase()}
         {required && <Text style={{ color: '#E53935' }}> *</Text>}
       </Text>
@@ -140,6 +146,8 @@ export default function PersonalDetailsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const { colors, isDark } = useTheme();
+  const { scrollBottom } = useAppSafeArea();
 
   // State variables for basic details
   const [fullName, setFullName]                 = useState('');
@@ -218,12 +226,12 @@ export default function PersonalDetailsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.app} />
 
       {/* Back button */}
       <TouchableOpacity
-        style={styles.backBtn}
+        style={[styles.backBtn, { backgroundColor: colors.background.card }]}
         onPress={() => router.back()}
         activeOpacity={0.7}
         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -239,13 +247,13 @@ export default function PersonalDetailsScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: Math.max(insets.bottom + Spacing[6], Spacing[12]) },
+            { paddingBottom: scrollBottom },
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* ── Brand logo ── */}
-          <View style={styles.iconBox}>
+          <View style={[styles.iconBox, { backgroundColor: colors.background.card }]}>
             <Image
               source={require('../../assets/icon.png')}
               style={styles.logoImage}
@@ -344,7 +352,7 @@ export default function PersonalDetailsScreen() {
 
             {/* State */}
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>
+              <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>
                 {t('stateLabel').toUpperCase()}
                 <Text style={{ color: '#E53935' }}> *</Text>
               </Text>
@@ -358,7 +366,13 @@ export default function PersonalDetailsScreen() {
                 searchable
                 searchPlaceholder="Search State..."
                 leftIcon="map-legend"
-                triggerStyle={styles.customDropdownTrigger}
+                triggerStyle={[
+                  styles.customDropdownTrigger,
+                  {
+                    backgroundColor: colors.background.card,
+                    borderColor: errors.state ? '#E53935' : colors.border.default,
+                  },
+                ]}
               />
               {!!errors.state && <Text style={styles.errorText}>{errors.state}</Text>}
             </View>
@@ -545,9 +559,7 @@ const styles = StyleSheet.create({
   customDropdownTrigger: {
     height: 56,
     borderWidth: 1.5,
-    borderColor: '#E5D5C5',
     borderRadius: 14,
-    backgroundColor: '#FFFFFF',
     paddingHorizontal: Spacing[4],
   },
 

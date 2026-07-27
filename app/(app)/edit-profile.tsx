@@ -24,6 +24,7 @@ import {
   BackHandler,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -216,6 +217,7 @@ export default function EditProfileScreen() {
   const { colors, isDark } = useTheme();
   const { t } = useTranslation();
   const { step: stepParam } = useLocalSearchParams<{ step?: string }>();
+  const { scrollBottom, actionBarBottom, actionBarRight } = useAppSafeArea();
 
   // Wizard state: 1 (Basic), 2 (KYC), 3 (Nominee)
   const initialStep = Math.min(3, Math.max(1, parseInt(stepParam ?? '1', 10) || 1));
@@ -767,15 +769,25 @@ export default function EditProfileScreen() {
 
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottom + 72 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           {renderFormContent()}
         </ScrollView>
 
-        {/* Floating actions container */}
-        <View style={[styles.actionsBar, { backgroundColor: colors.background.card, borderTopColor: colors.border.default }]}>
+        {/* Floating actions container — padded for Android Accessibility button */}
+        <View
+          style={[
+            styles.actionsBar,
+            {
+              backgroundColor: colors.background.card,
+              borderTopColor: colors.border.default,
+              paddingBottom: actionBarBottom + Spacing[3.5],
+              paddingRight: actionBarRight + Spacing[3.5],
+            },
+          ]}
+        >
           <TouchableOpacity
             onPress={handleBack}
             style={[styles.backBtn, { borderColor: colors.border.default }]}
@@ -884,7 +896,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Spacing[4],
     paddingTop: Spacing[4],
-    paddingBottom: Spacing[24], // room for action floating bar
+    // paddingBottom is set dynamically via useAppSafeArea
   },
   card: {
     padding: Spacing[4],
@@ -953,7 +965,9 @@ const styles = StyleSheet.create({
   actionsBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing[3.5],
+    paddingTop: Spacing[3.5],
+    paddingLeft: Spacing[3.5],
+    // paddingBottom and paddingRight are set dynamically via useAppSafeArea
     borderTopWidth: 1,
     gap: Spacing[3],
   },

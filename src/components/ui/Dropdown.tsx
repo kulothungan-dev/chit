@@ -15,6 +15,7 @@ import {
   StyleSheet,
   TouchableWithoutFeedback,
   ViewStyle,
+  StyleProp,
   TextInput,
   Keyboard,
   Animated,
@@ -37,8 +38,8 @@ export interface DropdownProps<T extends string = string> {
   value: T;
   options: DropdownOption<T>[];
   onValueChange: (value: T) => void;
-  style?: ViewStyle;
-  triggerStyle?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
+  triggerStyle?: StyleProp<ViewStyle>;
   leftIcon?: string;
   searchable?: boolean;
   searchPlaceholder?: string;
@@ -101,6 +102,15 @@ export const Dropdown = memo(<T extends string = string>({
   const selectedOption = options.find((opt) => opt.value === value);
   const styles = getStyles(colors, isDark);
 
+  // Defensive fallback: prevent hardcoded light colors in triggerStyle from breaking Dark Mode
+  const resolvedTriggerStyle = [
+    styles.trigger,
+    triggerStyle,
+    isDark && (triggerStyle as any)?.backgroundColor === '#FFFFFF' && { backgroundColor: colors.background.card },
+    isDark && (triggerStyle as any)?.backgroundColor === '#fff' && { backgroundColor: colors.background.card },
+    isDark && (triggerStyle as any)?.borderColor === '#E5D5C5' && { borderColor: colors.border.default },
+  ];
+
   const handleSelect = useCallback(
     (val: T) => {
       Keyboard.dismiss();
@@ -134,7 +144,7 @@ export const Dropdown = memo(<T extends string = string>({
       <TouchableOpacity
         onPress={() => setVisible(true)}
         activeOpacity={0.8}
-        style={[styles.trigger, triggerStyle]}
+        style={resolvedTriggerStyle}
         accessibilityRole="combobox"
         accessibilityState={{ expanded: visible }}
       >
@@ -143,13 +153,20 @@ export const Dropdown = memo(<T extends string = string>({
             <MaterialCommunityIcons
               name={leftIcon as any}
               size={20}
-              color="#9CA3AF"
+              color={colors.text.secondary}
               style={{ marginRight: 12 }}
             />
           )}
-          <Text style={styles.triggerText}>{selectedOption?.label ?? 'Select option'}</Text>
+          <Text
+            style={[
+              styles.triggerText,
+              !selectedOption && { color: colors.text.muted },
+            ]}
+          >
+            {selectedOption?.label ?? 'Select option'}
+          </Text>
         </View>
-        <MaterialCommunityIcons name="chevron-down" size={20} color={colors.text.primary} />
+        <MaterialCommunityIcons name="chevron-down" size={20} color={colors.text.secondary} />
       </TouchableOpacity>
 
       {/* Dropdown Top Modal */}
@@ -294,6 +311,8 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     paddingTop: Spacing[2],
     paddingBottom: Spacing[5],
     maxHeight: '65%',
+    borderWidth: 1,
+    borderColor: colors.border.default,
     ...Shadows.lg,
   },
   modalHeader: {
@@ -310,10 +329,12 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     alignItems: 'center',
     backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.03)',
     borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: colors.border.muted,
     marginHorizontal: Spacing[5],
     marginTop: Spacing[3],
     paddingHorizontal: Spacing[3],
-    height: 40,
+    height: 42,
   },
   searchIcon: {
     marginRight: Spacing[2],
@@ -349,12 +370,12 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     borderBottomColor: colors.border.muted,
   },
   selectedOptionItem: {
-    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
+    backgroundColor: isDark ? 'rgba(200, 155, 60, 0.15)' : 'rgba(200, 155, 60, 0.08)',
   },
   optionText: {
     fontFamily: FontFamily.regular,
     fontSize: FontSize.md,
-    color: colors.text.secondary,
+    color: colors.text.primary,
   },
   selectedOptionText: {
     fontFamily: FontFamily.bold,

@@ -19,6 +19,7 @@ import { SuccessCard } from '@/components/ui/SuccessCard';
 import { useAuthStore } from '@/stores/authStore';
 import { useTranslation } from '@/utils/i18n';
 import { useUIStore } from '@/stores/uiStore';
+import { useTheme } from '@/hooks/useTheme';
 
 export default function AccountCreatedScreen() {
   const router = useRouter();
@@ -26,6 +27,7 @@ export default function AccountCreatedScreen() {
   const storeLogin = useAuthStore((s) => s.login);
   const draftUser  = useAuthStore((s) => s.user);
   const { t } = useTranslation();
+  const { colors, isDark } = useTheme();
 
   useEffect(() => {
     // If already logged in or not completed signup correctly, fallback
@@ -59,8 +61,8 @@ export default function AccountCreatedScreen() {
   }, [router]);
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.app} />
 
       <SuccessCard
         title={t('accountCreatedTitle')}
@@ -73,6 +75,5 @@ export default function AccountCreatedScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
 });

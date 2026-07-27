@@ -2,6 +2,8 @@
  * Root Layout — Mounts providers, loads fonts, configures StatusBar.
  */
 
+import 'react-native-gesture-handler';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -21,9 +23,11 @@ import {
   PlayfairDisplay_700Bold,
 } from '@expo-google-fonts/playfair-display';
 import { useAuthStore } from '@/stores/authStore';
+import { useUIStore } from '@/stores/uiStore';
 import SplashScreenView from '@/components/SplashScreenView';
 import Toast from 'react-native-toast-message';
 import { toastConfig } from '@/utils/toast';
+import { GestureProvider } from '@/providers/GestureProvider';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -87,6 +91,8 @@ function AuthProtectedRoot({ isVerifyingSession }: { isVerifyingSession: boolean
 export default function RootLayout() {
   const [showSplash, setShowSplash] = useState(true);
   const [isVerifying, setIsVerifying] = useState(true);
+  const themeMode = useUIStore((state) => state.themeMode);
+  const isDark = themeMode === 'dark';
 
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -102,12 +108,12 @@ export default function RootLayout() {
     if (Platform.OS === 'android') {
       try {
         const NavigationBar = require('expo-navigation-bar');
-        NavigationBar.setStyle?.('light');
+        NavigationBar.setStyle?.(isDark ? 'dark' : 'light');
       } catch {
         // Native module not linked in current binary (e.g. Expo Go)
       }
     }
-  }, []);
+  }, [isDark]);
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
@@ -196,16 +202,20 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent={true} />
-        <AuthProtectedRoot isVerifyingSession={isVerifying} />
-        {showSplash && (
-          <SplashScreenView onFinish={() => setShowSplash(false)} />
-        )}
-        <Toast config={toastConfig} />
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <GestureProvider>
+          <QueryClientProvider client={queryClient}>
+            <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent={true} />
+            <AuthProtectedRoot isVerifyingSession={isVerifying} />
+            {showSplash && (
+              <SplashScreenView onFinish={() => setShowSplash(false)} />
+            )}
+            <Toast config={toastConfig} />
+          </QueryClientProvider>
+        </GestureProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
