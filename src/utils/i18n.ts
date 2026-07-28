@@ -207,6 +207,7 @@ export const translations = {
     // Rate Card
     goldRate: 'GOLD RATE',
     silverRate: 'SILVER RATE',
+    viewMore: 'View More',
     // Rate Stats Card
     periodStatistics: 'Period Statistics',
     highestRate: 'Highest Rate',
@@ -664,6 +665,7 @@ export const translations = {
     // Rate Card
     goldRate: 'தங்க விலை',
     silverRate: 'வெள்ளி விலை',
+    viewMore: 'மேலும் காண்க',
     // Rate Stats Card
     periodStatistics: 'காலகட்ட புள்ளியியல்',
     highestRate: 'அதிகபட்ச விலை',

@@ -4,7 +4,7 @@
  * Renders a single row representing one day's metal rate in the rate history table.
  */
 
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing } from '@/constants';
@@ -45,7 +45,7 @@ function formatCurrency(amount: number): string {
 
 export const RateHistoryRow = memo<RateHistoryRowProps>(({ rate }) => {
   const { colors } = useTheme();
-  const styles = getStyles(colors);
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const isUp = rate.trend === RateTrend.UP;
   const isDown = rate.trend === RateTrend.DOWN;
 

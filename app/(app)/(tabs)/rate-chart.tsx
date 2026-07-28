@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { View, Text, FlatList, StyleSheet, ActivityIndicator, InteractionManager, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 // ── Shared UI ────────────────────────────────────────────────────────────────
 import { AppHeader, Dropdown, ScrollToTopButton } from '@/components/ui';
@@ -9,6 +10,7 @@ import { AppHeader, Dropdown, ScrollToTopButton } from '@/components/ui';
 import { RateLineChart } from '@/features/rates/components/RateLineChart';
 import { RateStatsCard } from '@/features/rates/components/RateStatsCard';
 import { RateHistoryRow } from '@/features/rates/components/RateHistoryRow';
+import { RateHistoryModal } from '@/features/rates/components/RateHistoryModal';
 
 // ── Mock Data ─────────────────────────────────────────────────────────────────
 import {
@@ -28,9 +30,36 @@ import { useTranslation } from '@/utils/i18n';
 import { MetalType, RateTrend } from '@/types';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing } from '@/constants';
 
-// ─── Filter Options ───────────────────────────────────────────────────────────
-
 type DurationType = '7D' | '30D' | '6M';
+
+interface GroupedMonth {
+  title: string;
+  monthKey: string;
+  data: any[];
+}
+
+const getMonthYearString = (dateString: string, language: string) => {
+  if (!dateString) return '—';
+  try {
+    const datePart = dateString.split('T')[0];
+    const [year, monthStr] = datePart.split('-');
+    const monthIndex = parseInt(monthStr, 10) - 1;
+    
+    const monthsEn = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    const monthsTa = [
+      'ஜனவரி', 'பிப்ரவரி', 'மார்ச்', 'ஏப்ரல்', 'மே', 'ஜூன்',
+      'ஜூலை', 'ஆகஸ்ட்', 'செப்டம்பர்', 'அக்டோபர்', 'நவம்பர்', 'டிசம்பர்'
+    ];
+    
+    const month = language === 'Tamil' ? monthsTa[monthIndex] : monthsEn[monthIndex];
+    return `${month} ${year}`;
+  } catch {
+    return '—';
+  }
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Screen Component
@@ -38,10 +67,10 @@ type DurationType = '7D' | '30D' | '6M';
 
 export default function RateChartScreen() {
   const { colors, isDark } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { tabScrollBottom, tabBarOffset } = useAppSafeArea();
   const { ref: scrollRef, visible: showScrollTop, handleScroll, scrollToTop } = useScrollToTop(350);
-  const styles = getStyles(colors, isDark);
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   
   const METAL_OPTIONS = useMemo(() => [
     { label: t('gold24K'), value: MetalType.GOLD },
@@ -56,11 +85,51 @@ export default function RateChartScreen() {
 
   const [selectedMetal, setSelectedMetal] = useState<MetalType>(MetalType.GOLD);
   const [selectedDuration, setSelectedDuration] = useState<DurationType>('7D');
+  const [modalVisible, setModalVisible] = useState(false);
+  const [expandedMonthKey, setExpandedMonthKey] = useState<string>('');
 
   // ── Filters & Analytics ─────────────────────────────────────────────────────
 
   const [loading, setLoading] = useState(false);
   const [activeHistory, setActiveHistory] = useState<any[]>([]);
+
+  const displayedHistory = useMemo(() => {
+    return activeHistory.slice(0, 10);
+  }, [activeHistory]);
+
+  const isGroupedMode = selectedDuration === '30D' || selectedDuration === '6M';
+
+  useEffect(() => {
+    if (isGroupedMode && displayedHistory.length > 0) {
+      const latestItem = displayedHistory[0];
+      const monthKey = latestItem.date.substring(0, 7);
+      setExpandedMonthKey(monthKey);
+    } else {
+      setExpandedMonthKey('');
+    }
+  }, [selectedDuration, displayedHistory, isGroupedMode]);
+
+  const groupedDisplayedHistory = useMemo(() => {
+    if (!isGroupedMode) return [];
+    
+    const groups: Record<string, any[]> = {};
+    displayedHistory.forEach((item) => {
+      const monthKey = item.date.substring(0, 7);
+      if (!groups[monthKey]) {
+        groups[monthKey] = [];
+      }
+      groups[monthKey].push(item);
+    });
+
+    return Object.keys(groups).sort().reverse().map((monthKey) => {
+      const title = getMonthYearString(groups[monthKey][0].date, language);
+      return {
+        title,
+        monthKey,
+        data: groups[monthKey],
+      };
+    });
+  }, [displayedHistory, isGroupedMode, language]);
 
   // Cache ref: records history lists by `${metal}_${duration}` key
   const cacheRef = useRef<Record<string, any[]>>({});
@@ -282,15 +351,68 @@ export default function RateChartScreen() {
     stats,
   ]);
 
-  const renderRateHistoryRow = useCallback(({ item }: { item: any }) => (
-    <RateHistoryRow rate={item} />
-  ), []);
+  const toggleMonth = useCallback((monthKey: string) => {
+    setExpandedMonthKey((prev) => (prev === monthKey ? '' : monthKey));
+  }, []);
+
+  const renderRateHistoryRow = useCallback(({ item }: { item: any }) => {
+    if (isGroupedMode) {
+      const groupedItem = item as GroupedMonth;
+      const isExpanded = expandedMonthKey === groupedItem.monthKey;
+      return (
+        <View style={styles.groupContainer}>
+          <TouchableOpacity
+            style={styles.groupHeader}
+            onPress={() => toggleMonth(groupedItem.monthKey)}
+            activeOpacity={0.7}
+          >
+            <View style={styles.groupHeaderLeft}>
+              <Text style={styles.groupHeaderTitle}>{groupedItem.title}</Text>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {groupedItem.data.length} {language === 'Tamil' ? 'நாட்கள்' : 'Days'}
+                </Text>
+              </View>
+            </View>
+            <MaterialCommunityIcons
+              name={isExpanded ? 'chevron-up' : 'chevron-down'}
+              size={22}
+              color={colors.text.secondary}
+            />
+          </TouchableOpacity>
+
+          {isExpanded && (
+            <View style={styles.groupContent}>
+              {groupedItem.data.map((day) => (
+                <RateHistoryRow key={day.id} rate={day} />
+              ))}
+            </View>
+          )}
+        </View>
+      );
+    }
+
+    return <RateHistoryRow rate={item} />;
+  }, [isGroupedMode, expandedMonthKey, toggleMonth, colors.text.secondary, styles, language]);
 
   const getRateItemLayout = useCallback((data: any, index: number) => ({
     length: 45,
     offset: 45 * index,
     index,
   }), []);
+
+  const renderFooter = useCallback(() => {
+    if (activeHistory.length <= 10) return null;
+    return (
+      <TouchableOpacity
+        style={styles.viewMoreButton}
+        onPress={() => setModalVisible(true)}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.viewMoreText}>{t('viewMore')}</Text>
+      </TouchableOpacity>
+    );
+  }, [activeHistory.length, styles.viewMoreButton, styles.viewMoreText, t]);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
@@ -308,20 +430,29 @@ export default function RateChartScreen() {
         ref={scrollRef}
         onScroll={handleScroll}
         scrollEventThrottle={16}
-        data={activeHistory}
-        extraData={activeHistory}
-        keyExtractor={(item) => item.id}
+        data={isGroupedMode ? groupedDisplayedHistory : displayedHistory}
+        extraData={displayedHistory}
+        keyExtractor={(item) => (isGroupedMode ? item.monthKey : item.id)}
         renderItem={renderRateHistoryRow}
-        getItemLayout={getRateItemLayout}
-        initialNumToRender={15}
-        maxToRenderPerBatch={15}
+        getItemLayout={isGroupedMode ? undefined : getRateItemLayout}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
         windowSize={5}
         removeClippedSubviews={true}
         ListHeaderComponent={renderHeader}
+        ListFooterComponent={renderFooter}
         contentContainerStyle={[styles.listContent, { paddingBottom: tabScrollBottom }]}
         showsVerticalScrollIndicator={false}
       />
       <ScrollToTopButton visible={showScrollTop} onPress={scrollToTop} bottomOffset={tabBarOffset} />
+
+      {/* ── Rate History Modal ── */}
+      <RateHistoryModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        metalType={selectedMetal}
+        duration={selectedDuration}
+      />
     </SafeAreaView>
   );
 }
@@ -449,5 +580,65 @@ const getStyles = (colors: any, isDark: boolean) => StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 3,
+  },
+  viewMoreButton: {
+    paddingVertical: Spacing[3.5],
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#F9FAFB',
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    borderRadius: 12,
+    marginTop: Spacing[4],
+    marginBottom: Spacing[2],
+  },
+  viewMoreText: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+    color: colors.brand.primary,
+  },
+  groupContainer: {
+    marginBottom: Spacing[3],
+  },
+  groupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing[3.5],
+    paddingHorizontal: Spacing[4],
+    backgroundColor: colors.background.elevated,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    marginTop: Spacing[1],
+  },
+  groupHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing[2],
+  },
+  groupHeaderTitle: {
+    fontFamily: FontFamily.bold,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+    color: colors.text.primary,
+  },
+  badge: {
+    paddingHorizontal: Spacing[2],
+    paddingVertical: Spacing[0.5],
+    backgroundColor: colors.brand.primary + '15',
+    borderRadius: 6,
+  },
+  badgeText: {
+    fontFamily: FontFamily.medium,
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.medium,
+    color: colors.brand.primary,
+  },
+  groupContent: {
+    marginTop: Spacing[1],
+    paddingLeft: Spacing[2],
+    paddingRight: Spacing[1],
   },
 });
