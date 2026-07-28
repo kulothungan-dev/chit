@@ -221,6 +221,15 @@ export default function InvestmentScreen() {
     setIsInfoPopupVisible(true);
   };
 
+  const handleIncompleteConfirm = () => {
+    setIsIncompleteModalVisible(false);
+    setExpandedSections({
+      basic: !isBasicFilled,
+      kyc: !isKycFilled,
+      nominee: !isNomineeFilled,
+    });
+  };
+
   const handlePayNow = () => {
     setIsInfoPopupVisible(false);
     setIsLoading(true);
@@ -620,7 +629,7 @@ export default function InvestmentScreen() {
         confirmLabel={t('ok')}
         confirmVariant="primary"
         iconName="alert-circle-outline"
-        onConfirm={() => setIsIncompleteModalVisible(false)}
+        onConfirm={handleIncompleteConfirm}
       />
 
       {/* ── Payment Success Modal ── */}
