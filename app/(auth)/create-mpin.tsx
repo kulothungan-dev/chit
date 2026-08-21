@@ -170,8 +170,8 @@ export default function CreateMpinScreen() {
             label={getCtaLabel()}
             onPress={isConfirmPhase ? handleCreate : () => {}}
             loading={loading}
-            disabled={!allFilled && isConfirmPhase}
-            backgroundColor={allFilled || !isConfirmPhase ? GOLD : 'rgba(200,155,60,0.45)'}
+            disabled={current.length < MPIN_LEN}
+            backgroundColor={current.length === MPIN_LEN ? GOLD : 'rgba(200,155,60,0.45)'}
             shadowColor={GOLD}
           />
         </View>

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "492399787005",
+    "project_id": "chit-app-98c77",
+    "storage_bucket": "chit-app-98c77.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:492399787005:android:2d7e3a4c52ce3d08ee7794",
+        "android_client_info": {
+          "package_name": "com.kulok.chit_ags"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBwEonI08sMy53vJrb1nff-nL5yLTzL28o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

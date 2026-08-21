@@ -51,9 +51,7 @@ interface CustomInputProps {
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   autoCorrect?: boolean;
   error?: string;
-  isFocused: boolean;
-  onFocus: () => void;
-  onBlur: () => void;
+  
   maxLength?: number;
   editable?: boolean;
   isDatePicker?: boolean;
@@ -71,9 +69,6 @@ function CustomInput({
   autoCapitalize = 'none',
   autoCorrect = true,
   error,
-  isFocused,
-  onFocus,
-  onBlur,
   maxLength,
   editable = true,
   isDatePicker = false,
@@ -81,8 +76,17 @@ function CustomInput({
   required = false,
 }: CustomInputProps) {
   const { colors } = useTheme();
+  const [isFocused, setIsFocused] = React.useState(false);
 
-  const renderContainer = () => (
+  return (
+    <View style={styles.inputGroup}>
+      <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>
+        {label.toUpperCase()}
+        {required && <Text style={{ color: '#E53935' }}> *</Text>}
+      </Text>
+      {isDatePicker ? (
+        <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={{ width: '100%' }}>
+          
     <View
       style={[
         styles.customInputContainer,
@@ -108,8 +112,8 @@ function CustomInput({
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         autoCorrect={autoCorrect}
-        onFocus={onFocus}
-        onBlur={onBlur}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
         maxLength={maxLength}
         editable={editable}
       />
@@ -122,20 +126,50 @@ function CustomInput({
         />
       )}
     </View>
-  );
-
-  return (
-    <View style={styles.inputGroup}>
-      <Text style={[styles.inputLabel, { color: colors.text.secondary }]}>
-        {label.toUpperCase()}
-        {required && <Text style={{ color: '#E53935' }}> *</Text>}
-      </Text>
-      {isDatePicker ? (
-        <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={{ width: '100%' }}>
-          {renderContainer()}
+  
         </TouchableOpacity>
       ) : (
-        renderContainer()
+        
+    <View
+      style={[
+        styles.customInputContainer,
+        { backgroundColor: colors.background.card, borderColor: colors.border.default },
+        isFocused && styles.customInputFocused,
+        !!error && styles.customInputError,
+        !editable && { backgroundColor: colors.background.card, opacity: 0.8 }
+      ]}
+      pointerEvents={isDatePicker ? 'none' : 'auto'}
+    >
+      <MaterialCommunityIcons
+        name={leftIcon as any}
+        size={20}
+        color={colors.text.secondary}
+        style={styles.inputLeftIcon}
+      />
+      <TextInput
+        style={[styles.customTextInput, { color: colors.text.primary }]}
+        placeholder={placeholder}
+        placeholderTextColor={colors.text.muted}
+        value={value}
+        onChangeText={onChangeText}
+        keyboardType={keyboardType}
+        autoCapitalize={autoCapitalize}
+        autoCorrect={autoCorrect}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+        maxLength={maxLength}
+        editable={editable}
+      />
+      {isDatePicker && (
+        <MaterialCommunityIcons
+          name="calendar"
+          size={20}
+          color={colors.text.secondary}
+          style={{ marginLeft: 8 }}
+        />
+      )}
+    </View>
+  
       )}
       {!!error && <Text style={styles.errorText}>{error}</Text>}
     </View>
@@ -164,14 +198,7 @@ export default function PersonalDetailsScreen() {
   const [isAnniversaryPickerVisible, setIsAnniversaryPickerVisible] = useState(false);
 
   // Focus states
-  const [isNameFocused, setIsNameFocused]               = useState(false);
-  const [isEmailFocused, setIsEmailFocused]             = useState(false);
-  const [isAddressFocused, setIsAddressFocused]         = useState(false);
-  const [isCityFocused, setIsCityFocused]               = useState(false);
-  const [isPincodeFocused, setIsPincodeFocused]         = useState(false);
-  const [isDobFocused, setIsDobFocused]                 = useState(false);
-  const [isAnniversaryFocused, setIsAnniversaryFocused] = useState(false);
-
+              
   const [errors, setErrors]   = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
 
@@ -241,7 +268,7 @@ export default function PersonalDetailsScreen() {
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}
       >
         <ScrollView
@@ -279,9 +306,7 @@ export default function PersonalDetailsScreen() {
               leftIcon="account-outline"
               autoCapitalize="words"
               error={errors.fullName}
-              isFocused={isNameFocused}
-              onFocus={() => setIsNameFocused(true)}
-              onBlur={() => setIsNameFocused(false)}
+              
               required
             />
 
@@ -296,9 +321,7 @@ export default function PersonalDetailsScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               error={errors.email}
-              isFocused={isEmailFocused}
-              onFocus={() => setIsEmailFocused(true)}
-              onBlur={() => setIsEmailFocused(false)}
+              
               required
             />
 
@@ -330,9 +353,7 @@ export default function PersonalDetailsScreen() {
               leftIcon="map-marker-outline"
               autoCapitalize="sentences"
               error={errors.address}
-              isFocused={isAddressFocused}
-              onFocus={() => setIsAddressFocused(true)}
-              onBlur={() => setIsAddressFocused(false)}
+              
             />
 
             {/* City */}
@@ -344,9 +365,7 @@ export default function PersonalDetailsScreen() {
               leftIcon="office-building-outline"
               autoCapitalize="words"
               error={errors.city}
-              isFocused={isCityFocused}
-              onFocus={() => setIsCityFocused(true)}
-              onBlur={() => setIsCityFocused(false)}
+              
               required
             />
 
@@ -387,9 +406,7 @@ export default function PersonalDetailsScreen() {
               keyboardType="number-pad"
               maxLength={6}
               error={errors.pincode}
-              isFocused={isPincodeFocused}
-              onFocus={() => setIsPincodeFocused(true)}
-              onBlur={() => setIsPincodeFocused(false)}
+              
               required
             />
 
@@ -401,9 +418,7 @@ export default function PersonalDetailsScreen() {
               onChangeText={() => {}}
               leftIcon="calendar-month-outline"
               error={errors.dob}
-              isFocused={isDobFocused}
-              onFocus={() => setIsDobFocused(true)}
-              onBlur={() => setIsDobFocused(false)}
+              
               editable={false}
               isDatePicker={true}
               onPress={() => setIsDobPickerVisible(true)}
@@ -417,9 +432,7 @@ export default function PersonalDetailsScreen() {
               onChangeText={() => {}}
               leftIcon="calendar-heart"
               error={errors.anniversaryDate}
-              isFocused={isAnniversaryFocused}
-              onFocus={() => setIsAnniversaryFocused(true)}
-              onBlur={() => setIsAnniversaryFocused(false)}
+              
               editable={false}
               isDatePicker={true}
               onPress={() => setIsAnniversaryPickerVisible(true)}

@@ -159,6 +159,7 @@ const FormInput: React.FC<FormInputProps> = ({
   required = false,
 }) => {
   const { colors } = useTheme();
+  const [isFocused, setIsFocused] = React.useState(false);
 
   const renderInput = () => (
     <View style={styles.textInputWrapper}>
@@ -762,7 +763,7 @@ export default function EditProfileScreen() {
       />
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardAvoid}
       >
         {renderStepIndicator()}

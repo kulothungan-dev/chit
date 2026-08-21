@@ -226,7 +226,7 @@ export default function ForgotMpinScreen() {
           <MaterialCommunityIcons name="arrow-left" size={24} color={GOLD} />
         </TouchableOpacity>
 
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={0}>
+        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 
             {/* Logo */}

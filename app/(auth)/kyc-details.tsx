@@ -35,9 +35,7 @@ interface CustomInputProps {
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   autoCorrect?: boolean;
   error?: string;
-  isFocused: boolean;
-  onFocus: () => void;
-  onBlur: () => void;
+  
   maxLength?: number;
   required?: boolean;
 }
@@ -52,13 +50,11 @@ function CustomInput({
   autoCapitalize = 'none',
   autoCorrect = true,
   error,
-  isFocused,
-  onFocus,
-  onBlur,
   maxLength,
   required = false,
 }: CustomInputProps) {
   const { colors } = useTheme();
+  const [isFocused, setIsFocused] = React.useState(false);
 
   return (
     <View style={styles.inputGroup}>
@@ -89,8 +85,8 @@ function CustomInput({
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
           autoCorrect={autoCorrect}
-          onFocus={onFocus}
-          onBlur={onBlur}
+          onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
           maxLength={maxLength}
         />
       </View>
@@ -110,9 +106,7 @@ export default function KycDetailsScreen() {
   const [loading, setLoading]       = useState(false);
 
   // Focus states
-  const [isPanFocused, setIsPanFocused]         = useState(false);
-  const [isAadhaarFocused, setIsAadhaarFocused] = useState(false);
-
+    
   // ── Formatters ──────────────────────────────────────────────────────────────
   /** PAN: uppercase, max 10 chars */
   const handlePanChange = (v: string) => {
@@ -186,7 +180,7 @@ export default function KycDetailsScreen() {
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}
       >
         <ScrollView
@@ -222,9 +216,7 @@ export default function KycDetailsScreen() {
               leftIcon="card-account-details-outline"
               autoCapitalize="characters"
               error={errors.pan}
-              isFocused={isPanFocused}
-              onFocus={() => setIsPanFocused(true)}
-              onBlur={() => setIsPanFocused(false)}
+              
               maxLength={10}
               required
             />
@@ -238,9 +230,7 @@ export default function KycDetailsScreen() {
               leftIcon="card-account-details-outline"
               keyboardType="number-pad"
               error={errors.aadhaar}
-              isFocused={isAadhaarFocused}
-              onFocus={() => setIsAadhaarFocused(true)}
-              onBlur={() => setIsAadhaarFocused(false)}
+              
               maxLength={14}
               required
             />
