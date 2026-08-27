@@ -189,15 +189,6 @@ export default function PersonalDetailsScreen() {
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background.app }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.app} />
 
-      {/* Back button */}
-      <TouchableOpacity
-        style={[styles.backBtn, { backgroundColor: colors.background.card }]}
-        onPress={() => router.back()}
-        activeOpacity={0.7}
-        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-      >
-        <MaterialCommunityIcons name="arrow-left" size={24} color={GOLD} />
-      </TouchableOpacity>
 
       <AppKeyboardAvoidingView style={styles.flex}>
         <ScrollView
@@ -370,12 +361,7 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  backBtn: {
-    paddingHorizontal: Spacing[5],
-    paddingTop: Spacing[3],
-    paddingBottom: Spacing[1],
-    alignSelf: 'flex-start',
-  },
+
   iconBox: {
     width: 80,
     height: 80,
