@@ -32,7 +32,7 @@ import { FontFamily, FontSize, Spacing } from '@/constants';
 import { useTranslation } from '@/utils/i18n';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
 import { AuthButton } from '@/components/ui/AuthButton';
-import { OtpVerifyModal } from '@/components/ui/OtpVerifyModal';
+import { AppKeyboardAvoidingView } from '@/components/ui/AppKeyboardAvoidingView';
 import { MpinDots } from '@/components/ui/MpinDots';
 import { NumPad } from '@/components/ui/NumPad';
 import { SuccessCard } from '@/components/ui/SuccessCard';
@@ -58,17 +58,10 @@ export default function ForgotMpinScreen() {
   const [loading, setLoading] = useState(false);
   const [isPhoneFocused, setIsPhoneFocused] = useState(false);
 
-  // OTP Modal
-  const [isOtpVisible, setIsOtpVisible] = useState(false);
-  const [otpError, setOtpError] = useState('');
-  const [otpLoading, setOtpLoading] = useState(false);
-  const [otpResetKey, setOtpResetKey] = useState(0);
-
-  // MPIN
+  const isPhoneValid = phone.length === 10;
   const [newMpin, setNewMpin] = useState('');
   const [confirmMpin, setConfirmMpin] = useState('');
 
-  const isPhoneValid = phone.length === 10;
   const currentDigit = phase === 'mpin' ? newMpin : confirmMpin;
   const allFilled = phase === 'confirm' && confirmMpin.length === MPIN_LEN;
 
@@ -99,25 +92,11 @@ export default function ForgotMpinScreen() {
     // TODO: call send-OTP API
     setTimeout(() => {
       setLoading(false);
-      setIsOtpVisible(true);
+      router.push(
+        `/(auth)/otp-verify?phone=${phone}&maskedPhone=XXXXXX${phone.slice(6)}&context=forgot-mpin` as Href
+      );
     }, 800);
-  }, [isPhoneValid, t]);
-
-  const handleVerifyOtp = (_otp: string) => {
-    setOtpLoading(true);
-    setOtpError('');
-    // TODO: call verify-OTP API
-    setTimeout(() => {
-      setOtpLoading(false);
-      setIsOtpVisible(false);
-      router.replace('/(auth)/create-mpin?mode=reset' as Href);
-    }, 1000);
-  };
-
-  const handleResendOtp = () => {
-    setOtpError('');
-    setOtpResetKey((k) => k + 1);
-  };
+  }, [isPhoneValid, t, phone, router]);
 
   const handleDigit = (digit: string) => {
     if (phase === 'mpin') {
@@ -226,7 +205,7 @@ export default function ForgotMpinScreen() {
           <MaterialCommunityIcons name="arrow-left" size={24} color={GOLD} />
         </TouchableOpacity>
 
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
+        <AppKeyboardAvoidingView style={styles.flex}>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 
             {/* Logo */}
@@ -290,22 +269,9 @@ export default function ForgotMpinScreen() {
 
             <Text style={[styles.helpFooter, { color: colors.text.secondary }]}>{t('forgotMpinFooter')}</Text>
           </ScrollView>
-        </KeyboardAvoidingView>
+        </AppKeyboardAvoidingView>
 
-        {/* OTP verification sheet — only mounted when visible to prevent
-            Android Modal from stealing TextInput keyboard focus */}
-        {isOtpVisible && (
-          <OtpVerifyModal
-            visible={isOtpVisible}
-            onClose={() => setIsOtpVisible(false)}
-            maskedPhone={`XXXXXX${phone.slice(6)}`}
-            onVerify={handleVerifyOtp}
-            onResend={handleResendOtp}
-            loading={otpLoading}
-            error={otpError}
-            resetKey={otpResetKey}
-          />
-        )}
+
       </SafeAreaView>
     );
   }

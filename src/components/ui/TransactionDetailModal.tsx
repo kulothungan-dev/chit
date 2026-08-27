@@ -166,6 +166,8 @@ export const TransactionDetailModal = memo<TransactionDetailModalProps>(({
     <Modal
       visible={visible}
       transparent={false}
+      statusBarTranslucent
+      hardwareAccelerated
       animationType="slide"
       onRequestClose={onClose}
     >

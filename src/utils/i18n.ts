@@ -466,6 +466,13 @@ export const translations = {
 
     // Scheme Details
     schemeBenefitsLabel: 'Scheme Benefits',
+
+    // Auth screen keys
+    panCardPlaceholder: 'e.g. ABCDE1234F',
+    aadhaarCardPlaceholder: 'e.g. 1234 5678 9012',
+    loginCta: 'Login',
+    forgotMpinLink: 'Forgot MPIN?',
+    signUpBtn: 'Sign Up',
   },
   Tamil: {
     profile: 'என் சுயவிவரம்',
@@ -924,6 +931,13 @@ export const translations = {
 
     // Scheme Details
     schemeBenefitsLabel: 'திட்ட நன்மைகள்',
+
+    // Auth screen keys
+    panCardPlaceholder: 'எ.கா. ABCDE1234F',
+    aadhaarCardPlaceholder: 'எ.கா. 1234 5678 9012',
+    loginCta: 'உள்நுழைய',
+    forgotMpinLink: 'MPIN மறந்துவிட்டீர்களா?',
+    signUpBtn: 'பதிவு செய்',
   },
 };
 

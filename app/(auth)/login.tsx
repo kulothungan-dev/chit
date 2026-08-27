@@ -41,6 +41,7 @@ import { useTranslation } from '@/utils/i18n';
 import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
 import { AuthButton } from '@/components/ui/AuthButton';
+import { AppKeyboardAvoidingView } from '@/components/ui/AppKeyboardAvoidingView';
 import { getSecureItem } from '@/utils/storage';
 
 const GOLD      = '#C89B3C';
@@ -134,10 +135,7 @@ export default function LoginScreen() {
         <MaterialCommunityIcons name="cog-outline" size={22} color={isDark ? '#D1D5DB' : '#9CA3AF'} />
       </TouchableOpacity>
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <AppKeyboardAvoidingView style={styles.flex}>
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
@@ -262,11 +260,11 @@ export default function LoginScreen() {
               </View>
               <TouchableOpacity
                 onPress={() => setIsMpinVisible(!isMpinVisible)}
-                style={styles.inputRightIconBtn}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >
                 <MaterialCommunityIcons
-                  name={isMpinVisible ? 'eye-outline' : 'eye-off-outline'}
+                  name={isMpinVisible ? 'eye-off-outline' : 'eye-outline'}
                   size={20}
                   color="#9CA3AF"
                 />
@@ -283,15 +281,16 @@ export default function LoginScreen() {
               }}
               activeOpacity={0.7}
             >
-              <Text style={styles.forgotText}>{t('forgotMpin')}</Text>
+              <Text style={styles.forgotText}>{t('forgotMpinLink')}</Text>
             </TouchableOpacity>
           </View>
 
           {/* ── Login button ── */}
           <AuthButton
-            label={t('signIn')}
+            label={t('loginCta')}
             onPress={handleLogin}
             loading={loading}
+            disabled={false}
             backgroundColor={isReady ? GOLD : GOLD_MUTE}
             shadowColor="transparent"
             style={styles.loginBtn}
@@ -299,21 +298,23 @@ export default function LoginScreen() {
 
           {/* ── Signup link ── */}
           <View style={styles.signupRow}>
-            <Text style={[styles.signupText, { color: colors.text.secondary }]}>{t('newToAgs')} </Text>
+            <Text style={[styles.signupText, { color: colors.text.secondary }]}>{t('dontHaveAccount')} </Text>
             <TouchableOpacity
-              onPress={() => router.push('/(auth)/signup' as Href)}
+              onPress={() => router.replace('/(auth)/signup' as Href)}
               activeOpacity={0.7}
             >
-              <Text style={styles.signupLink}>{t('createAccount')}</Text>
+              <Text style={styles.signupLink}>{t('signUpBtn')}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </AppKeyboardAvoidingView>
 
       {/* ── Settings & Language Modal ── */}
       <Modal
         visible={isLanguageModalVisible}
         transparent
+        statusBarTranslucent
+        hardwareAccelerated
         animationType="slide"
         onRequestClose={() => setIsLanguageModalVisible(false)}
       >

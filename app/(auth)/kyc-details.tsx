@@ -18,6 +18,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Spacing, Radius, FontFamily, FontSize } from '@/constants';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
 import { AuthButton } from '@/components/ui/AuthButton';
+import { AppKeyboardAvoidingView } from '@/components/ui/AppKeyboardAvoidingView';
 import { useAuthStore } from '@/stores/authStore';
 import { useTranslation } from '@/utils/i18n';
 
@@ -178,11 +179,7 @@ export default function KycDetailsScreen() {
         <MaterialCommunityIcons name="arrow-left" size={24} color="#C89B3C" />
       </TouchableOpacity>
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
+      <AppKeyboardAvoidingView style={styles.flex}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -209,11 +206,11 @@ export default function KycDetailsScreen() {
           <View style={styles.form}>
             {/* PAN Number */}
             <CustomInput
-              label={t('panNumber')}
-              placeholder={t('panPlaceholder')}
+              label={t('panCardNumberLabel')}
+              placeholder={t('panCardPlaceholder')}
               value={pan}
               onChangeText={handlePanChange}
-              leftIcon="card-account-details-outline"
+              leftIcon="card-account-details-star-outline"
               autoCapitalize="characters"
               error={errors.pan}
               
@@ -223,8 +220,8 @@ export default function KycDetailsScreen() {
 
             {/* Aadhaar Number */}
             <CustomInput
-              label={t('aadhaarNumberLabel')}
-              placeholder={t('aadhaarPlaceholder')}
+              label={t('aadhaarCardNumberLabel')}
+              placeholder={t('aadhaarCardPlaceholder')}
               value={aadhaar}
               onChangeText={handleAadhaarChange}
               leftIcon="card-account-details-outline"
@@ -245,7 +242,7 @@ export default function KycDetailsScreen() {
             style={styles.continueBtn}
           />
         </ScrollView>
-      </KeyboardAvoidingView>
+      </AppKeyboardAvoidingView>
     </SafeAreaView>
   );
 }

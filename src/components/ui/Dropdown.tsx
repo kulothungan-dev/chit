@@ -25,6 +25,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, FontFamily, FontSize, FontWeight, Radius, Spacing, Shadows } from '../../constants';
 import { useTheme } from '@/hooks/useTheme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -173,6 +174,8 @@ export const Dropdown = memo(<T extends string = string>({
       <Modal
         visible={visible}
         transparent
+        statusBarTranslucent
+        hardwareAccelerated
         animationType="fade"
         onRequestClose={handleClose}
       >
@@ -229,7 +232,7 @@ export const Dropdown = memo(<T extends string = string>({
                 <FlatList
                   data={filteredOptions}
                   keyExtractor={(item) => item.value}
-                  keyboardShouldPersistTaps="handled"
+                  keyboardShouldPersistTaps="always"
                   renderItem={({ item }) => {
                     const isSelected = item.value === value;
                     return (

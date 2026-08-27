@@ -17,8 +17,6 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
-  KeyboardAvoidingView,
-  Platform,
   TouchableOpacity,
   Alert,
   BackHandler,
@@ -29,7 +27,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-import { AppHeader, PrimaryButton, Card, Dropdown, ConfirmationModal } from '@/components/ui';
+import { AppHeader, PrimaryButton, Card, Dropdown, ConfirmationModal, AppKeyboardAvoidingView } from '@/components/ui';
 import { CalendarPicker } from '@/components/ui/CalendarPicker';
 import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/hooks/useTheme';
@@ -762,10 +760,7 @@ export default function EditProfileScreen() {
         onBackPress={() => setIsDiscardModalVisible(true)}
       />
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.keyboardAvoid}
-      >
+      <AppKeyboardAvoidingView style={styles.keyboardAvoid}>
         {renderStepIndicator()}
 
         <ScrollView
@@ -807,7 +802,7 @@ export default function EditProfileScreen() {
             style={styles.nextBtn}
           />
         </View>
-      </KeyboardAvoidingView>
+      </AppKeyboardAvoidingView>
 
       <CalendarPicker
         visible={isDobPickerVisible}

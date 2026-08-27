@@ -25,7 +25,6 @@ import {
   Animated,
   Platform,
   Dimensions,
-  KeyboardAvoidingView,
   ScrollView,
 } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -33,6 +32,7 @@ import { FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 import { AuthTheme } from '@/constants/authTheme';
 import { OtpInputField, OtpInputFieldRef } from './OtpInputField';
 import { AuthButton } from './AuthButton';
+import { AppKeyboardAvoidingView } from './AppKeyboardAvoidingView';
 import { showError } from '@/utils/toast';
 import { useTranslation } from '@/utils/i18n';
 
@@ -239,6 +239,7 @@ export function OtpVerifyModal({
       transparent
       animationType="none"
       statusBarTranslucent
+      hardwareAccelerated
       onRequestClose={onClose}
     >
       {/* Full-screen backdrop — sits behind KAV, handles dismiss taps */}
@@ -252,11 +253,9 @@ export function OtpVerifyModal({
         it upward by adding paddingBottom = keyboard height.
         pointerEvents="box-none" lets backdrop taps pass through the
         empty space above the sheet.
-        behavior: 'padding' on iOS, 'height' on Android — both languages.
+        behavior: 'padding' on iOS, undefined on Android.
       */}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
+      <AppKeyboardAvoidingView
         style={styles.keyboardAvoid}
         pointerEvents="box-none"
       >
@@ -283,7 +282,7 @@ export function OtpVerifyModal({
 
           <ScrollView
             bounces={false}
-            keyboardShouldPersistTaps="handled"
+            keyboardShouldPersistTaps="always"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
@@ -381,7 +380,7 @@ export function OtpVerifyModal({
             </View>
           </ScrollView>
         </Animated.View>
-      </KeyboardAvoidingView>
+      </AppKeyboardAvoidingView>
     </Modal>
   );
 }

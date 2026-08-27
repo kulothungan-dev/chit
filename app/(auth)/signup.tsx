@@ -37,7 +37,7 @@ import { useUIStore } from '@/stores/uiStore';
 import { useTranslation } from '@/utils/i18n';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
 import { AuthButton } from '@/components/ui/AuthButton';
-import { OtpVerifyModal } from '@/components/ui/OtpVerifyModal';
+import { AppKeyboardAvoidingView } from '@/components/ui/AppKeyboardAvoidingView';
 
 import { useAuthStore } from '@/stores/authStore';
 
@@ -63,14 +63,9 @@ export default function SignupScreen() {
   const [loading, setLoading] = useState(false);
   const [isPhoneFocused, setIsPhoneFocused] = useState(false);
 
-  // OTP Modal states
-  const [isOtpVisible, setIsOtpVisible] = useState(false);
-  const [otpError, setOtpError]         = useState('');
-  const [otpLoading, setOtpLoading]     = useState(false);
-  const [otpResetKey, setOtpResetKey]   = useState(0);
-
   const isValid = phone.length === 10;
 
+  // OTP — navigate to dedicated screen
   const handleSendOtp = async () => {
     if (!isValid) {
       setError(t('enterValid10Digit'));
@@ -81,31 +76,10 @@ export default function SignupScreen() {
     // TODO: call OTP API
     setTimeout(() => {
       setLoading(false);
-      setIsOtpVisible(true);
+      router.push(
+        `/(auth)/otp-verify?phone=${phone}&maskedPhone=XXXXXX${phone.slice(6)}&context=signup` as Href
+      );
     }, 800);
-  };
-
-  const handleVerifyOtp = async (otpCode: string) => {
-    setOtpLoading(true);
-    setOtpError('');
-    // TODO: verify OTP via API
-    setTimeout(() => {
-      if (otpCode === '000000') {
-        setOtpError('Invalid OTP code. Please try again.');
-        setOtpLoading(false);
-      } else {
-        setOtpLoading(false);
-        setIsOtpVisible(false);
-        useAuthStore.getState().updateUser({ phone });
-        router.push('/(auth)/personal-details' as Href);
-      }
-    }, 1200);
-  };
-
-  const handleResendOtp = () => {
-    setOtpError('');
-    setOtpResetKey((k) => k + 1);
-    // TODO: call resend OTP API
   };
 
   const handleChange = (val: string) => {
@@ -127,11 +101,7 @@ export default function SignupScreen() {
         <MaterialCommunityIcons name="cog-outline" size={22} color={isDark ? '#D1D5DB' : '#9CA3AF'} />
       </TouchableOpacity>
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
+      <AppKeyboardAvoidingView style={styles.flex}>
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
@@ -226,23 +196,16 @@ export default function SignupScreen() {
             </TouchableOpacity>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </AppKeyboardAvoidingView>
 
-      <OtpVerifyModal
-        visible={isOtpVisible}
-        onClose={() => setIsOtpVisible(false)}
-        maskedPhone={`XXXXXX${phone.slice(6)}`}
-        onVerify={handleVerifyOtp}
-        onResend={handleResendOtp}
-        loading={otpLoading}
-        error={otpError}
-        resetKey={otpResetKey}
-      />
+
 
       {/* ── Language Selection Modal ── */}
       <Modal
         visible={isLanguageModalVisible}
         transparent
+        statusBarTranslucent
+        hardwareAccelerated
         animationType="slide"
         onRequestClose={() => setIsLanguageModalVisible(false)}
       >

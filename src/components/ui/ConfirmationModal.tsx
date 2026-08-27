@@ -278,6 +278,8 @@ export const ConfirmationModal = memo<ConfirmationModalProps>(({
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
+      hardwareAccelerated
       animationType="fade"
       onRequestClose={onCancel || onConfirm}
     >
