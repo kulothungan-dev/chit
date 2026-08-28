@@ -28,6 +28,7 @@ import SplashScreenView from '@/components/SplashScreenView';
 import Toast from 'react-native-toast-message';
 import { toastConfig } from '@/utils/toast';
 import { GestureProvider } from '@/providers/GestureProvider';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -46,6 +47,9 @@ function AuthProtectedRoot({ isVerifyingSession }: { isVerifyingSession: boolean
   const isOnboardingCompleted = useAuthStore((state) => state.isOnboardingCompleted);
   const segments = useSegments();
   const router = useRouter();
+
+  // Initialize push notification listener & token lifecycle
+  usePushNotifications(token);
 
   useEffect(() => {
     if (isVerifyingSession) return; // Wait until background session/biometrics check is completed

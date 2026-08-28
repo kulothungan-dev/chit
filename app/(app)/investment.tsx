@@ -13,7 +13,6 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
-  KeyboardAvoidingView,
   Platform,
   TouchableOpacity,
   Modal,
@@ -25,7 +24,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
-import { AppHeader, PrimaryButton, Card, Dropdown, ConfirmationModal } from '@/components/ui';
+import { AppHeader, PrimaryButton, Card, Dropdown, ConfirmationModal, KeyboardAvoidingContainer } from '@/components/ui';
 import { CalendarPicker } from '@/components/ui/CalendarPicker';
 import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/hooks/useTheme';
@@ -338,15 +337,11 @@ export default function InvestmentScreen() {
         showBack
       />
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <KeyboardAvoidingContainer
         style={styles.keyboardView}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottom }]}
+        scrollable
       >
-        <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottom }]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
           {/* Scheme Info Pill */}
           <View style={[styles.schemePill, { backgroundColor: colors.background.elevated, borderColor: colors.border.muted }]}>
             <MaterialCommunityIcons name="crown-outline" size={20} color={Colors.gold.gold} />
@@ -616,8 +611,7 @@ export default function InvestmentScreen() {
             fullWidth
             style={styles.joinBtn}
           />
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingContainer>
 
 
 

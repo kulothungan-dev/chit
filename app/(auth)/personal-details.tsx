@@ -34,7 +34,7 @@ import {
   AuthFormHeader,
   AuthButton,
   Dropdown,
-  AppKeyboardAvoidingView,
+  KeyboardAvoidingContainer,
   AppDatePicker,
 } from '@/components/ui';
 import { INDIAN_STATES } from '../(app)/edit-profile';
@@ -190,12 +190,11 @@ export default function PersonalDetailsScreen() {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.app} />
 
 
-      <AppKeyboardAvoidingView style={styles.flex}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+      <KeyboardAvoidingContainer
+        style={styles.flex}
+        contentContainerStyle={styles.scrollContent}
+        scrollable
+      >
           {/* Brand logo */}
           <View style={[styles.iconBox, { backgroundColor: colors.background.card }]}>
             <Image
@@ -348,8 +347,7 @@ export default function PersonalDetailsScreen() {
             disabled={!isFormValid}
             style={styles.continueBtn}
           />
-        </ScrollView>
-      </AppKeyboardAvoidingView>
+        </KeyboardAvoidingContainer>
     </SafeAreaView>
   );
 }

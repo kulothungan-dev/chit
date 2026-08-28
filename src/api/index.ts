@@ -6,6 +6,9 @@
  *   import type { LoginRequest, LoginResponse } from '@/api';
  */
 
+// HTTP Client
+export { apiClient } from './client';
+
 // Endpoints registry
 export { Endpoints } from './endpoints';
 

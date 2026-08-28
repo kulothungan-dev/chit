@@ -5,7 +5,6 @@ import {
   TextInput,
   Image,
   StyleSheet,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StatusBar,
@@ -18,7 +17,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Spacing, Radius, FontFamily, FontSize } from '@/constants';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
 import { AuthButton } from '@/components/ui/AuthButton';
-import { AppKeyboardAvoidingView } from '@/components/ui/AppKeyboardAvoidingView';
+import { KeyboardAvoidingContainer } from '@/components/common/KeyboardAvoidingContainer';
 import { useAuthStore } from '@/stores/authStore';
 import { useTranslation } from '@/utils/i18n';
 
@@ -179,12 +178,11 @@ export default function KycDetailsScreen() {
         <MaterialCommunityIcons name="arrow-left" size={24} color="#C89B3C" />
       </TouchableOpacity>
 
-      <AppKeyboardAvoidingView style={styles.flex}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+      <KeyboardAvoidingContainer
+        style={styles.flex}
+        contentContainerStyle={styles.scrollContent}
+        scrollable
+      >
           {/* ── Brand logo ── */}
           <View style={[styles.iconBox, { backgroundColor: colors.background.card }]}>
             <Image
@@ -241,8 +239,7 @@ export default function KycDetailsScreen() {
             disabled={!isFormValid}
             style={styles.continueBtn}
           />
-        </ScrollView>
-      </AppKeyboardAvoidingView>
+        </KeyboardAvoidingContainer>
     </SafeAreaView>
   );
 }

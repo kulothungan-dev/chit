@@ -75,9 +75,18 @@
           "isAccessMediaLocationEnabled": false
         }
       ],
-      "expo-splash-screen"
+      "expo-splash-screen",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#C0001E",
+          "defaultChannel": "default",
+          "enableBackgroundRemoteNotifications": true
+        }
+      ]
     ],
-    "extra": {
+    "extra": {  
       "router": {},
       "expo-navigation-bar": {
         "enforceContrast": false

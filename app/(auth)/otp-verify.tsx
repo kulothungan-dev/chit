@@ -28,7 +28,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/utils/i18n';
 import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 import { useAuthStore } from '@/stores/authStore';
-import { AppKeyboardAvoidingView } from '@/components/ui/AppKeyboardAvoidingView';
+import { KeyboardAvoidingContainer } from '@/components/common/KeyboardAvoidingContainer';
 import { OtpInputField, OtpInputFieldRef } from '@/components/ui/OtpInputField';
 import { AuthButton } from '@/components/ui/AuthButton';
 import { showError } from '@/utils/toast';
@@ -160,12 +160,12 @@ export default function OtpVerifyScreen() {
         <MaterialCommunityIcons name="arrow-left" size={22} color={BRAND_GOLD} />
       </TouchableOpacity>
 
-      <AppKeyboardAvoidingView style={styles.flex}>
-        <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottom + 24 }]}
-          keyboardShouldPersistTaps="always"
-          showsVerticalScrollIndicator={false}
-        >
+      <KeyboardAvoidingContainer
+        style={styles.flex}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottom + 24 }]}
+        keyboardShouldPersistTaps="always"
+        scrollable
+      >
           <View style={[
             styles.iconBadge,
             isDark && { backgroundColor: 'rgba(200, 16, 46, 0.15)', borderColor: 'rgba(200, 16, 46, 0.3)' },
@@ -234,8 +234,7 @@ export default function OtpVerifyScreen() {
               {t('otpSecurityNote')}
             </Text>
           </View>
-        </ScrollView>
-      </AppKeyboardAvoidingView>
+        </KeyboardAvoidingContainer>
     </SafeAreaView>
   );
 }

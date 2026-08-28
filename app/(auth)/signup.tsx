@@ -19,7 +19,6 @@ import {
   TextInput,
   StyleSheet,
   TouchableOpacity,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StatusBar,
@@ -37,7 +36,7 @@ import { useUIStore } from '@/stores/uiStore';
 import { useTranslation } from '@/utils/i18n';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
 import { AuthButton } from '@/components/ui/AuthButton';
-import { AppKeyboardAvoidingView } from '@/components/ui/AppKeyboardAvoidingView';
+import { KeyboardAvoidingContainer } from '@/components/common/KeyboardAvoidingContainer';
 
 import { useAuthStore } from '@/stores/authStore';
 
@@ -101,15 +100,14 @@ export default function SignupScreen() {
         <MaterialCommunityIcons name="cog-outline" size={22} color={isDark ? '#D1D5DB' : '#9CA3AF'} />
       </TouchableOpacity>
 
-      <AppKeyboardAvoidingView style={styles.flex}>
-        <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: scrollBottom },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+      <KeyboardAvoidingContainer
+        style={styles.flex}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: scrollBottom },
+        ]}
+        scrollable
+      >
           {/* ── Brand logo ── */}
           <View style={[styles.iconBox, { backgroundColor: colors.background.card }]}>
             <Image
@@ -195,8 +193,7 @@ export default function SignupScreen() {
               <Text style={styles.loginLink}>{t('signIn')}</Text>
             </TouchableOpacity>
           </View>
-        </ScrollView>
-      </AppKeyboardAvoidingView>
+        </KeyboardAvoidingContainer>
 
 
 

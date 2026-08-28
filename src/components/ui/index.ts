@@ -35,8 +35,14 @@ export type { EmptyStateProps } from './EmptyState';
 export { Dropdown } from './Dropdown';
 export type { DropdownProps, DropdownOption } from './Dropdown';
 
+export { KeyboardAvoidingContainer } from './KeyboardAvoidingContainer';
+export type { KeyboardAvoidingContainerProps } from './KeyboardAvoidingContainer';
+
 export { AppKeyboardAvoidingView } from './AppKeyboardAvoidingView';
 export type { AppKeyboardAvoidingViewProps } from './AppKeyboardAvoidingView';
+
+export { NotificationHeaderButton } from './NotificationHeaderButton';
+export type { NotificationHeaderButtonProps } from './NotificationHeaderButton';
 
 export { AppDatePicker } from './AppDatePicker';
 export type { AppDatePickerProps } from './AppDatePicker';

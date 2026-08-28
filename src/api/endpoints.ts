@@ -59,6 +59,10 @@ export const Endpoints = {
     count: '/notifications/count',
     markRead: '/notifications/mark-read',
     markAllRead: '/notifications/mark-all-read',
+    /** Register an Expo Push Token for this device/user */
+    registerToken: '/notifications/device-token',
+    /** Unregister (DELETE) the push token on logout */
+    unregisterToken: '/notifications/device-token',
   },
 
   // ── Static Content ───────────────────────────────────────────────────────────

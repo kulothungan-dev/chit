@@ -29,6 +29,7 @@ import {
   ConfirmationModal,
   Toggle,
   ConfirmPaymentWidget,
+  KeyboardAvoidingContainer,
 } from '@/components/ui';
 import { useTheme } from '@/hooks/useTheme';
 import { useTranslation } from '@/utils/i18n';
@@ -151,7 +152,7 @@ export default function PayScreen() {
           </Text>
         </View>
       ) : (
-        <View style={styles.flex}>
+        <KeyboardAvoidingContainer style={styles.flex}>
           <ConfirmPaymentWidget
             schemeId={schemeId}
             schemeName={schemeName}
@@ -175,7 +176,7 @@ export default function PayScreen() {
             </View>
             <Toggle value={simulateFailure} onValueChange={setSimulateFailure} />
           </Card>
-        </View>
+        </KeyboardAvoidingContainer>
       )}
 
       {/* ── Payment Confirmation Modal ──────────────────────────────────────── */}

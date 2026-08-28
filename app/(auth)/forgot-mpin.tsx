@@ -18,7 +18,6 @@ import {
   TextInput,
   StyleSheet,
   TouchableOpacity,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StatusBar,
@@ -32,7 +31,7 @@ import { FontFamily, FontSize, Spacing } from '@/constants';
 import { useTranslation } from '@/utils/i18n';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
 import { AuthButton } from '@/components/ui/AuthButton';
-import { AppKeyboardAvoidingView } from '@/components/ui/AppKeyboardAvoidingView';
+import { KeyboardAvoidingContainer } from '@/components/common/KeyboardAvoidingContainer';
 import { MpinDots } from '@/components/ui/MpinDots';
 import { NumPad } from '@/components/ui/NumPad';
 import { SuccessCard } from '@/components/ui/SuccessCard';
@@ -205,8 +204,11 @@ export default function ForgotMpinScreen() {
           <MaterialCommunityIcons name="arrow-left" size={24} color={GOLD} />
         </TouchableOpacity>
 
-        <AppKeyboardAvoidingView style={styles.flex}>
-          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <KeyboardAvoidingContainer
+          style={styles.flex}
+          contentContainerStyle={styles.scrollContent}
+          scrollable
+        >
 
             {/* Logo */}
             <View style={styles.logoBox}>
@@ -256,7 +258,7 @@ export default function ForgotMpinScreen() {
               {!!error && <Text style={styles.errorText}>{error}</Text>}
             </View>
 
-            {/* CTA */}
+            {/* CTA button */}
             <AuthButton
               label={t('sendOtp')}
               onPress={handleSendOtp}
@@ -267,9 +269,7 @@ export default function ForgotMpinScreen() {
               style={styles.btn}
             />
 
-            <Text style={[styles.helpFooter, { color: colors.text.secondary }]}>{t('forgotMpinFooter')}</Text>
-          </ScrollView>
-        </AppKeyboardAvoidingView>
+        </KeyboardAvoidingContainer>
 
 
       </SafeAreaView>

@@ -19,7 +19,6 @@ import {
   TextInput,
   StyleSheet,
   TouchableOpacity,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StatusBar,
@@ -41,7 +40,7 @@ import { useTranslation } from '@/utils/i18n';
 import { useAppSafeArea } from '@/hooks/useAppSafeArea';
 import { AuthFormHeader } from '@/components/ui/AuthFormHeader';
 import { AuthButton } from '@/components/ui/AuthButton';
-import { AppKeyboardAvoidingView } from '@/components/ui/AppKeyboardAvoidingView';
+import { KeyboardAvoidingContainer } from '@/components/common/KeyboardAvoidingContainer';
 import { getSecureItem } from '@/utils/storage';
 
 const GOLD      = '#C89B3C';
@@ -135,15 +134,14 @@ export default function LoginScreen() {
         <MaterialCommunityIcons name="cog-outline" size={22} color={isDark ? '#D1D5DB' : '#9CA3AF'} />
       </TouchableOpacity>
 
-      <AppKeyboardAvoidingView style={styles.flex}>
-        <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: scrollBottom },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+      <KeyboardAvoidingContainer
+        style={styles.flex}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: scrollBottom },
+        ]}
+        scrollable
+      >
           {/* ── Brand logo ── */}
           <View style={[styles.iconBox, { backgroundColor: colors.background.card }]}>
             <Image
@@ -306,8 +304,7 @@ export default function LoginScreen() {
               <Text style={styles.signupLink}>{t('signUpBtn')}</Text>
             </TouchableOpacity>
           </View>
-        </ScrollView>
-      </AppKeyboardAvoidingView>
+        </KeyboardAvoidingContainer>
 
       {/* ── Settings & Language Modal ── */}
       <Modal

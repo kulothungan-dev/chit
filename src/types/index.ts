@@ -65,13 +65,7 @@ export type {
 export { RateDuration, RateTrend } from './rate.types';
 
 // Notifications
-export type {
-  Notification,
-  NotificationCount,
-  MarkReadPayload,
-  NotificationListParams,
-} from './notification.types';
-export { NotificationType, NotificationPriority } from './notification.types';
+export * from './notification.types';
 
 // Settings
 export type {

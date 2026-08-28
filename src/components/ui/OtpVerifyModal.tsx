@@ -32,7 +32,7 @@ import { FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 import { AuthTheme } from '@/constants/authTheme';
 import { OtpInputField, OtpInputFieldRef } from './OtpInputField';
 import { AuthButton } from './AuthButton';
-import { AppKeyboardAvoidingView } from './AppKeyboardAvoidingView';
+import { KeyboardAvoidingContainer } from '../common/KeyboardAvoidingContainer';
 import { showError } from '@/utils/toast';
 import { useTranslation } from '@/utils/i18n';
 
@@ -255,7 +255,7 @@ export function OtpVerifyModal({
         empty space above the sheet.
         behavior: 'padding' on iOS, undefined on Android.
       */}
-      <AppKeyboardAvoidingView
+      <KeyboardAvoidingContainer
         style={styles.keyboardAvoid}
         pointerEvents="box-none"
       >
@@ -380,7 +380,7 @@ export function OtpVerifyModal({
             </View>
           </ScrollView>
         </Animated.View>
-      </AppKeyboardAvoidingView>
+      </KeyboardAvoidingContainer>
     </Modal>
   );
 }

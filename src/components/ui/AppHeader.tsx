@@ -169,7 +169,14 @@ export const AppHeader = memo<AppHeaderProps>(({
               {/* Notifications */}
               {showNotification ? (
                 <TouchableOpacity
-                  onPress={onNotificationPress}
+                  onPress={onNotificationPress ?? (() => {
+                    try {
+                      const { router } = require('expo-router');
+                      router.push('/(app)/notifications');
+                    } catch {
+                      // Fallback if router not yet ready
+                    }
+                  })}
                   style={styles.iconButton}
                   accessibilityLabel={`Notifications${clampedCount > 0 ? `, ${clampedCount} unread` : ''}`}
                   accessibilityRole="button"
