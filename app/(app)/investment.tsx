@@ -33,7 +33,8 @@ import { useTranslation } from '@/utils/i18n';
 import { Colors, FontFamily, FontSize, FontWeight, Spacing, Radius } from '@/constants';
 import { useSchemeStore } from '@/stores/schemeStore';
 import { useRateStore } from '@/stores/rateStore';
-import { SchemeType, SchemeStatus, MetalType } from '@/types';
+import { SchemeType, SchemeStatus, MetalType, NotificationType } from '@/types';
+import { sendAppNotification } from '@/services/notificationTemplates';
 
 // Options reused from edit profile
 import { RELATIONSHIP_OPTIONS, INDIAN_STATES, COUNTRY_CODES } from './edit-profile';
@@ -290,10 +291,22 @@ export default function InvestmentScreen() {
         const iKey = `INV-${newSchemeId}-${Date.now()}`;
         recordPaymentAttempt(newSchemeId, 'Success', selectedAmount, 'Online Payment', liveGoldRate, iKey);
         setLastSchemeId(newSchemeId);
+
+        // Fire local notification using centralized sendAppNotification
+        sendAppNotification(NotificationType.SCHEME_JOIN, {
+          schemeName: schemeTitleText,
+          schemeId: newSchemeId,
+        });
+
         setIsSuccessModalVisible(true);
       } else {
         // Record failed attempt (no scheme created)
         recordPaymentAttempt(newSchemeId, 'Failed', selectedAmount, 'Online Payment', liveGoldRate);
+
+        sendAppNotification(NotificationType.PAYMENT_FAILED, {
+          schemeName: schemeTitleText,
+        });
+
         setIsFailedModalVisible(true);
       }
     }, 2000);

@@ -2,13 +2,8 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
 import { usePushNotifications } from './src/hooks/usePushNotifications';
 import { useEffect } from 'react';
-import {
-  triggerSchemeJoinNotification,
-  triggerPaymentSuccessNotification,
-  triggerPaymentFailedNotification,
-  triggerSchemeCompletedNotification,
-  triggerPinUpdatedNotification,
-} from './src/services/pushNotificationService';
+import { sendAppNotification } from './src/services/notificationTemplates';
+import { NotificationType } from './src/types/notification.types';
 
 export default function App() {
   const { expoPushToken, notification } = usePushNotifications();
@@ -33,35 +28,57 @@ export default function App() {
 
         <TouchableOpacity
           style={[styles.btn, { backgroundColor: '#0284C7' }]}
-          onPress={() => triggerSchemeJoinNotification('Gold Savings Plus', 'scheme_123')}
+          onPress={() =>
+            sendAppNotification(NotificationType.SCHEME_JOIN, {
+              schemeName: 'Gold Savings Plus',
+              schemeId: 'scheme_123',
+            })
+          }
         >
           <Text style={styles.btnText}>1. Scheme Join</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.btn, { backgroundColor: '#16A34A' }]}
-          onPress={() => triggerPaymentSuccessNotification(5000, 'Gold Savings Plus', 'pay_987654', 'scheme_123')}
+          onPress={() =>
+            sendAppNotification(NotificationType.PAYMENT_SUCCESS, {
+              amount: 5000,
+              schemeName: 'Gold Savings Plus',
+              schemeId: 'scheme_123',
+              paymentId: 'pay_987654',
+            })
+          }
         >
           <Text style={styles.btnText}>2. Payment Success</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.btn, { backgroundColor: '#DC2626' }]}
-          onPress={() => triggerPaymentFailedNotification('Gold Savings Plus', 'scheme_123')}
+          onPress={() =>
+            sendAppNotification(NotificationType.PAYMENT_FAILED, {
+              schemeName: 'Gold Savings Plus',
+              schemeId: 'scheme_123',
+            })
+          }
         >
           <Text style={styles.btnText}>3. Payment Failure</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.btn, { backgroundColor: '#D97706' }]}
-          onPress={() => triggerSchemeCompletedNotification('Gold Savings Plus', 'scheme_123')}
+          onPress={() =>
+            sendAppNotification(NotificationType.SCHEME_MATURED, {
+              schemeName: 'Gold Savings Plus',
+              schemeId: 'scheme_123',
+            })
+          }
         >
           <Text style={styles.btnText}>4. Scheme Completion</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.btn, { backgroundColor: '#4F46E5' }]}
-          onPress={() => triggerPinUpdatedNotification()}
+          onPress={() => sendAppNotification(NotificationType.PIN_UPDATED)}
         >
           <Text style={styles.btnText}>5. Security PIN Updated</Text>
         </TouchableOpacity>

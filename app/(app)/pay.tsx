@@ -45,6 +45,8 @@ import {
   Layout,
 } from '@/constants';
 import { showSuccess, showError, showSuccessWithAction } from '@/utils/toast';
+import { sendAppNotification } from '@/services/notificationTemplates';
+import { NotificationType } from '@/types';
 
 export default function PayScreen() {
   const router = useRouter();
@@ -117,8 +119,18 @@ export default function PayScreen() {
     
     setIsPaying(false);
     if (simulateFailure) {
+      sendAppNotification(NotificationType.PAYMENT_FAILED, {
+        schemeName,
+        schemeId,
+      });
       showError(`Your payment of ${formattedCustomAmount} for ${schemeName} could not be processed.`, 'Payment Failed');
     } else {
+      sendAppNotification(NotificationType.PAYMENT_SUCCESS, {
+        amount: customAmount,
+        schemeName,
+        schemeId,
+        paymentId: idempotencyKey,
+      });
       showSuccessWithAction(
         `Payment of ${formattedCustomAmount} was successful!`,
         'Payment Successful',

@@ -26,6 +26,8 @@ import { getSecureItem, saveSecureItem } from '@/utils/storage';
 import { useTranslation } from '@/utils/i18n';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppSafeArea } from '@/hooks/useAppSafeArea';
+import { sendAppNotification } from '@/services/notificationTemplates';
+import { NotificationType } from '@/types';
 
 const GOLD = '#C89B3C';
 const MPIN_LEN = 4;
@@ -128,6 +130,7 @@ export default function ChangePinScreen() {
     setTimeout(async () => {
       try {
         await saveSecureItem('user_mpin', confirmMpin);
+        sendAppNotification(NotificationType.PIN_UPDATED);
       } catch (err) {
         console.error('Failed to save updated MPIN:', err);
       }
