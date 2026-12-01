@@ -86,14 +86,15 @@
         }
       ]
     ],
-    "extra": {  
+    "extra": {
       "router": {},
       "expo-navigation-bar": {
         "enforceContrast": false
       },
       "eas": {
-        "projectId": "e4c421af-2d2c-4c5c-8f98-fc78af503d1f"
+        "projectId": "3a174d3e-0a90-47ab-8ade-761503966bbb"
       }
-    }
+    },
+    "owner": "kulo-k"
   }
 }
